@@ -2902,14 +2902,26 @@
     // =========================================================================
     // 4. حفظ البيانات واسترجاعها تلقائياً عند التحميل والإغلاق
     // =========================================================================
-    function buildFullPersistentPayload() {
+    function stripRawRowsForCloud(arr) {
+      if (!Array.isArray(arr)) return [];
+      return arr.map(item => {
+        if (!item || typeof item !== 'object') return item;
+        const copy = { ...item };
+        delete copy.rawRow;
+        delete copy.__rowArr;
+        delete copy.__rawHeaders;
+        return copy;
+      });
+    }
+
+    function buildFullPersistentPayload(compactForCloud = false) {
       return {
         savedAt: new Date().toISOString(),
         refDate: state.refDate,
-        tripsRaw: state.tripsRaw,
-        intlRaw: state.intlRaw,
-        carsRaw: state.carsRaw,
-        extRaw: state.extRaw,
+        tripsRaw: compactForCloud ? stripRawRowsForCloud(state.tripsRaw) : state.tripsRaw,
+        intlRaw: compactForCloud ? stripRawRowsForCloud(state.intlRaw) : state.intlRaw,
+        carsRaw: compactForCloud ? stripRawRowsForCloud(state.carsRaw) : state.carsRaw,
+        extRaw: compactForCloud ? stripRawRowsForCloud(state.extRaw) : state.extRaw,
         extManualRows: state.extManualRows,
         fileMeta: state.fileMeta,
         intlEdits: state.intlEdits,
@@ -2929,15 +2941,15 @@
     }
 
     async function persistActiveDataset(syncCloud = true) {
-      const payload = buildFullPersistentPayload();
-      await dbSet(STORAGE_KEYS.ACTIVE_DATA, payload);
+      const localPayload = buildFullPersistentPayload(false);
+      await dbSet(STORAGE_KEYS.ACTIVE_DATA, localPayload);
       await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, state.intlTruckRegistry || []);
       const lastSavedEl = document.getElementById('sidebar-last-saved');
       if (lastSavedEl) {
         lastSavedEl.textContent = `✅ محفوظ تلقائياً (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })})`;
       }
       if (syncCloud && window.cloudSyncApi?.publish) {
-        window.cloudSyncApi.publish(payload, false);
+        window.cloudSyncApi.publish(buildFullPersistentPayload(true), false);
       }
     }
 
@@ -5273,12 +5285,12 @@
     }
 
     async function publishFleetDataToCloud(manualTrigger = false) {
-      const payload = buildFullPersistentPayload();
       await persistActiveDataset(false);
+      const compactPayload = buildFullPersistentPayload(true);
       if (window.cloudSyncApi?.publish) {
-        await window.cloudSyncApi.publish(payload, manualTrigger);
+        await window.cloudSyncApi.publish(compactPayload, manualTrigger);
       } else if (manualTrigger) {
-        showToast('✅ تم حفظ وتحديث البيانات والمستخدمين محلياً (التخزين السحابي غير مهيأ في هذه البيئة)');
+        showToast('✅ تم حفظ وتحديث البيانات والمستخدمين محلياً (تأكد من تفعيل الربط السحابي في الإعدادات)');
       }
     }
     function closeMobileSidebar() {
@@ -7449,8 +7461,33 @@
         const user = auth.currentUser;
         if (user) {
           const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'master_snapshot');
+          const sharedCarsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'cars_snapshot');
           let lastAppliedIso = '';
           let isPublishing = false;
+          let latestMainDoc = null;
+          let latestCarsDoc = null;
+
+          const applyCombinedCloudSnapshot = async () => {
+            if (!latestMainDoc || !latestMainDoc.payloadJson) return;
+            if (latestMainDoc.updatedAt && latestMainDoc.updatedAt === lastAppliedIso) return;
+            try {
+              const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
+              if (latestCarsDoc && latestCarsDoc.carsJson) {
+                parsedPayload.carsRaw = JSON.parse(latestCarsDoc.carsJson);
+              }
+              const incomingHasData = (parsedPayload.tripsRaw?.length || 0) > 0 || (parsedPayload.carsRaw?.length || 0) > 0 || (parsedPayload.intlRaw?.length || 0) > 0 || (parsedPayload.extRaw?.length || 0) > 0;
+              const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0;
+              if (!incomingHasData && localHasData) return;
+
+              lastAppliedIso = latestMainDoc.updatedAt || '';
+              await restorePayloadIntoState(parsedPayload, false);
+              await dbSet(STORAGE_KEYS.ACTIVE_DATA, parsedPayload);
+              updateCloudBadge(`☁️ متزامن مع السحابة (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
+              showToast('☁️ تم تحديث البيانات والصلاحيات تلقائياً من النشر السحابي');
+            } catch (e) {
+              console.error('Cloud parse error:', e);
+            }
+          };
 
           window.cloudSyncApi = {
             publish: async (payload, manualTrigger = false) => {
@@ -7459,38 +7496,43 @@
               try {
                 const stampIso = new Date().toISOString();
                 lastAppliedIso = stampIso;
+
+                const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
+                const mainPayload = { ...payload, carsRaw: [] };
+
+                await setDoc(sharedCarsDocRef, {
+                  updatedAt: stampIso,
+                  carsJson: JSON.stringify(carsList)
+                });
                 await setDoc(sharedDocRef, {
                   updatedAt: stampIso,
                   updatedBy: state.currentUser?.username || 'system',
-                  payloadJson: JSON.stringify(payload)
+                  payloadJson: JSON.stringify(mainPayload)
                 });
+
                 updateCloudBadge(`☁️ منشور ومتزامن سحابياً (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
                 if (manualTrigger) showToast('☁️ تم نشر البيانات وحسابات المستخدمين على السحابة لجميع الزملاء بنجاح');
               } catch (err) {
                 console.error('Cloud publish error:', err);
-                updateCloudBadge('⚠️ تعذر النشر السحابي', 'bg-rose-100 text-rose-900 border-rose-300');
-                if (manualTrigger) showToast('❌ تعذر النشر السحابي، تحقق من صلاحيات القواعد أو الاتصال', 'error');
+                updateCloudBadge('⚠️ تعذر النشر السحابي (تحقق من حجم الملف أو القواعد)', 'bg-rose-100 text-rose-900 border-rose-300');
+                if (manualTrigger) showToast('❌ تعذر النشر السحابي: تأكد من تفعيل Test Mode في Firestore Rules', 'error');
               } finally {
                 isPublishing = false;
               }
             }
           };
 
+          onSnapshot(sharedCarsDocRef, async (snap) => {
+            if (snap.exists()) {
+              latestCarsDoc = snap.data();
+              await applyCombinedCloudSnapshot();
+            }
+          }, () => {});
+
           onSnapshot(sharedDocRef, async (snap) => {
             if (!snap.exists()) return;
-            const docData = snap.data();
-            if (!docData || !docData.payloadJson) return;
-            if (docData.updatedAt && docData.updatedAt === lastAppliedIso) return;
-            lastAppliedIso = docData.updatedAt || '';
-            try {
-              const parsedPayload = JSON.parse(docData.payloadJson);
-              await restorePayloadIntoState(parsedPayload, false);
-              await dbSet(STORAGE_KEYS.ACTIVE_DATA, parsedPayload);
-              updateCloudBadge(`☁️ متزامن مع السحابة (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-              showToast('☁️ تم تحديث البيانات والصلاحيات تلقائياً من النشر السحابي');
-            } catch (e) {
-              console.error('Cloud parse error:', e);
-            }
+            latestMainDoc = snap.data();
+            await applyCombinedCloudSnapshot();
           }, (err) => {
             console.error('Cloud snapshot error:', err);
             updateCloudBadge('⚠️ وضع محلي (غير متصل بالسحابة)', 'bg-amber-100 text-amber-900 border-amber-300');
