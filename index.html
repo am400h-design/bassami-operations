@@ -266,6 +266,9 @@
         <span class="flex items-center gap-2 min-w-0"><span>⏳</span><span class="truncate">شارفت على التأخير (48س)</span></span>
         <span id="nav-neardelayed-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-black">0</span>
       </button>
+      <button type="button" onclick="switchMainView('upload')" id="nav-upload" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-blue-900 hover:bg-blue-50 font-bold text-xs whitespace-nowrap">
+        <span>📤</span><span class="truncate">رفع ملفات الإكسل والقوالب</span>
+      </button>
 
       <div id="nav-data-group" class="pt-2">
         <button type="button" onclick="toggleSubMenu()" class="w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl text-slate-700 hover:bg-slate-100 font-bold text-xs whitespace-nowrap">
@@ -273,9 +276,6 @@
           <span id="submenu-arrow" class="text-[10px] transition-transform shrink-0">▼</span>
         </button>
         <div id="data-submenu" class="mt-1 mr-3 pr-3 border-r border-slate-200 space-y-1">
-          <button type="button" onclick="switchMainView('data', 'upload')" id="nav-upload" class="w-full text-right px-3 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center gap-2">
-            <span>📤</span><span>رفع ملفات الإكسل والقوالب</span>
-          </button>
           <button type="button" onclick="switchMainView('data', 'intlregistry')" id="nav-intlregistry" class="w-full text-right px-3 py-2 rounded-lg text-xs font-bold text-orange-900 hover:bg-orange-50 flex items-center justify-between gap-1.5">
             <span class="flex items-center gap-2 min-w-0"><span>🌐</span><span class="truncate">الشاحنات الدولية (ثابتة)</span></span>
             <span id="nav-intlregistry-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-black">0</span>
@@ -1363,9 +1363,8 @@
 
     <!-- عرض 4: إدارة البيانات والإعدادات -->
     <main id="view-data" class="hidden p-5 md:p-6 space-y-6 max-w-[1550px] w-full mx-auto">
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+      <div id="data-tabs-header-bar" class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
         <div class="flex flex-wrap gap-2">
-          <button type="button" onclick="switchDataTab('upload')" id="tab-btn-upload" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#009e49] text-white">📤 رفع ملفات الإكسل والقوالب</button>
           <button type="button" onclick="switchDataTab('intlregistry')" id="tab-btn-intlregistry" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-50 text-orange-900 hover:bg-orange-100">🌐 الشاحنات الدولية (قاعدة ثابتة)</button>
           <button type="button" onclick="switchDataTab('directory')" id="tab-btn-directory" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">🗺️ قائمة الفروع والمناطق</button>
           <button type="button" onclick="switchDataTab('rules')" id="tab-btn-rules" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200">⚙️ قواعد الكبستي وخطوط السير</button>
@@ -1845,6 +1844,7 @@
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-coverage" checked class="new-perm-page accent-emerald-600" /><span>🧠 خطة التغطية</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-delayed" checked class="new-perm-page accent-emerald-600" /><span>⏰ المتأخرات</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-neardelayed" checked class="new-perm-page accent-emerald-600" /><span>⏳ شارفت على التأخير</span></label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-upload" class="new-perm-page accent-emerald-600" /><span>📤 رفع ملفات الإكسل</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-data" class="new-perm-page accent-emerald-600" /><span>📁 إدارة البيانات</span></label>
             </div>
           </div>
@@ -2066,6 +2066,7 @@
       { key: 'coverage', label: 'خطة تغطية العجز' },
       { key: 'delayed', label: 'المتأخرات' },
       { key: 'neardelayed', label: 'شارفت على التأخير (48س)' },
+      { key: 'upload', label: 'رفع ملفات الإكسل' },
       { key: 'data', label: 'إدارة البيانات' }
     ];
 
@@ -5242,6 +5243,9 @@
       try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(found)); } catch (err) {}
       document.getElementById('login-overlay')?.classList.add('hidden');
       applyUserPermissionsUI();
+      const allowedPages = Array.isArray(found.pages) ? found.pages : (found.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard']);
+      const firstView = allowedPages.includes('dashboard') ? 'dashboard' : (allowedPages[0] || 'dashboard');
+      switchMainView(firstView);
       return false;
     }
 
@@ -5516,15 +5520,17 @@
       if (pdfBtn) pdfBtn.classList.toggle('hidden', !allowedActions.includes('pdf'));
     }
 
-    function switchMainView(viewKey, dataTabKey = 'upload') {
+    function switchMainView(viewKey, dataTabKey = 'intlregistry') {
       if (viewKey === 'intlregistry') {
         viewKey = 'data';
         dataTabKey = 'intlregistry';
       }
+      const isStandaloneUpload = viewKey === 'upload';
+      const targetViewId = isStandaloneUpload ? 'data' : viewKey;
       const views = ['dashboard', 'fleetreport', 'external', 'deficit', 'surplus', 'coverage', 'delayed', 'neardelayed', 'data'];
       views.forEach(v => {
         const el = document.getElementById(`view-${v}`);
-        if (el) el.classList.toggle('hidden', v !== viewKey);
+        if (el) el.classList.toggle('hidden', v !== targetViewId);
         const nav = document.getElementById(`nav-${v}`);
         if (nav) {
           if (v === viewKey) {
@@ -5535,9 +5541,25 @@
         }
       });
 
-      if (viewKey === 'data') {
+      const uploadNavBtn = document.getElementById('nav-upload');
+      if (uploadNavBtn) {
+        if (isStandaloneUpload) {
+          uploadNavBtn.classList.add('bg-[#009e49]', 'text-white', 'shadow');
+          uploadNavBtn.classList.remove('text-blue-900', 'hover:bg-blue-50');
+        } else {
+          uploadNavBtn.classList.remove('bg-[#009e49]', 'text-white', 'shadow');
+          uploadNavBtn.classList.add('text-blue-900', 'hover:bg-blue-50');
+        }
+      }
+
+      const dataTabsBar = document.getElementById('data-tabs-header-bar');
+      if (dataTabsBar) dataTabsBar.classList.toggle('hidden', isStandaloneUpload);
+
+      if (isStandaloneUpload) {
+        switchDataTab('upload');
+      } else if (viewKey === 'data') {
         document.getElementById('data-submenu')?.classList.remove('hidden');
-        switchDataTab(dataTabKey || 'upload');
+        switchDataTab(dataTabKey || 'intlregistry');
       } else if (viewKey === 'fleetreport') {
         renderFleetReportPage();
       } else if (viewKey === 'deficit') {
@@ -5572,10 +5594,12 @@
                 : 'px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200');
           }
         }
-        const subNav = document.getElementById(`nav-${t}`);
-        if (subNav) {
-          subNav.classList.toggle('bg-emerald-100', t === tabKey);
-          subNav.classList.toggle('font-black', t === tabKey);
+        if (t !== 'upload') {
+          const subNav = document.getElementById(`nav-${t}`);
+          if (subNav) {
+            subNav.classList.toggle('bg-emerald-100', t === tabKey);
+            subNav.classList.toggle('font-black', t === tabKey);
+          }
         }
       });
 
@@ -7560,7 +7584,7 @@
           : `${t[metricField] || 0} ساعة`;
         if (chkClass === 'proof-wa-chk') {
           return `<tr class="hover:bg-teal-50/40">
-            <td class="py-2 px-3 text-center"><input type="checkbox" checked class="${chkClass} w-4 h-4 accent-teal-600" /></td>
+            <td class="py-2 px-3 text-center"><input type="checkbox" checked onchange="updateWaSelectionCount('proof-wa-chk', 'proof-arrival-wa-selected-count')" class="${chkClass} w-4 h-4 accent-teal-600" /></td>
             <td class="py-2 px-4 font-bold">${i + 1}</td>
             <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
             <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
@@ -7576,7 +7600,7 @@
         }
         if (chkClass === 'branch-wa-chk') {
           return `<tr class="hover:bg-purple-50/40">
-            <td class="py-2 px-3 text-center"><input type="checkbox" checked class="${chkClass} w-4 h-4 accent-purple-600" /></td>
+            <td class="py-2 px-3 text-center"><input type="checkbox" checked onchange="updateWaSelectionCount('branch-wa-chk', 'delayed-branch-wa-selected-count')" class="${chkClass} w-4 h-4 accent-purple-600" /></td>
             <td class="py-2 px-4 font-bold">${i + 1}</td>
             <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
             <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
@@ -7593,7 +7617,7 @@
         }
         if (chkClass === 'intl-wa-chk') {
           return `<tr class="hover:bg-rose-50/40">
-            <td class="py-2 px-3 text-center"><input type="checkbox" checked class="${chkClass} w-4 h-4 accent-rose-600" /></td>
+            <td class="py-2 px-3 text-center"><input type="checkbox" checked onchange="updateWaSelectionCount('intl-wa-chk', 'delayed-intl-wa-selected-count')" class="${chkClass} w-4 h-4 accent-rose-600" /></td>
             <td class="py-2 px-4 font-bold">${i + 1}</td>
             <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
             <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
@@ -7610,7 +7634,7 @@
           </tr>`;
         }
         return `<tr class="hover:bg-amber-50/40">
-          <td class="py-2 px-3 text-center"><input type="checkbox" checked class="${chkClass} w-4 h-4 accent-amber-600" /></td>
+          <td class="py-2 px-3 text-center"><input type="checkbox" checked onchange="updateWaSelectionCount('road-wa-chk', 'delayed-wa-selected-count')" class="${chkClass} w-4 h-4 accent-amber-600" /></td>
           <td class="py-2 px-4 font-bold">${i + 1}</td>
           <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
           <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
@@ -7626,9 +7650,64 @@
         </tr>`;
       }).join('');
     }
+    function updateWaSelectionCount(chkClass, countId) {
+      const checkedCount = document.querySelectorAll(`.${chkClass}:checked`).length;
+      const cntEl = document.getElementById(countId);
+      if (cntEl) cntEl.textContent = `المحدد: ${checkedCount}`;
+    }
+    function toggleAllProofArrivalWa(checked) {
+      document.querySelectorAll('.proof-wa-chk').forEach(el => { el.checked = Boolean(checked); });
+      updateWaSelectionCount('proof-wa-chk', 'proof-arrival-wa-selected-count');
+    }
+    function toggleAllDelayedWa(checked) {
+      document.querySelectorAll('.road-wa-chk').forEach(el => { el.checked = Boolean(checked); });
+      updateWaSelectionCount('road-wa-chk', 'delayed-wa-selected-count');
+    }
+    function toggleAllDelayedBranchWa(checked) {
+      document.querySelectorAll('.branch-wa-chk').forEach(el => { el.checked = Boolean(checked); });
+      updateWaSelectionCount('branch-wa-chk', 'delayed-branch-wa-selected-count');
+    }
+    function toggleAllDelayedIntlWa(checked) {
+      document.querySelectorAll('.intl-wa-chk').forEach(el => { el.checked = Boolean(checked); });
+      updateWaSelectionCount('intl-wa-chk', 'delayed-intl-wa-selected-count');
+    }
+    function getFilteredDelayedBranchList(list) {
+      const br = state.activeDelayedFilter?.branch || 'ALL';
+      if (br === 'ALL') return list || [];
+      const targetCanon = normalizeBranchCanonicalKey(br);
+      return (list || []).filter(t => {
+        const cleanVal = String(t.country || t.destBranch || '').trim();
+        const detectedC = detectInternationalCountryName(cleanVal);
+        const valCanon = detectedC === 'سلطنة عمان' ? normalizeBranchCanonicalKey('سلطنة عمان') : normalizeBranchCanonicalKey(cleanVal);
+        return valCanon === targetCanon;
+      });
+    }
+    function sendBulkProofArrivalWa() {
+      const tpl = document.getElementById('proof-arrival-wa-msg')?.value || state.waTemplates.proof;
+      const filtered = getFilteredDelayedBranchList(state.computed.proofArrivalTrucks);
+      const chks = document.querySelectorAll('.proof-wa-chk');
+      const items = filtered.filter((_, i) => chks[i]?.checked);
+      openWaQueueWithItems(items, tpl);
+    }
     function sendBulkDelayedWhatsApp() {
       const tpl = document.getElementById('delayed-wa-msg')?.value || state.waTemplates.road;
-      const items = state.computed.delayedTrucks.filter((_, i) => document.querySelectorAll('.road-wa-chk')[i]?.checked);
+      const filtered = getFilteredDelayedBranchList(state.computed.delayedTrucks);
+      const chks = document.querySelectorAll('.road-wa-chk');
+      const items = filtered.filter((_, i) => chks[i]?.checked);
+      openWaQueueWithItems(items, tpl);
+    }
+    function sendBulkDelayedBranchWa() {
+      const tpl = document.getElementById('delayed-branch-wa-msg')?.value || state.waTemplates.branch;
+      const filtered = getFilteredDelayedBranchList(state.computed.delayedBranchTrucks);
+      const chks = document.querySelectorAll('.branch-wa-chk');
+      const items = filtered.filter((_, i) => chks[i]?.checked);
+      openWaQueueWithItems(items, tpl);
+    }
+    function sendBulkDelayedIntlWhatsApp() {
+      const tpl = document.getElementById('delayed-intl-wa-msg')?.value || state.waTemplates.intl;
+      const filtered = getFilteredDelayedBranchList(state.computed.delayedIntlTrucks);
+      const chks = document.querySelectorAll('.intl-wa-chk');
+      const items = filtered.filter((_, i) => chks[i]?.checked);
       openWaQueueWithItems(items, tpl);
     }
     function sendBulkDelayedBranchWa() {
@@ -7711,6 +7790,9 @@
         state.currentUser = sessionUser;
         document.getElementById('login-overlay')?.classList.add('hidden');
         applyUserPermissionsUI();
+        const allowedPages = Array.isArray(sessionUser.pages) ? sessionUser.pages : (sessionUser.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard']);
+        const firstView = allowedPages.includes('dashboard') ? 'dashboard' : (allowedPages[0] || 'dashboard');
+        switchMainView(firstView);
       }
 
       // استعادة كافة البيانات والإعدادات والملفات المحفوظة قبل إغلاق التطبيق
@@ -7901,9 +7983,39 @@
                 getDoc(sharedCarsDocRef),
                 getDoc(sharedIntlDocRef)
               ]);
-              if (carsSnap && carsSnap.exists()) latestCarsDoc = carsSnap.data();
+              if (carsSnap && carsSnap.exists()) {
+                const cData = carsSnap.data();
+                if (cData.chunksCount && cData.chunksCount > 1) {
+                  let combinedCars = JSON.parse(cData.carsJson || '[]');
+                  for (let ci = 1; ci < cData.chunksCount; ci++) {
+                    const chSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`));
+                    if (chSnap && chSnap.exists() && chSnap.data().carsJson) {
+                      combinedCars = combinedCars.concat(JSON.parse(chSnap.data().carsJson));
+                    }
+                  }
+                  latestCarsDoc = { ...cData, carsJson: JSON.stringify(combinedCars) };
+                } else {
+                  latestCarsDoc = cData;
+                }
+              }
               if (intlSnap && intlSnap.exists()) latestIntlDoc = intlSnap.data();
-              if (mainSnap && mainSnap.exists()) latestMainDoc = mainSnap.data();
+              if (mainSnap && mainSnap.exists()) {
+                const mData = mainSnap.data();
+                if (mData.tripsChunksCount && mData.tripsChunksCount > 1) {
+                  const parsedM = JSON.parse(mData.payloadJson || '{}');
+                  let combinedTrips = Array.isArray(parsedM.tripsRaw) ? parsedM.tripsRaw : [];
+                  for (let ti = 1; ti < mData.tripsChunksCount; ti++) {
+                    const trSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`));
+                    if (trSnap && trSnap.exists() && trSnap.data().tripsJson) {
+                      combinedTrips = combinedTrips.concat(JSON.parse(trSnap.data().tripsJson));
+                    }
+                  }
+                  parsedM.tripsRaw = combinedTrips;
+                  latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
+                } else {
+                  latestMainDoc = mData;
+                }
+              }
               await applyCombinedCloudSnapshot();
               updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
             } catch (pullErr) {
@@ -7916,6 +8028,15 @@
             } finally {
               isPulling = false;
             }
+          };
+
+          const splitArrayIntoChunks = (arr, chunkSize) => {
+            if (!Array.isArray(arr) || !arr.length) return [[]];
+            const chunks = [];
+            for (let i = 0; i < arr.length; i += chunkSize) {
+              chunks.push(arr.slice(i, i + chunkSize));
+            }
+            return chunks;
           };
 
           window.cloudSyncApi = {
@@ -7931,25 +8052,46 @@
 
                 const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
                 const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
-                const mainPayload = { ...payload, carsRaw: [], intlRaw: [] };
+                const tripsList = Array.isArray(payload.tripsRaw) ? payload.tripsRaw : [];
+
+                const carChunks = splitArrayIntoChunks(carsList, 1500);
+                const tripChunks = splitArrayIntoChunks(tripsList, 1500);
 
                 await setDoc(sharedCarsDocRef, {
                   updatedAt: stampIso,
-                  carsJson: JSON.stringify(carsList)
+                  chunksCount: carChunks.length,
+                  carsJson: JSON.stringify(carChunks[0] || [])
                 });
+                for (let ci = 1; ci < carChunks.length; ci++) {
+                  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`), {
+                    updatedAt: stampIso,
+                    carsJson: JSON.stringify(carChunks[ci])
+                  });
+                }
+
                 await setDoc(sharedIntlDocRef, {
                   updatedAt: stampIso,
                   intlJson: JSON.stringify(intlList)
                 });
+
+                for (let ti = 1; ti < tripChunks.length; ti++) {
+                  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`), {
+                    updatedAt: stampIso,
+                    tripsJson: JSON.stringify(tripChunks[ti])
+                  });
+                }
+
+                const mainPayload = { ...payload, tripsRaw: tripChunks[0] || [], carsRaw: [], intlRaw: [] };
                 await setDoc(sharedDocRef, {
                   updatedAt: stampIso,
                   updatedBy: state.currentUser?.username || 'system',
+                  tripsChunksCount: tripChunks.length,
                   payloadJson: JSON.stringify(mainPayload)
                 });
 
                 hasPendingLocalChanges = false;
                 lastPublishedSignature = JSON.stringify({
-                  t: payload.tripsRaw?.length || 0,
+                  t: tripsList.length,
                   c: carsList.length,
                   i: intlList.length,
                   e: (payload.extRaw?.length || 0) + (payload.extManualRows?.length || 0),
@@ -7961,8 +8103,9 @@
                 if (manualTrigger) showToast('☁️ تم نشر البيانات وحسابات المستخدمين على السحابة لجميع الزملاء بنجاح');
               } catch (err) {
                 console.warn('Cloud publish warning:', err);
-                updateCloudBadge('⚠️ تعذر النشر السحابي (تحقق من حجم الملف أو القواعد)', 'bg-rose-100 text-rose-900 border-rose-300');
-                if (manualTrigger) showToast('❌ تعذر النشر السحابي: تأكد من تفعيل Test Mode في Firestore Rules', 'error');
+                const reason = err?.code || err?.message || 'غير معروف';
+                updateCloudBadge(`⚠️ تعذر النشر السحابي (${reason})`, 'bg-rose-100 text-rose-900 border-rose-300');
+                if (manualTrigger) showToast(`❌ تعذر النشر السحابي (${reason}): تأكد من تفعيل القواعد في Firestore Rules`, 'error');
               } finally {
                 isPublishing = false;
               }
