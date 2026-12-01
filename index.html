@@ -251,25 +251,25 @@
         <span class="flex items-center gap-2 min-w-0"><span>🏭</span><span class="truncate">الطلبات الخارجية</span></span>
         <span id="nav-external-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-black">0</span>
       </button>
-      <button type="button" onclick="switchMainView('deficit')" id="nav-deficit" class="w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl text-rose-700 hover:bg-rose-50 font-bold text-xs whitespace-nowrap">
-        <span class="flex items-center gap-2 min-w-0"><span>⚠️</span><span class="truncate">ملخص العجز والاحتياج</span></span>
-        <span id="nav-deficit-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black">0</span>
+      <button type="button" onclick="switchMainView('delayed')" id="nav-delayed" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-amber-800 hover:bg-amber-50 font-bold text-xs whitespace-nowrap">
+        <span>⏰</span><span class="truncate">السيارات والشاحنات المتأخرة</span>
+        <span id="nav-delayed-badge" class="hidden">0</span>
       </button>
-      <button type="button" onclick="switchMainView('surplus')" id="nav-surplus" class="w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl text-emerald-800 hover:bg-emerald-50 font-bold text-xs whitespace-nowrap">
-        <span class="flex items-center gap-2 min-w-0"><span>✨</span><span class="truncate">ملخص الفائض (نقل وسطحات)</span></span>
-        <span id="nav-surplus-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">0</span>
+      <button type="button" onclick="switchMainView('neardelayed')" id="nav-neardelayed" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-orange-800 hover:bg-orange-50 font-bold text-xs whitespace-nowrap">
+        <span>⏳</span><span class="truncate">السيارات التي شارفت على التأخير</span>
+        <span id="nav-neardelayed-badge" class="hidden">0</span>
       </button>
-      <button type="button" onclick="switchMainView('coverage')" id="nav-coverage" class="w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl text-indigo-800 hover:bg-indigo-50 font-bold text-xs whitespace-nowrap">
-        <span class="flex items-center gap-2 min-w-0"><span>🧠</span><span class="truncate">خطة لتغطية العجز</span></span>
-        <span id="nav-coverage-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-black">0</span>
+      <button type="button" onclick="switchMainView('deficit')" id="nav-deficit" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-rose-700 hover:bg-rose-50 font-bold text-xs whitespace-nowrap">
+        <span>⚠️</span><span class="truncate">ملخص العجز والاحتياج</span>
+        <span id="nav-deficit-badge" class="hidden">0</span>
       </button>
-      <button type="button" onclick="switchMainView('delayed')" id="nav-delayed" class="w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl text-amber-800 hover:bg-amber-50 font-bold text-xs whitespace-nowrap">
-        <span class="flex items-center gap-2 min-w-0"><span>⏰</span><span class="truncate">السيارات والشاحنات المتأخرة</span></span>
-        <span id="nav-delayed-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black">0</span>
+      <button type="button" onclick="switchMainView('surplus')" id="nav-surplus" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-emerald-800 hover:bg-emerald-50 font-bold text-xs whitespace-nowrap">
+        <span>✨</span><span class="truncate">ملخص الفائض (نقل وسطحات)</span>
+        <span id="nav-surplus-badge" class="hidden">0</span>
       </button>
-      <button type="button" onclick="switchMainView('neardelayed')" id="nav-neardelayed" class="w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl text-orange-800 hover:bg-orange-50 font-bold text-xs whitespace-nowrap">
-        <span class="flex items-center gap-2 min-w-0"><span>⏳</span><span class="truncate">شارفت على التأخير (48س)</span></span>
-        <span id="nav-neardelayed-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-black">0</span>
+      <button type="button" onclick="switchMainView('coverage')" id="nav-coverage" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-indigo-800 hover:bg-indigo-50 font-bold text-xs whitespace-nowrap">
+        <span>🧠</span><span class="truncate">خطة لتغطية العجز</span>
+        <span id="nav-coverage-badge" class="hidden">0</span>
       </button>
       <button type="button" onclick="switchMainView('upload')" id="nav-upload" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-blue-900 hover:bg-blue-50 font-bold text-xs whitespace-nowrap">
         <span>📤</span><span class="truncate">رفع ملفات الإكسل والقوالب</span>
@@ -281,9 +281,9 @@
           <span id="submenu-arrow" class="text-[10px] transition-transform shrink-0">▼</span>
         </button>
         <div id="data-submenu" class="mt-1 mr-3 pr-3 border-r border-slate-200 space-y-1">
-          <button type="button" onclick="switchMainView('data', 'intlregistry')" id="nav-intlregistry" class="w-full text-right px-3 py-2 rounded-lg text-xs font-bold text-orange-900 hover:bg-orange-50 flex items-center justify-between gap-1.5">
-            <span class="flex items-center gap-2 min-w-0"><span>🌐</span><span class="truncate">الشاحنات الدولية (ثابتة)</span></span>
-            <span id="nav-intlregistry-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-orange-600 text-white text-[10px] font-black">0</span>
+          <button type="button" onclick="switchMainView('data', 'intlregistry')" id="nav-intlregistry" class="w-full text-right px-3 py-2 rounded-lg text-xs font-bold text-orange-900 hover:bg-orange-50 flex items-center gap-2">
+            <span>🌐</span><span class="truncate">الشاحنات الدولية (ثابتة)</span>
+            <span id="nav-intlregistry-badge" class="hidden">0</span>
           </button>
           <button type="button" onclick="switchMainView('data', 'directory')" id="nav-directory" class="w-full text-right px-3 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 flex items-center gap-2">
             <span>🗺️</span><span>قائمة الفروع والمناطق</span>
@@ -748,7 +748,7 @@
                 <th class="py-3.5 px-4 text-center bg-blue-50/70 text-blue-900">الاحتياج من نقل السيارات</th>
                 <th class="py-3.5 px-4 text-center bg-amber-50/70 text-amber-900">الاحتياج من السطحات</th>
                 <th class="py-3.5 px-4 text-center bg-rose-50/80 text-rose-900">إجمالي العجز</th>
-                <th class="py-3.5 px-4 text-right bg-indigo-50/80 text-indigo-950 min-w-[340px]">فروع بها سيارات متجهة لفرع العجز (فرع التحميل وعدد السيارات)</th>
+                <th class="py-3.5 px-4 text-center bg-indigo-50/80 text-indigo-950">سيارات متجهة لفرع العجز</th>
               </tr>
             </thead>
             <tbody id="deficit-table-body" class="divide-y divide-slate-200"></tbody>
@@ -4367,22 +4367,10 @@
         sumT += b.defT; sumF += b.defF; sumAll += b.defAll;
         const incoming = getIncomingCarsForDeficitBranch(b.name);
         const safeB = b.name.replace(/'/g, "\\'");
-        const incomingBadges = incoming.length
-          ? `<div class="flex flex-wrap gap-1.5">${incoming.map(inc => {
-              const sizeTags = [];
-              if (inc.small > 0) sizeTags.push(`<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300 text-[10px] font-bold">${inc.small} صغيرة</span>`);
-              if (inc.gmc > 0) sizeTags.push(`<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-bold">${inc.gmc} جيمس</span>`);
-              if (inc.trailerLoad > 0) sizeTags.push(`<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-300 text-[10px] font-bold">${inc.trailerLoad} تريلا</span>`);
-              if (inc.medium > 0) sizeTags.push(`<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">${inc.medium} وسط</span>`);
-              if (inc.large > 0) sizeTags.push(`<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">${inc.large} كبيرة</span>`);
-              if (inc.lowbed > 0) sizeTags.push(`<span class="px-1.5 py-0.5 rounded bg-rose-700 text-white text-[10px] font-black">${inc.lowbed} حمولة لوبد</span>`);
-              const hasRed = (inc.medium + inc.large + inc.lowbed) > 0;
-              return `<div onclick="openIncomingCarsForDeficit('${safeB}', '${inc.loadBranch.replace(/'/g, "\\'")}')" class="cursor-pointer inline-flex flex-wrap items-center gap-1 px-2.5 py-1 rounded-xl border ${hasRed ? 'bg-rose-50/70 border-rose-300' : 'bg-emerald-50/70 border-emerald-300'} hover:brightness-95 text-[11px] font-black text-slate-900">
-                <span>🚛 ${inc.loadBranch} (${inc.cars.length} سيارة)</span>
-                ${sizeTags.join('')}
-              </div>`;
-            }).join('')}</div>`
-          : `<span class="text-xs text-slate-400 font-bold">لا توجد سيارات مسجلة متجهة حالياً</span>`;
+        const totalIncomingCars = incoming.reduce((acc, inc) => acc + inc.cars.length, 0);
+        const incomingSummaryCell = totalIncomingCars > 0
+          ? `<span onclick="openIncomingBranchesSummaryModal('${safeB}')" class="num-pill bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1 text-xs shadow-2xs" title="اضغط لعرض جدول الفروع المرسلة وتفاصيل السيارات">🚗 ${totalIncomingCars} سيارة</span>`
+          : `<span class="text-xs text-slate-400 font-bold">0</span>`;
 
         return `<tr class="hover:bg-rose-50/30">
           <td class="py-3 px-4 font-bold">${idx + 1}</td>
@@ -4391,7 +4379,7 @@
           <td class="py-3 px-4 text-center"><span onclick="showBranchPositionDrilldown('${safeB}', 'trailer')" class="num-pill ${b.defT > 0 ? 'bg-rose-600 text-white' : 'bg-slate-200 text-slate-700'}">${b.defT}</span></td>
           <td class="py-3 px-4 text-center"><span onclick="showBranchPositionDrilldown('${safeB}', 'flatbed')" class="num-pill ${b.defF > 0 ? 'bg-amber-600 text-white' : 'bg-slate-200 text-slate-700'}">${b.defF}</span></td>
           <td class="py-3 px-4 text-center bg-rose-50/60 font-black text-rose-700">${b.defAll}</td>
-          <td class="py-3 px-4">${incomingBadges}</td>
+          <td class="py-3 px-4 text-center">${incomingSummaryCell}</td>
         </tr>`;
       }).join('');
 
@@ -4404,6 +4392,82 @@
           <td></td>
         </tr>`;
       }
+    }
+
+    function openIncomingBranchesSummaryModal(deficitBranch) {
+      const incoming = getIncomingCarsForDeficitBranch(deficitBranch);
+      const allIncomingCars = incoming.flatMap(x => x.cars);
+      state.modalRows = allIncomingCars;
+      state.modalOpts = {};
+      document.getElementById('modal-title').textContent = `الفروع المتجهة بسيارات إلى (${deficitBranch})`;
+      document.getElementById('modal-subtitle').textContent = `إجمالي الفروع المرسلة: ${incoming.length} | إجمالي السيارات: ${allIncomingCars.length}`;
+      const searchEl = document.getElementById('modal-search');
+      if (searchEl) searchEl.value = '';
+
+      const body = document.getElementById('modal-body');
+      if (body) {
+        if (!incoming.length) {
+          body.innerHTML = `<div class="py-10 text-center text-xs font-bold text-slate-400">لا توجد سيارات متجهة حالياً</div>`;
+        } else {
+          const safeDef = deficitBranch.replace(/'/g, "\\'");
+          body.innerHTML = `
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-4 py-2.5 text-xs">
+                <span class="font-black text-indigo-950">📋 اضغط على رقم السيارات بجانب أي فرع لاستعراض تفاصيل السيارات الخاصة به</span>
+                <button type="button" onclick="openDrilldownWithData('جميع السيارات المتجهة إلى (${safeDef})', state.modalRows)" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black shadow-2xs">عرض كل السيارات (${allIncomingCars.length})</button>
+              </div>
+              <div class="overflow-x-auto border border-slate-300 rounded-2xl">
+                <table class="w-full text-xs border-collapse text-center">
+                  <thead>
+                    <tr class="bg-slate-100 text-slate-900 border-b border-slate-300 font-black">
+                      <th class="py-3 px-4 text-right w-12">#</th>
+                      <th class="py-3 px-4 text-right">فرع التحميل (المرسل)</th>
+                      <th class="py-3 px-3">صغيرة</th>
+                      <th class="py-3 px-3">جيمس</th>
+                      <th class="py-3 px-3">تريلا</th>
+                      <th class="py-3 px-3 bg-rose-50 text-rose-900">وسط</th>
+                      <th class="py-3 px-3 bg-rose-50 text-rose-900">كبيرة</th>
+                      <th class="py-3 px-3 bg-rose-50 text-rose-900">لوبد</th>
+                      <th class="py-3 px-4 bg-indigo-50 text-indigo-950">إجمالي السيارات</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${incoming.map((inc, idx) => {
+                      const safeLoad = inc.loadBranch.replace(/'/g, "\\'");
+                      return `<tr class="hover:bg-slate-50">
+                        <td class="py-2.5 px-4 text-right font-bold">${idx + 1}</td>
+                        <td class="py-2.5 px-4 text-right font-black text-slate-900">🚛 ${inc.loadBranch}</td>
+                        <td class="py-2.5 px-3 font-bold">${inc.small || 0}</td>
+                        <td class="py-2.5 px-3 font-bold text-blue-800">${inc.gmc || 0}</td>
+                        <td class="py-2.5 px-3 font-bold text-indigo-800">${inc.trailerLoad || 0}</td>
+                        <td class="py-2.5 px-3 font-black ${inc.medium > 0 ? 'text-rose-700 bg-rose-50/50' : 'text-slate-400'}">${inc.medium || 0}</td>
+                        <td class="py-2.5 px-3 font-black ${inc.large > 0 ? 'text-rose-700 bg-rose-50/50' : 'text-slate-400'}">${inc.large || 0}</td>
+                        <td class="py-2.5 px-3 font-black ${inc.lowbed > 0 ? 'text-rose-800 bg-rose-50/50' : 'text-slate-400'}">${inc.lowbed || 0}</td>
+                        <td class="py-2.5 px-4 bg-indigo-50/40">
+                          <span onclick="openIncomingCarsForDeficit('${safeDef}', '${safeLoad}')" class="num-pill bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1">${inc.cars.length}</span>
+                        </td>
+                      </tr>`;
+                    }).join('')}
+                  </tbody>
+                  <tfoot class="bg-slate-200 text-slate-950 font-black border-t-2 border-slate-300">
+                    <tr>
+                      <td colspan="2" class="py-2.5 px-4 text-right">الإجمالي</td>
+                      <td>${incoming.reduce((s, x) => s + x.small, 0)}</td>
+                      <td>${incoming.reduce((s, x) => s + x.gmc, 0)}</td>
+                      <td>${incoming.reduce((s, x) => s + x.trailerLoad, 0)}</td>
+                      <td>${incoming.reduce((s, x) => s + x.medium, 0)}</td>
+                      <td>${incoming.reduce((s, x) => s + x.large, 0)}</td>
+                      <td>${incoming.reduce((s, x) => s + x.lowbed, 0)}</td>
+                      <td class="text-indigo-900">${allIncomingCars.length}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          `;
+        }
+      }
+      document.getElementById('drilldown-modal')?.classList.remove('hidden');
     }
 
     function openIncomingCarsForDeficit(deficitBranch, loadBranch) {
