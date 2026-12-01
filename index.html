@@ -2980,10 +2980,19 @@
         ).filter(Boolean);
       }
       if (Array.isArray(data.intlRaw)) {
-        state.intlRaw = data.intlRaw.map(r => (r && r.country && r.statement && !r.rawRow)
-          ? { ...r, entryDate: parseAnyDate(r.entryDate), isIntlTagged: true }
-          : mapIntlRows([r])[0]
-        ).filter(Boolean);
+        if (data.intlRaw.length > 0 || !state.intlRaw || state.intlRaw.length === 0) {
+          state.intlRaw = data.intlRaw.map(r => {
+            if (!r || typeof r !== 'object') return null;
+            if (r.rawRow) return mapIntlRows([r])[0];
+            return {
+              ...r,
+              country: r.country || 'دولي',
+              statement: r.statement || r.country || 'دولي',
+              entryDate: parseAnyDate(r.entryDate),
+              isIntlTagged: true
+            };
+          }).filter(Boolean);
+        }
       }
       if (Array.isArray(data.carsRaw)) {
         state.carsRaw = data.carsRaw.map(r => (r && r.recordNo && r.loadBranch && !r.rawRow)
@@ -7841,11 +7850,13 @@
         if (user) {
           const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'master_snapshot');
           const sharedCarsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'cars_snapshot');
+          const sharedIntlDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'intl_snapshot');
           let lastAppliedIso = '';
           let isPublishing = false;
           let isPulling = false;
           let latestMainDoc = null;
           let latestCarsDoc = null;
+          let latestIntlDoc = null;
           let hasPendingLocalChanges = false;
           let lastPublishedSignature = '';
 
@@ -7856,6 +7867,12 @@
               const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
               if (latestCarsDoc && latestCarsDoc.carsJson) {
                 parsedPayload.carsRaw = JSON.parse(latestCarsDoc.carsJson);
+              }
+              if (latestIntlDoc && latestIntlDoc.intlJson) {
+                parsedPayload.intlRaw = JSON.parse(latestIntlDoc.intlJson);
+              }
+              if ((!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0) && Array.isArray(state.intlRaw) && state.intlRaw.length > 0) {
+                parsedPayload.intlRaw = stripRawRowsForCloud(state.intlRaw);
               }
               const incomingHasData = (parsedPayload.tripsRaw?.length || 0) > 0 || (parsedPayload.carsRaw?.length || 0) > 0 || (parsedPayload.intlRaw?.length || 0) > 0 || (parsedPayload.extRaw?.length || 0) > 0;
               const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0;
@@ -7879,11 +7896,13 @@
             }
             isPulling = true;
             try {
-              const [mainSnap, carsSnap] = await Promise.all([
+              const [mainSnap, carsSnap, intlSnap] = await Promise.all([
                 getDoc(sharedDocRef),
-                getDoc(sharedCarsDocRef)
+                getDoc(sharedCarsDocRef),
+                getDoc(sharedIntlDocRef)
               ]);
               if (carsSnap && carsSnap.exists()) latestCarsDoc = carsSnap.data();
+              if (intlSnap && intlSnap.exists()) latestIntlDoc = intlSnap.data();
               if (mainSnap && mainSnap.exists()) latestMainDoc = mainSnap.data();
               await applyCombinedCloudSnapshot();
               updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
@@ -7911,11 +7930,16 @@
                 lastAppliedIso = stampIso;
 
                 const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
-                const mainPayload = { ...payload, carsRaw: [] };
+                const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
+                const mainPayload = { ...payload, carsRaw: [], intlRaw: [] };
 
                 await setDoc(sharedCarsDocRef, {
                   updatedAt: stampIso,
                   carsJson: JSON.stringify(carsList)
+                });
+                await setDoc(sharedIntlDocRef, {
+                  updatedAt: stampIso,
+                  intlJson: JSON.stringify(intlList)
                 });
                 await setDoc(sharedDocRef, {
                   updatedAt: stampIso,
@@ -7927,7 +7951,7 @@
                 lastPublishedSignature = JSON.stringify({
                   t: payload.tripsRaw?.length || 0,
                   c: carsList.length,
-                  i: payload.intlRaw?.length || 0,
+                  i: intlList.length,
                   e: (payload.extRaw?.length || 0) + (payload.extManualRows?.length || 0),
                   u: payload.users?.length || 0,
                   n: payload.urgentInstruction || ''
