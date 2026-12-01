@@ -3814,7 +3814,7 @@
           const sfBranch = [], sfToday = [], sfTomorrow = [], sfAfter = [];
 
           if (isIntlBranch) {
-            // الفروع الدولية (خارج المملكة) تقرأ شاحناتها حصرياً من قائمة الأسطول الدولي دون أي تداخل مع المحلي
+            // الفروع الدولية (خارج المملكة) تقرأ شاحناتها حصرياً من قائمة الأسطول الدولي وتوزعها حسب تاريخ الوصول المتوقع وحالتها
             const seenIntlTruckKeys = new Set();
             const addIntlBranchTruck = (t) => {
               const tKey = normalizeCodeOrPlateKey(t.truckCode) || `TRK_${t.tripNo}_${seenIntlTruckKeys.size}`;
@@ -3822,11 +3822,23 @@
               seenIntlTruckKeys.add(tKey);
 
               const isFlat = t.truckCategory === 'سطحة كبيرة';
-              const dDays = Number(t.delayDays) || 0;
-              if (dDays <= 0) {
-                if (isFlat) sfToday.push(t); else stToday.push(t);
-              } else {
+              const isAtBr = isTruckCurrentlyAtBranch(t);
+              if (isAtBr) {
                 if (isFlat) sfBranch.push(t); else stBranch.push(t);
+              } else {
+                const rawExp = t.expectedDate || t.entryDate;
+                const expDt = rawExp ? parseAnyDate(rawExp) : null;
+                const expDay = expDt ? new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate()) : refStart;
+                const diff = Math.round((expDay.getTime() - refStart.getTime()) / 86400000);
+                if (isFlat) {
+                  if (diff <= 0) sfToday.push(t);
+                  else if (diff === 1) sfTomorrow.push(t);
+                  else sfAfter.push(t);
+                } else {
+                  if (diff <= 0) stToday.push(t);
+                  else if (diff === 1) stTomorrow.push(t);
+                  else stAfter.push(t);
+                }
               }
             };
 
@@ -7214,7 +7226,7 @@
         const matchedIntl = codeKey ? intlByCodeMap.get(codeKey) : null;
 
         if (matchedIntl) {
-          // الشاحنة موجودة في ملف الدولي -> فرع الوصول هو عمود الدولة
+          // الشاحنة موجودة في ملف الدولي -> فرع الوصول هو عمود الدولة وتوزع حسب تاريخ الوصول المتوقع وحالتها
           const countryDest = matchedIntl.resolvedCountry || 'دولي';
           const entry = ensureReportBranch(countryDest);
           const isFlat = (matchedIntl.truckCategory || t.truckCategory) === 'سطحة كبيرة';
@@ -7222,10 +7234,30 @@
             ...t,
             ...matchedIntl,
             destBranch: countryDest,
+            expectedDate: t.expectedDate || matchedIntl.expectedDate || matchedIntl.entryDate,
+            status: (t.status && t.status !== '-') ? t.status : (matchedIntl.status || 'في الطريق'),
             isIntlTagged: true
           };
-          if (isFlat) entry.fBranch.push(truckObj);
-          else entry.tBranch.push(truckObj);
+          const isAtBr = isTruckCurrentlyAtBranch(truckObj);
+          if (isAtBr) {
+            if (isFlat) entry.fBranch.push(truckObj);
+            else entry.tBranch.push(truckObj);
+          } else {
+            const expDt = truckObj.expectedDate ? parseAnyDate(truckObj.expectedDate) : null;
+            const expDay = expDt
+              ? new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate())
+              : refStart;
+            const diff = Math.round((expDay.getTime() - refStart.getTime()) / 86400000);
+            if (isFlat) {
+              if (diff <= 0) entry.fToday.push(truckObj);
+              else if (diff === 1) entry.fTomorrow.push(truckObj);
+              else entry.fAfter.push(truckObj);
+            } else {
+              if (diff <= 0) entry.tToday.push(truckObj);
+              else if (diff === 1) entry.tTomorrow.push(truckObj);
+              else entry.tAfter.push(truckObj);
+            }
+          }
         } else {
           // شاحنة محلية من تقرير الرحلات فقط
           const isAtBr = isTruckCurrentlyAtBranch(t);
