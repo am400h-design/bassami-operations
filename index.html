@@ -3636,50 +3636,54 @@
       });
 
       const intlCodesSet = new Set();
-      const allIntlTrucks = [];
-      const seenIntlKeys = new Set();
-
-      (state.intlRaw || []).forEach((it, idx) => {
+      const intlByCodeMap = new Map();
+      (state.intlRaw || []).forEach(it => {
         const k = normalizeCodeOrPlateKey(it.truckCode);
-        const dedupKey = k || `INTL_${it.tripNo}_${idx}`;
-        if (seenIntlKeys.has(dedupKey)) return;
-        seenIntlKeys.add(dedupKey);
-        if (k) intlCodesSet.add(k);
-
-        const matchedTrip = (k ? tripByCodeMap.get(k) : null) || (it.driverPhone ? tripByPhoneMap.get(formatSaPhone(it.driverPhone)) : null);
-        const entryDt = it.entryDate || matchedTrip?.actualDate || matchedTrip?.expectedDate || refStart;
-        const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
-        const resolvedTripNo = (it.tripNo && it.tripNo !== '-' && !isDateOrNumericNoise(it.tripNo)) ? it.tripNo : (matchedTrip?.tripNo || '-');
-        const rawIntlDrvName = (it.driverName && it.driverName !== '-' && !/^0?\d{8,14}$/.test(String(it.driverName).replace(/\s+/g, ''))) ? it.driverName : '';
-        const rawTripDrvName = (matchedTrip?.driverName && matchedTrip.driverName !== '-' && !/^0?\d{8,14}$/.test(String(matchedTrip.driverName).replace(/\s+/g, ''))) ? matchedTrip.driverName : '';
-        const resolvedDriverName = rawIntlDrvName || rawTripDrvName || '-';
-        const resolvedDriverCode = (it.driverCode && it.driverCode !== '-') ? it.driverCode : (matchedTrip?.driverCode || '-');
-        const resolvedStatus = (it.status && it.status !== '-' && !/^[A-Za-z]\d{3,6}$/.test(it.status)) ? it.status : (matchedTrip?.status || 'في الطريق');
-
-        allIntlTrucks.push({
-          ...it,
-          tripNo: resolvedTripNo,
-          driverName: resolvedDriverCode !== '-' && resolvedDriverName !== '-' ? `${resolvedDriverName} (${resolvedDriverCode})` : resolvedDriverName,
-          driverCode: resolvedDriverCode,
-          driverPhone: it.driverPhone || matchedTrip?.driverPhone || '',
-          originBranch: (it.originBranch && it.originBranch !== '-') ? it.originBranch : (matchedTrip?.originBranch || '-'),
-          destBranch: (it.destBranch && it.destBranch !== '-') ? it.destBranch : (matchedTrip?.destBranch || it.country),
-          entryDate: entryDt,
-          delayDays,
-          delayHours: delayDays * 24,
-          status: resolvedStatus,
-          isIntlTagged: true
-        });
+        if (!k) return;
+        intlCodesSet.add(k);
+        if (!intlByCodeMap.has(k)) intlByCodeMap.set(k, it);
       });
 
-      const matchedIntlFleetTrucks = allFleetFromTrips.filter(t => {
+      const allIntlTrucks = [];
+      const allLocalTrucks = [];
+
+      allFleetFromTrips.forEach((t, idx) => {
         const k = normalizeCodeOrPlateKey(t.truckCode);
-        return Boolean(k && intlCodesSet.has(k));
+        const matchedIntl = k ? intlByCodeMap.get(k) : null;
+
+        if (matchedIntl) {
+          const entryDt = matchedIntl.entryDate || t.actualDate || t.expectedDate || refStart;
+          const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
+          const resolvedTripNo = (matchedIntl.tripNo && matchedIntl.tripNo !== '-' && !isDateOrNumericNoise(matchedIntl.tripNo)) ? matchedIntl.tripNo : (t.tripNo || '-');
+          const rawIntlDrvName = (matchedIntl.driverName && matchedIntl.driverName !== '-' && !/^0?\d{8,14}$/.test(String(matchedIntl.driverName).replace(/\s+/g, ''))) ? matchedIntl.driverName : '';
+          const rawTripDrvName = (t.driverName && t.driverName !== '-' && !/^0?\d{8,14}$/.test(String(t.driverName).replace(/\s+/g, ''))) ? t.driverName : '';
+          const resolvedDriverName = rawIntlDrvName || rawTripDrvName || '-';
+          const resolvedDriverCode = (matchedIntl.driverCode && matchedIntl.driverCode !== '-') ? matchedIntl.driverCode : (t.driverCode || '-');
+          const resolvedStatus = (matchedIntl.status && matchedIntl.status !== '-' && !/^[A-Za-z]\d{3,6}$/.test(matchedIntl.status)) ? matchedIntl.status : (t.status || 'في الطريق');
+
+          allIntlTrucks.push({
+            ...t,
+            ...matchedIntl,
+            id: matchedIntl.id || `INTL_TRIP_${idx}_${t.truckCode}`,
+            tripNo: resolvedTripNo,
+            truckCategory: matchedIntl.truckCategory || t.truckCategory,
+            driverName: resolvedDriverCode !== '-' && resolvedDriverName !== '-' ? `${resolvedDriverName} (${resolvedDriverCode})` : resolvedDriverName,
+            driverCode: resolvedDriverCode,
+            driverPhone: matchedIntl.driverPhone || t.driverPhone || '',
+            originBranch: (matchedIntl.originBranch && matchedIntl.originBranch !== '-') ? matchedIntl.originBranch : (t.originBranch || '-'),
+            destBranch: (matchedIntl.destBranch && matchedIntl.destBranch !== '-') ? matchedIntl.destBranch : (t.destBranch || matchedIntl.country),
+            entryDate: entryDt,
+            delayDays,
+            delayHours: delayDays * 24,
+            status: resolvedStatus,
+            isIntlTagged: true
+          });
+        } else {
+          allLocalTrucks.push(t);
+        }
       });
-      const allLocalTrucks = allFleetFromTrips.filter(t => {
-        const k = normalizeCodeOrPlateKey(t.truckCode);
-        return !(k && intlCodesSet.has(k));
-      });
+
+      const matchedIntlFleetTrucks = allIntlTrucks;
 
       const arrBranch = [], arrToday = [], arrTomorrow = [], arrAfter = [];
       allLocalTrucks.forEach(t => {
@@ -3761,38 +3765,19 @@
           const sfBranch = [], sfToday = [], sfTomorrow = [], sfAfter = [];
 
           if (isIntlBranch) {
-            // الفروع الدولية (مثل سلطنة عمان / ميناء الدقم ، مسقط) تقرأ شاحنات نقل السيارات والسطحات الكبيرة من ملف الطلبات الدولي + بيان الرحلات بدون تكرار
+            // الفروع الدولية (خارج المملكة) تقرأ شاحناتها حصرياً من قائمة الأسطول الدولي دون أي تداخل مع المحلي
             const seenIntlTruckKeys = new Set();
-            const addIntlBranchTruck = (t, isFromIntlFile) => {
+            const addIntlBranchTruck = (t) => {
               const tKey = normalizeCodeOrPlateKey(t.truckCode) || `TRK_${t.tripNo}_${seenIntlTruckKeys.size}`;
               if (seenIntlTruckKeys.has(tKey)) return;
               seenIntlTruckKeys.add(tKey);
 
               const isFlat = t.truckCategory === 'سطحة كبيرة';
-              if (isFromIntlFile) {
-                const dDays = Number(t.delayDays) || 0;
-                if (dDays <= 0) {
-                  if (isFlat) sfToday.push(t); else stToday.push(t);
-                } else {
-                  if (isFlat) sfBranch.push(t); else stBranch.push(t);
-                }
+              const dDays = Number(t.delayDays) || 0;
+              if (dDays <= 0) {
+                if (isFlat) sfToday.push(t); else stToday.push(t);
               } else {
-                const isAtBr = isTruckCurrentlyAtBranch(t);
-                if (isAtBr) {
-                  if (isFlat) sfBranch.push(t); else stBranch.push(t);
-                } else {
-                  const expDay = t.expectedDate ? new Date(t.expectedDate.getFullYear(), t.expectedDate.getMonth(), t.expectedDate.getDate()) : refStart;
-                  const diff = Math.round((expDay.getTime() - refStart.getTime()) / 86400000);
-                  if (isFlat) {
-                    if (diff <= 0) sfToday.push(t);
-                    else if (diff === 1) sfTomorrow.push(t);
-                    else sfAfter.push(t);
-                  } else {
-                    if (diff <= 0) stToday.push(t);
-                    else if (diff === 1) stTomorrow.push(t);
-                    else stAfter.push(t);
-                  }
-                }
+                if (isFlat) sfBranch.push(t); else stBranch.push(t);
               }
             };
 
@@ -3804,9 +3789,9 @@
               return directMatch || countryMatch;
             };
 
-            allIntlTrucks.filter(matchIntlRecord).forEach(t => addIntlBranchTruck(t, true));
-            allLocalTrucks.filter(matchIntlRecord).forEach(t => addIntlBranchTruck(t, false));
+            allIntlTrucks.filter(matchIntlRecord).forEach(t => addIntlBranchTruck(t));
           } else {
+            // الفروع المحلية (داخل المملكة) تقرأ شاحناتها حصرياً من الأسطول المحلي المستبعد منه الدولي
             allLocalTrucks.forEach(t => {
               const isAtBr = isTruckCurrentlyAtBranch(t);
               const loc = isAtBr ? ((!isDateOrNumericNoise(t.lastStop)) ? t.lastStop : t.destBranch) : t.destBranch;
