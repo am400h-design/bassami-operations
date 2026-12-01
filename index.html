@@ -2939,6 +2939,7 @@
         manualLoads: state.manualLoads
       };
     }
+    window.buildFullPersistentPayload = buildFullPersistentPayload;
 
     async function persistActiveDataset(syncCloud = true) {
       const localPayload = buildFullPersistentPayload(false);
@@ -4131,34 +4132,36 @@
 
       tbody.innerHTML = Object.entries(byCountry).map(([countryName, cObj]) => {
         const cHeader = `<tr class="bg-amber-100/80 border-y border-amber-300 font-black text-amber-950">
-          <td colspan="7" class="py-2 px-3 text-right">
-            <span class="ml-2">🌐 ${countryName}</span>
-            <span class="px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[11px]">إجمالي ${countryName}: ${cObj.total} شاحنة</span>
-          </td>
+          <td colspan="7" class="py-2 px-3 text-right">🌐 ${countryName} <span class="mr-2 px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[11px]">إجمالي ${countryName}: ${cObj.total} شاحنة</span></td>
         </tr>`;
-
-        const gRows = Object.values(cObj.groups).map((g, idx) => {
-          window.__intlGroupTrucksMap[g.groupKey] = g;
-          const dStart = new Date(g.earliest.getFullYear(), g.earliest.getMonth(), g.earliest.getDate());
-          const days = Math.max(0, Math.round((refStart.getTime() - dStart.getTime()) / 86400000));
-          const noteVal = state.intlEdits?.[g.groupKey]?.note || '';
-          const safeKey = g.groupKey.replace(/'/g, "\\'");
-          return `<tr class="hover:bg-amber-50/40">
-            <td class="py-2.5 px-3 font-bold">${idx + 1}</td>
-            <td class="py-2.5 px-3 font-black text-slate-900">${g.statement}</td>
-            <td class="py-2.5 px-3 text-center">
-              <span class="px-2.5 py-1 rounded-lg text-xs font-black ${g.truckType === 'سطحة كبيرة' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-900'}">${g.truckType}</span>
-            </td>
-            <td class="py-2.5 px-3 text-center">
-              <span onclick="showIntlGroupDrilldown('${safeKey}')" class="num-pill bg-orange-600 text-white">${g.trucks.length}</span>
-            </td>
-            <td class="py-2.5 px-3 text-center font-bold">${formatDateYMD(g.earliest)}</td>
-            <td class="py-2.5 px-3 text-center font-black ${days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${days} يوم</td>
-            <td class="py-2 px-3">
-              <input type="text" value="${noteVal}" onchange="saveIntlGroupNote('${safeKey}', this.value)" placeholder="إضافة ملاحظة..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
-            </td>
-          </tr>`;
-        }).join('');
+        const gRows = Object.values(cObj.groups)
+          .map(g => {
+            const dStart = new Date(g.earliest.getFullYear(), g.earliest.getMonth(), g.earliest.getDate());
+            const days = Math.max(0, Math.round((refStart.getTime() - dStart.getTime()) / 86400000));
+            return { ...g, days };
+          })
+          .sort((a, b) => b.days - a.days || b.trucks.length - a.trucks.length)
+          .map((g, idx) => {
+            window.__intlGroupTrucksMap[g.groupKey] = g;
+            const days = g.days;
+            const noteVal = state.intlEdits?.[g.groupKey]?.note || '';
+            const safeKey = g.groupKey.replace(/'/g, "\\'");
+            return `<tr class="hover:bg-amber-50/40">
+              <td class="py-2.5 px-3 font-bold">${idx + 1}</td>
+              <td class="py-2.5 px-3 font-black text-slate-900">${g.statement}</td>
+              <td class="py-2.5 px-3 text-center">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-black ${g.truckType === 'سطحة كبيرة' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-900'}">${g.truckType}</span>
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                <span onclick="showIntlGroupDrilldown('${safeKey}')" class="num-pill bg-orange-600 text-white">${g.trucks.length}</span>
+              </td>
+              <td class="py-2.5 px-3 text-center font-bold">${formatDateYMD(g.earliest)}</td>
+              <td class="py-2.5 px-3 text-center font-black ${days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${days} يوم</td>
+              <td class="py-2 px-3">
+                <input type="text" value="${noteVal}" onchange="saveIntlGroupNote('${safeKey}', this.value)" placeholder="إضافة ملاحظة..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+              </td>
+            </tr>`;
+          }).join('');
         return cHeader + gRows;
       }).join('');
 
@@ -5173,7 +5176,6 @@
       `);
       printWin.document.close();
     }
-    function exportDrilldownModalPdf() { window.print(); }
 
     function handleUserLogin(e) {
       if (e) e.preventDefault();
@@ -7833,7 +7835,11 @@
               updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
               return;
             }
-            const currentCompact = buildFullPersistentPayload(true);
+            if (typeof window.buildFullPersistentPayload !== 'function') {
+              await pullLatestFromCloud();
+              return;
+            }
+            const currentCompact = window.buildFullPersistentPayload(true);
             const currentSig = JSON.stringify({
               t: currentCompact.tripsRaw?.length || 0,
               c: currentCompact.carsRaw?.length || 0,
