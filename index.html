@@ -51,11 +51,16 @@
     #urgent-instructions-bar:hover .delayed-ticker-track {
       animation-play-state: paused;
     }
-    body.read-only-mode input:not(#ref-date-input):not(#intl-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#coverage-search-input):not(#branches-table-search):not(#intl-registry-search),
-    body.read-only-mode select:not(#near-delayed-branch-filter):not(#coverage-filter-select),
+    body.read-only-mode input:not([type="checkbox"]):not(#ref-date-input):not(#intl-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#coverage-search-input):not(#branches-table-search):not(#intl-registry-search),
+    body.read-only-mode select:not(#near-delayed-branch-filter):not(#coverage-filter-select):not(#manual-load-truck-type),
     body.read-only-mode input[type="file"] {
       pointer-events: none !important;
       opacity: 0.65;
+    }
+    body.read-only-mode input[type="checkbox"] {
+      pointer-events: auto !important;
+      opacity: 1 !important;
+      cursor: pointer;
     }
     body.read-only-mode .edit-only-action {
       display: none !important;
