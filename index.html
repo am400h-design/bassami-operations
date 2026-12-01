@@ -3623,14 +3623,16 @@
         const key = normalizeCodeOrPlateKey(t.truckCode) || `TRIP_${t.tripNo}_${idx}`;
         if (seenFleetCodes.has(key)) return;
         seenFleetCodes.add(key);
-        const tagged = isInternationalRegisteredTruck(t);
-        allFleetFromTrips.push({ ...t, isIntlTagged: tagged });
+        allFleetFromTrips.push(t);
       });
 
       const tripByCodeMap = new Map();
+      const tripByPhoneMap = new Map();
       allFleetFromTrips.forEach(t => {
         const k = normalizeCodeOrPlateKey(t.truckCode);
         if (k) tripByCodeMap.set(k, t);
+        const ph = formatSaPhone(t.driverPhone);
+        if (ph && t.driverName && t.driverName !== '-') tripByPhoneMap.set(ph, t);
       });
 
       const intlCodesSet = new Set();
@@ -3644,11 +3646,13 @@
         seenIntlKeys.add(dedupKey);
         if (k) intlCodesSet.add(k);
 
-        const matchedTrip = k ? tripByCodeMap.get(k) : null;
+        const matchedTrip = (k ? tripByCodeMap.get(k) : null) || (it.driverPhone ? tripByPhoneMap.get(formatSaPhone(it.driverPhone)) : null);
         const entryDt = it.entryDate || matchedTrip?.actualDate || matchedTrip?.expectedDate || refStart;
         const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
         const resolvedTripNo = (it.tripNo && it.tripNo !== '-' && !isDateOrNumericNoise(it.tripNo)) ? it.tripNo : (matchedTrip?.tripNo || '-');
-        const resolvedDriverName = (it.driverName && it.driverName !== '-') ? it.driverName : (matchedTrip?.driverName || '-');
+        const rawIntlDrvName = (it.driverName && it.driverName !== '-' && !/^0?\d{8,14}$/.test(String(it.driverName).replace(/\s+/g, ''))) ? it.driverName : '';
+        const rawTripDrvName = (matchedTrip?.driverName && matchedTrip.driverName !== '-' && !/^0?\d{8,14}$/.test(String(matchedTrip.driverName).replace(/\s+/g, ''))) ? matchedTrip.driverName : '';
+        const resolvedDriverName = rawIntlDrvName || rawTripDrvName || '-';
         const resolvedDriverCode = (it.driverCode && it.driverCode !== '-') ? it.driverCode : (matchedTrip?.driverCode || '-');
         const resolvedStatus = (it.status && it.status !== '-' && !/^[A-Za-z]\d{3,6}$/.test(it.status)) ? it.status : (matchedTrip?.status || 'في الطريق');
 
@@ -4492,6 +4496,25 @@
         byTruckBranch[bName].push(t);
       });
 
+      const resolveTableDriverName = (t) => {
+        const cleanCurrent = cleanCellStr(t.driverName);
+        if (cleanCurrent && cleanCurrent !== '-' && !/^0?\d{8,14}$/.test(cleanCurrent.replace(/\s+/g, ''))) {
+          return cleanCurrent;
+        }
+        const cKey = normalizeCodeOrPlateKey(t.truckCode);
+        const phKey = formatSaPhone(t.driverPhone);
+        const matched = (state.computed?.allFleetFromTrips || state.tripsRaw || []).find(tr =>
+          (cKey && normalizeCodeOrPlateKey(tr.truckCode) === cKey && tr.driverName && tr.driverName !== '-') ||
+          (phKey && formatSaPhone(tr.driverPhone) === phKey && tr.driverName && tr.driverName !== '-')
+        );
+        if (matched && matched.driverName && matched.driverName !== '-') {
+          return (matched.driverCode && matched.driverCode !== '-')
+            ? `${matched.driverName} (${matched.driverCode})`
+            : matched.driverName;
+        }
+        return (t.driverCode && t.driverCode !== '-') ? `سائق (${t.driverCode})` : '-';
+      };
+
       body.innerHTML = `${bulkBar}<div class="space-y-4">${Object.entries(byTruckBranch).map(([bName, bTrucks]) => {
         const sortedTrucks = sortAscByExpectedDate(bTrucks);
         return `
@@ -4510,14 +4533,15 @@
                 </tr></thead>
                 <tbody class="divide-y divide-slate-200">${sortedTrucks.map((t, i) => {
                   const phone = formatSaPhone(t.driverPhone);
-                  const locMsg = encodeURIComponent(buildDriverWaMessage(state.waTemplates.location, t));
+                  const displayDriverName = resolveTableDriverName(t);
+                  const locMsg = encodeURIComponent(buildDriverWaMessage(state.waTemplates.location, { ...t, driverName: displayDriverName }));
                   return `<tr class="hover:bg-slate-50">
                     <td class="py-2 px-3 font-bold">${i + 1}</td>
                     <td class="py-2 px-3 font-black">${t.tripNo || '-'}</td>
                     <td class="py-2 px-3 font-black text-blue-800">${t.truckCode || '-'}</td>
                     <td class="py-2 px-3 text-center">${renderRedIntlBadgeHtml(t)}</td>
                     <td class="py-2 px-3 text-center">${t.truckCategory || '-'}</td>
-                    <td class="py-2 px-3 font-bold">${t.driverName || '-'}</td>
+                    <td class="py-2 px-3 font-bold">${displayDriverName}</td>
                     <td class="py-2 px-3 text-center" dir="ltr">
                       ${phone ? `<div class="inline-flex items-center gap-1.5">
                         <span class="font-bold">${t.driverPhone}</span>
