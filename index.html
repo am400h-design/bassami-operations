@@ -2973,10 +2973,27 @@
       if (refInp) refInp.value = state.refDate;
       const dateDisp = document.getElementById('header-date-display');
       if (dateDisp) dateDisp.textContent = `التاريخ المرجعي (تاريخ اليوم): ${state.refDate}`;
-      if (Array.isArray(data.tripsRaw)) state.tripsRaw = mapTripsRows(data.tripsRaw);
-      if (Array.isArray(data.intlRaw)) state.intlRaw = mapIntlRows(data.intlRaw);
-      if (Array.isArray(data.carsRaw)) state.carsRaw = mapCarsRows(data.carsRaw);
-      if (Array.isArray(data.extRaw)) state.extRaw = mapExtRows(data.extRaw);
+      if (Array.isArray(data.tripsRaw)) {
+        state.tripsRaw = data.tripsRaw.map(r => (r && r.truckCode && !r.rawRow)
+          ? { ...r, expectedDate: parseAnyDate(r.expectedDate), actualDate: parseAnyDate(r.actualDate), proofArrivalDate: parseAnyDate(r.proofArrivalDate) }
+          : mapTripsRows([r])[0]
+        ).filter(Boolean);
+      }
+      if (Array.isArray(data.intlRaw)) {
+        state.intlRaw = data.intlRaw.map(r => (r && r.country && r.statement && !r.rawRow)
+          ? { ...r, entryDate: parseAnyDate(r.entryDate), isIntlTagged: true }
+          : mapIntlRows([r])[0]
+        ).filter(Boolean);
+      }
+      if (Array.isArray(data.carsRaw)) {
+        state.carsRaw = data.carsRaw.map(r => (r && r.recordNo && r.loadBranch && !r.rawRow)
+          ? { ...r, expectedDate: parseAnyDate(r.expectedDate), qty: 1 }
+          : mapCarsRows([r])[0]
+        ).filter(Boolean);
+      }
+      if (Array.isArray(data.extRaw)) {
+        state.extRaw = data.extRaw.map(r => (r && r.clientName && !r.rawRow) ? { ...r } : mapExtRows([r])[0]).filter(Boolean);
+      }
       if (Array.isArray(data.extManualRows)) state.extManualRows = data.extManualRows;
       if (data.fileMeta) state.fileMeta = data.fileMeta;
       if (data.intlEdits && typeof data.intlEdits === 'object') state.intlEdits = data.intlEdits;
@@ -3647,12 +3664,14 @@
 
       const allIntlTrucks = [];
       const allLocalTrucks = [];
+      const matchedIntlCodes = new Set();
 
       allFleetFromTrips.forEach((t, idx) => {
         const k = normalizeCodeOrPlateKey(t.truckCode);
         const matchedIntl = k ? intlByCodeMap.get(k) : null;
 
         if (matchedIntl) {
+          matchedIntlCodes.add(k);
           const entryDt = matchedIntl.entryDate || t.actualDate || t.expectedDate || refStart;
           const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
           const resolvedTripNo = (matchedIntl.tripNo && matchedIntl.tripNo !== '-' && !isDateOrNumericNoise(matchedIntl.tripNo)) ? matchedIntl.tripNo : (t.tripNo || '-');
@@ -3682,6 +3701,25 @@
         } else {
           allLocalTrucks.push(t);
         }
+      });
+
+      // ضمان ظهور شاحنات ملف الطلبات الدولي حتى في حال عدم تطابق كودها مع بيان الرحلات أو رفع ملف الدولي منفرداً
+      (state.intlRaw || []).forEach((it, idx) => {
+        const k = normalizeCodeOrPlateKey(it.truckCode);
+        if (k && matchedIntlCodes.has(k)) return;
+        const entryDt = it.entryDate || refStart;
+        const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
+        const byPhone = it.driverPhone ? tripByPhoneMap.get(formatSaPhone(it.driverPhone)) : null;
+        const drvName = (it.driverName && it.driverName !== '-') ? it.driverName : (byPhone?.driverName || '-');
+        allIntlTrucks.push({
+          ...it,
+          id: it.id || `INTL_ONLY_${idx}_${it.truckCode}`,
+          driverName: drvName,
+          entryDate: entryDt,
+          delayDays,
+          delayHours: delayDays * 24,
+          isIntlTagged: true
+        });
       });
 
       const matchedIntlFleetTrucks = allIntlTrucks;
@@ -7488,15 +7526,96 @@
       if (nearBody) nearBody.innerHTML = fNear.map((c, i) => `<tr><td class="py-2 px-4">${i + 1}</td><td class="py-2 px-4 font-black">${c.recordNo}</td><td class="py-2 px-4">${c.customerName}</td><td class="py-2 px-4">${c.model}</td><td class="py-2 px-4 text-center">${c.sizeRaw}</td><td class="py-2 px-4">${c.loadBranch}</td><td class="py-2 px-4">${c.destBranch}</td><td class="py-2 px-4 text-center">${formatDateYMD(c.expectedDate)}</td><td class="py-2 px-4 text-center font-black text-orange-700">${c.remainingHours} ساعة</td></tr>`).join('');
     }
 
-    function toggleAllProofArrivalWa(chk) { document.querySelectorAll('.proof-wa-chk').forEach(c => c.checked = chk); }
-    function toggleAllDelayedWa(chk) { document.querySelectorAll('.road-wa-chk').forEach(c => c.checked = chk); }
-    function toggleAllDelayedBranchWa(chk) { document.querySelectorAll('.branch-wa-chk').forEach(c => c.checked = chk); }
-    function toggleAllDelayedIntlWa(chk) { document.querySelectorAll('.intl-wa-chk').forEach(c => c.checked = chk); }
+    function renderTruckWaRows(list, tbodyId, badgeId, countId, chkClass, metricField) {
+      const br = state.activeDelayedFilter?.branch || 'ALL';
+      const byBr = (val) => {
+        if (br === 'ALL') return true;
+        const cleanVal = String(val || '').trim();
+        const detectedC = detectInternationalCountryName(cleanVal);
+        const targetCanon = normalizeBranchCanonicalKey(br);
+        const valCanon = detectedC === 'سلطنة عمان' ? normalizeBranchCanonicalKey('سلطنة عمان') : normalizeBranchCanonicalKey(cleanVal);
+        return valCanon === targetCanon;
+      };
+      const filtered = (list || []).filter(t => byBr(t.country || t.destBranch));
+      const badge = document.getElementById(badgeId);
+      if (badge) badge.textContent = `${filtered.length} شاحنة`;
+      const cntEl = document.getElementById(countId);
+      if (cntEl) cntEl.textContent = `المحدد: ${filtered.length}`;
+      const tbody = document.getElementById(tbodyId);
+      if (!tbody) return;
 
-    function sendBulkProofArrivalWa() {
-      const tpl = document.getElementById('proof-arrival-wa-msg')?.value || state.waTemplates.proof;
-      const items = state.computed.proofArrivalTrucks.filter((_, i) => document.querySelectorAll('.proof-wa-chk')[i]?.checked);
-      openWaQueueWithItems(items, tpl);
+      tbody.innerHTML = filtered.map((t, i) => {
+        const phone = formatSaPhone(t.driverPhone);
+        const metricVal = metricField === 'delayHours' && chkClass === 'intl-wa-chk'
+          ? `${t.delayDays || 0} يوم`
+          : `${t[metricField] || 0} ساعة`;
+        if (chkClass === 'proof-wa-chk') {
+          return `<tr class="hover:bg-teal-50/40">
+            <td class="py-2 px-3 text-center"><input type="checkbox" checked class="${chkClass} w-4 h-4 accent-teal-600" /></td>
+            <td class="py-2 px-4 font-bold">${i + 1}</td>
+            <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
+            <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
+            <td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}</td>
+            <td class="py-2 px-4 text-center">${t.truckCategory || '-'}</td>
+            <td class="py-2 px-4 font-bold">${t.driverName || '-'}</td>
+            <td class="py-2 px-4 text-center" dir="ltr">${phone ? t.driverPhone : (t.driverPhone || '-')}</td>
+            <td class="py-2 px-4 font-bold">${t.destBranch || '-'}</td>
+            <td class="py-2 px-4 text-center">${formatDateTimeStr(t.proofArrivalDate)}</td>
+            <td class="py-2 px-4 text-center font-black text-teal-800">${metricVal}</td>
+            <td class="py-2 px-4 text-center">${t.status || '-'}</td>
+          </tr>`;
+        }
+        if (chkClass === 'branch-wa-chk') {
+          return `<tr class="hover:bg-purple-50/40">
+            <td class="py-2 px-3 text-center"><input type="checkbox" checked class="${chkClass} w-4 h-4 accent-purple-600" /></td>
+            <td class="py-2 px-4 font-bold">${i + 1}</td>
+            <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
+            <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
+            <td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}</td>
+            <td class="py-2 px-4 text-center">${t.truckCategory || '-'}</td>
+            <td class="py-2 px-4 font-bold">${t.driverName || '-'}</td>
+            <td class="py-2 px-4 text-center" dir="ltr">${phone ? t.driverPhone : (t.driverPhone || '-')}</td>
+            <td class="py-2 px-4 font-bold">${t.destBranch || '-'}</td>
+            <td class="py-2 px-4 font-bold">${t.lastStop || '-'}</td>
+            <td class="py-2 px-4 text-center">${formatDateTimeStr(t.actualDate)}</td>
+            <td class="py-2 px-4 text-center font-black text-purple-800">${metricVal}</td>
+            <td class="py-2 px-4 text-center">${t.status || '-'}</td>
+          </tr>`;
+        }
+        if (chkClass === 'intl-wa-chk') {
+          return `<tr class="hover:bg-rose-50/40">
+            <td class="py-2 px-3 text-center"><input type="checkbox" checked class="${chkClass} w-4 h-4 accent-rose-600" /></td>
+            <td class="py-2 px-4 font-bold">${i + 1}</td>
+            <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
+            <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
+            <td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}</td>
+            <td class="py-2 px-4 text-center">${t.truckCategory || '-'}</td>
+            <td class="py-2 px-4 font-bold">${t.driverName || '-'}</td>
+            <td class="py-2 px-4 text-center" dir="ltr">${phone ? t.driverPhone : (t.driverPhone || '-')}</td>
+            <td class="py-2 px-4 font-bold">${t.country || '-'} / ${t.statement || '-'}</td>
+            <td class="py-2 px-4">${t.originBranch || '-'}</td>
+            <td class="py-2 px-4 font-bold">${t.destBranch || '-'}</td>
+            <td class="py-2 px-4 text-center">${formatDateYMD(t.entryDate)}</td>
+            <td class="py-2 px-4 text-center font-black text-rose-700">${metricVal}</td>
+            <td class="py-2 px-4 text-center">${t.status || '-'}</td>
+          </tr>`;
+        }
+        return `<tr class="hover:bg-amber-50/40">
+          <td class="py-2 px-3 text-center"><input type="checkbox" checked class="${chkClass} w-4 h-4 accent-amber-600" /></td>
+          <td class="py-2 px-4 font-bold">${i + 1}</td>
+          <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
+          <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
+          <td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}</td>
+          <td class="py-2 px-4 text-center">${t.truckCategory || '-'}</td>
+          <td class="py-2 px-4 font-bold">${t.driverName || '-'}</td>
+          <td class="py-2 px-4 text-center" dir="ltr">${phone ? t.driverPhone : (t.driverPhone || '-')}</td>
+          <td class="py-2 px-4">${t.originBranch || '-'}</td>
+          <td class="py-2 px-4 font-bold">${t.destBranch || '-'}</td>
+          <td class="py-2 px-4 text-center">${formatDateYMD(t.expectedDate)}</td>
+          <td class="py-2 px-4 text-center font-black text-rose-700">${metricVal}</td>
+          <td class="py-2 px-4 text-center">${t.status || '-'}</td>
+        </tr>`;
+      }).join('');
     }
     function sendBulkDelayedWhatsApp() {
       const tpl = document.getElementById('delayed-wa-msg')?.value || state.waTemplates.road;
