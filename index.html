@@ -12,19 +12,37 @@
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     * { font-family: 'Cairo', sans-serif !important; box-sizing: border-box; }
+    html { font-size: 14.5px; -webkit-text-size-adjust: 100%; }
     html, body { margin: 0; padding: 0; width: 100%; max-width: 100vw; overflow-x: hidden; background-color: #f8fafc; color: #0f172a; }
     .num-pill {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 1.65rem;
-      padding: 0.14rem 0.45rem;
-      border-radius: 0.45rem;
-      font-size: 11.5px;
+      min-width: 1.5rem;
+      padding: 0.11rem 0.38rem;
+      border-radius: 0.4rem;
+      font-size: 10.5px;
       font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
       transition: transform 0.12s ease, filter 0.12s ease;
+    }
+    /* تصغير وتنسيق خانات وجداول الطلبات الدولي والطلبات الخارجية */
+    #sec-intl table,
+    #sec-external table,
+    #view-external table {
+      font-size: 10.5px;
+    }
+    #sec-intl input,
+    #sec-intl select,
+    #sec-external input,
+    #sec-external select,
+    #view-external table input,
+    #view-external table select,
+    #view-external form input,
+    #view-external form select {
+      font-size: 10.5px !important;
+      line-height: 1.35 !important;
     }
     .num-pill:hover { transform: scale(1.07); filter: brightness(0.94); }
     .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -65,19 +83,56 @@
     body.read-only-mode .edit-only-action {
       display: none !important;
     }
-    @media (max-width: 768px) {
+    @media (max-width: 1023.98px) {
+      html { font-size: 13.75px; }
       #sidebar {
         position: fixed !important;
         top: 0;
         right: 0;
         bottom: 0;
-        width: 275px !important;
-        max-width: 85vw !important;
+        width: 268px !important;
+        max-width: 84vw !important;
         z-index: 60 !important;
         box-shadow: -8px 0 25px rgba(15, 23, 42, 0.25);
       }
       #sidebar.mobile-closed {
         display: none !important;
+      }
+      /* تثبيت عمود اسم الفرع في الجداول العريضة أثناء التمرير الأفقي على الجوال والآيباد */
+      #sec-branches table th:first-child,
+      #sec-branches table tbody tr:not(.bg-slate-200\/80) td:first-child {
+        position: sticky;
+        right: 0;
+        z-index: 4;
+        background-color: #ffffff;
+        box-shadow: -2px 0 6px rgba(15, 23, 42, 0.06);
+      }
+      #sec-branches table thead tr:first-child th:first-child {
+        background-color: #e2e8f0;
+        z-index: 6;
+      }
+    }
+    @media (max-width: 640px) {
+      html { font-size: 13px; }
+      .num-pill {
+        min-width: 1.38rem;
+        padding: 0.09rem 0.32rem;
+        font-size: 10px;
+      }
+      #sec-intl table,
+      #sec-external table,
+      #view-external table {
+        font-size: 10px;
+      }
+      #sec-intl input,
+      #sec-intl select,
+      #sec-external input,
+      #sec-external select,
+      #view-external table input,
+      #view-external table select,
+      #view-external form input,
+      #view-external form select {
+        font-size: 10px !important;
       }
     }
     @media print {
@@ -216,10 +271,10 @@
   </div>
 
   <div id="toast-container" class="no-print fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-[92vw] md:max-w-md"></div>
-  <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs md:hidden"></div>
+  <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs lg:hidden"></div>
 
   <!-- القائمة الجانبية -->
-  <aside id="sidebar" class="no-print mobile-closed md:flex w-72 bg-white text-slate-800 flex-col shrink-0 border-l border-slate-200 shadow-lg transition-all duration-200 z-30">
+  <aside id="sidebar" class="no-print mobile-closed lg:flex w-64 xl:w-72 bg-white text-slate-800 flex-col shrink-0 border-l border-slate-200 shadow-lg transition-all duration-200 z-30">
     <div class="p-4 border-b border-slate-200 bg-gradient-to-l from-emerald-50/70 to-white flex flex-col items-center gap-2">
       <div class="bg-white rounded-xl px-4 py-2.5 border border-slate-200 shadow-xs">
         <svg viewBox="0 0 430 130" class="h-14 w-auto" xmlns="http://www.w3.org/2000/svg" dir="ltr">
@@ -325,18 +380,18 @@
   <div class="flex-1 flex flex-col min-w-0">
 
     <!-- الشريط العلوي -->
-    <header class="no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-3 shadow-xs">
-      <div class="flex items-center gap-2.5">
-        <button type="button" onclick="toggleSidebar()" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs" title="طي/إظهار القائمة">☰</button>
-        <div>
-          <div class="text-[10px] font-black text-[#009e49]">مجموعة أعمال البسامي الدولية — قطاع نقل السيارات - إدارة التشغيل</div>
-          <h1 class="text-sm md:text-base font-black text-slate-900">لوحة المعلومات الرئيسية</h1>
-          <div id="header-date-display" class="text-[10px] text-slate-500 font-semibold"></div>
-          <div id="header-welcome-user" class="text-[11px] font-black text-emerald-700 mt-0.5"></div>
+    <header class="no-print sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 px-2.5 sm:px-4 py-2 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 shadow-xs">
+      <div class="flex items-center gap-2 min-w-0">
+        <button type="button" onclick="toggleSidebar()" class="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-bold text-xs shrink-0" title="طي/إظهار القائمة">☰</button>
+        <div class="min-w-0">
+          <div class="text-[9.5px] sm:text-[10px] font-black text-[#009e49] truncate">مجموعة أعمال البسامي الدولية — قطاع نقل السيارات - إدارة التشغيل</div>
+          <h1 class="text-xs sm:text-sm md:text-[15px] font-black text-slate-900 leading-snug">لوحة المعلومات الرئيسية</h1>
+          <div id="header-date-display" class="text-[9.5px] sm:text-[10px] text-slate-500 font-semibold"></div>
+          <div id="header-welcome-user" class="text-[10px] sm:text-[10.5px] font-black text-emerald-700 mt-0.5"></div>
         </div>
       </div>
 
-      <div class="flex flex-col items-end gap-1">
+      <div class="flex flex-col items-end gap-1 shrink-0 mr-auto sm:mr-0">
         <div class="flex items-center gap-1.5 flex-wrap justify-end">
           <button type="button" onclick="loadSampleDemoData()" class="hidden edit-only-action px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-xs transition">
             ✨ تحميل بيانات تجريبية
@@ -358,29 +413,29 @@
             <span>📄</span>
           </button>
         </div>
-        <div id="header-excel-update-stamp" class="text-[11px] md:text-xs font-black text-red-600 whitespace-nowrap leading-tight">
+        <div id="header-excel-update-stamp" class="text-[10px] sm:text-[10.5px] md:text-[11px] font-black text-red-600 whitespace-normal sm:whitespace-nowrap text-left leading-tight">
           تاريخ التحديث: لم يتم رفع ملفات بعد
         </div>
       </div>
     </header>
 
     <!-- عرض 1: لوحة المعلومات الرئيسية -->
-    <main id="view-dashboard" class="p-4 md:p-5 space-y-4 max-w-full w-full mx-auto">
+    <main id="view-dashboard" class="p-2.5 sm:p-3.5 lg:p-4 space-y-3.5 max-w-full w-full mx-auto">
       <!-- شريط اختصارات التنقل السريع (5 أزرار) أعلى شريط التنبيهات في وسط الصفحة -->
-      <div id="dashboard-quick-shortcuts-bar" class="no-print flex flex-wrap items-center justify-center gap-2 py-0.5">
-        <button type="button" id="qbtn-fleet-chart" onclick="focusDashboardShortcut('fleet_chart')" class="px-3 py-1.5 rounded-lg bg-gradient-to-l from-indigo-100 to-blue-100 hover:from-indigo-200 hover:to-blue-200 border border-indigo-200 text-indigo-950 text-xs font-extrabold flex items-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer">
+      <div id="dashboard-quick-shortcuts-bar" class="no-print flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 py-0.5">
+        <button type="button" id="qbtn-fleet-chart" onclick="focusDashboardShortcut('fleet_chart')" class="px-2.5 py-1 rounded-lg bg-gradient-to-l from-indigo-100 to-blue-100 hover:from-indigo-200 hover:to-blue-200 border border-indigo-200 text-indigo-950 text-[10.5px] sm:text-[11px] font-extrabold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer">
           <span>📊 تفاصيل الأسطول والرسم البياني</span>
         </button>
-        <button type="button" id="qbtn-intl" onclick="focusDashboardShortcut('intl')" class="px-3 py-1.5 rounded-lg bg-gradient-to-l from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border border-amber-200 text-amber-950 text-xs font-extrabold flex items-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer">
+        <button type="button" id="qbtn-intl" onclick="focusDashboardShortcut('intl')" class="px-2.5 py-1 rounded-lg bg-gradient-to-l from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border border-amber-200 text-amber-950 text-[10.5px] sm:text-[11px] font-extrabold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer">
           <span>🌐 طلبات الدولي</span>
         </button>
-        <button type="button" id="qbtn-external" onclick="focusDashboardShortcut('external')" class="px-3 py-1.5 rounded-lg bg-gradient-to-l from-teal-100 to-cyan-100 hover:from-teal-200 hover:to-cyan-200 border border-teal-200 text-teal-950 text-xs font-extrabold flex items-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer">
+        <button type="button" id="qbtn-external" onclick="focusDashboardShortcut('external')" class="px-2.5 py-1 rounded-lg bg-gradient-to-l from-teal-100 to-cyan-100 hover:from-teal-200 hover:to-cyan-200 border border-teal-200 text-teal-950 text-[10.5px] sm:text-[11px] font-extrabold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer">
           <span>🏭 الطلبات الخارجية</span>
         </button>
-        <button type="button" id="qbtn-branches" onclick="focusDashboardShortcut('branches')" class="px-3 py-1.5 rounded-lg bg-gradient-to-l from-emerald-100 to-green-100 hover:from-emerald-200 hover:to-green-200 border border-emerald-200 text-emerald-950 text-xs font-extrabold flex items-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer">
+        <button type="button" id="qbtn-branches" onclick="focusDashboardShortcut('branches')" class="px-2.5 py-1 rounded-lg bg-gradient-to-l from-emerald-100 to-green-100 hover:from-emerald-200 hover:to-green-200 border border-emerald-200 text-emerald-950 text-[10.5px] sm:text-[11px] font-extrabold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer">
           <span>🏢 تفاصيل الفروع</span>
         </button>
-        <button type="button" id="qbtn-all" onclick="focusDashboardShortcut('all')" class="px-3 py-1.5 rounded-lg bg-gradient-to-l from-fuchsia-100 to-purple-100 hover:from-fuchsia-200 hover:to-purple-200 border border-purple-200 text-purple-950 text-xs font-extrabold flex items-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer">
+        <button type="button" id="qbtn-all" onclick="focusDashboardShortcut('all')" class="px-2.5 py-1 rounded-lg bg-gradient-to-l from-fuchsia-100 to-purple-100 hover:from-fuchsia-200 hover:to-purple-200 border border-purple-200 text-purple-950 text-[10.5px] sm:text-[11px] font-extrabold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer">
           <span>✨ إظهار الجميع</span>
         </button>
       </div>
@@ -390,7 +445,7 @@
           <span class="animate-pulse">⏰</span><span>تنبيه المتأخرات</span>
         </div>
         <div class="flex-1 overflow-hidden relative py-0">
-          <div class="delayed-ticker-track text-[11.5px] font-bold text-slate-800">
+          <div class="delayed-ticker-track text-[10.5px] font-bold text-slate-800">
             <div class="ticker-segment">
               <span class="inline-flex items-center gap-2">
                 <span>🚗 السيارات المتأخرة:</span>
@@ -463,7 +518,7 @@
           <span class="animate-pulse">📢</span><span>تعليمات عاجلة يجب تنفيذها</span>
         </div>
         <div class="flex-1 overflow-hidden relative py-0">
-          <div id="urgent-instructions-track" class="delayed-ticker-track text-[11.5px] font-bold text-amber-950">
+          <div id="urgent-instructions-track" class="delayed-ticker-track text-[10.5px] font-bold text-amber-950">
             <div id="urgent-instructions-text" class="ticker-segment"></div>
             <div id="urgent-instructions-text-dup" class="ticker-segment" aria-hidden="true"></div>
           </div>
@@ -471,86 +526,86 @@
       </div>
 
       <!-- ملخص الأسطول ومؤشرات الأداء الرئيسية -->
-      <section id="sec-fleet-summary" class="space-y-3 scroll-mt-20">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div onclick="showDrilldown('all_unique')" class="cursor-pointer bg-white hover:bg-slate-50 rounded-2xl p-4 border border-slate-200 border-t-4 border-t-[#1d1d1b] shadow-xs transition">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-slate-600">إجمالي الأسطول الكلي</span>
-              <span class="text-lg">🚛</span>
+      <section id="sec-fleet-summary" class="space-y-2.5 scroll-mt-20">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5 lg:gap-3">
+          <div onclick="showDrilldown('all_unique')" class="cursor-pointer bg-white hover:bg-slate-50 rounded-2xl p-3 lg:p-3.5 border border-slate-200 border-t-4 border-t-[#1d1d1b] shadow-xs transition">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-black text-slate-600 leading-snug">إجمالي الأسطول الكلي</span>
+              <span class="text-base shrink-0">🚛</span>
             </div>
-            <div id="kpi-total-fleet" class="text-2xl font-black text-slate-950 mt-1">0</div>
-            <div id="kpi-total-fleet-sub" class="text-[11px] font-bold text-slate-500 mt-1">نقل سيارات: 0 | سطحات كبيرة: 0</div>
+            <div id="kpi-total-fleet" class="text-xl lg:text-[21px] font-black text-slate-950 mt-1">0</div>
+            <div id="kpi-total-fleet-sub" class="text-[10px] font-bold text-slate-500 mt-0.5 leading-snug">نقل سيارات: 0 | سطحات كبيرة: 0</div>
           </div>
 
-          <div onclick="showDrilldown('all_trailers')" class="cursor-pointer bg-white hover:bg-blue-50/40 rounded-2xl p-4 border border-blue-200 border-t-4 border-t-blue-600 shadow-xs transition">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-blue-900">إجمالي نقل سيارات</span>
-              <span class="text-lg">🚚</span>
+          <div onclick="showDrilldown('all_trailers')" class="cursor-pointer bg-white hover:bg-blue-50/40 rounded-2xl p-3 lg:p-3.5 border border-blue-200 border-t-4 border-t-blue-600 shadow-xs transition">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-black text-blue-900 leading-snug">إجمالي نقل سيارات</span>
+              <span class="text-base shrink-0">🚚</span>
             </div>
-            <div id="kpi-total-trailers" class="text-2xl font-black text-blue-700 mt-1">0</div>
-            <div id="kpi-total-trailers-sub" class="text-[11px] font-bold text-blue-800/80 mt-1">محلي: 0 | دولي: 0</div>
+            <div id="kpi-total-trailers" class="text-xl lg:text-[21px] font-black text-blue-700 mt-1">0</div>
+            <div id="kpi-total-trailers-sub" class="text-[10px] font-bold text-blue-800/80 mt-0.5 leading-snug">محلي: 0 | دولي: 0</div>
           </div>
 
-          <div onclick="showDrilldown('all_flatbeds')" class="cursor-pointer bg-white hover:bg-amber-50/40 rounded-2xl p-4 border border-amber-200 border-t-4 border-t-amber-600 shadow-xs transition">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-amber-900">إجمالي السطحات الكبيرة</span>
-              <span class="text-lg">🛻</span>
+          <div onclick="showDrilldown('all_flatbeds')" class="cursor-pointer bg-white hover:bg-amber-50/40 rounded-2xl p-3 lg:p-3.5 border border-amber-200 border-t-4 border-t-amber-600 shadow-xs transition">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-black text-amber-900 leading-snug">إجمالي السطحات الكبيرة</span>
+              <span class="text-base shrink-0">🛻</span>
             </div>
-            <div id="kpi-total-flatbeds" class="text-2xl font-black text-amber-700 mt-1">0</div>
-            <div id="kpi-total-flatbeds-sub" class="text-[11px] font-bold text-amber-800/80 mt-1">محلي: 0 | دولي: 0</div>
+            <div id="kpi-total-flatbeds" class="text-xl lg:text-[21px] font-black text-amber-700 mt-1">0</div>
+            <div id="kpi-total-flatbeds-sub" class="text-[10px] font-bold text-amber-800/80 mt-0.5 leading-snug">محلي: 0 | دولي: 0</div>
           </div>
 
-          <div onclick="showDrilldown('intl_all')" class="cursor-pointer bg-white hover:bg-orange-50/40 rounded-2xl p-4 border border-orange-200 border-t-4 border-t-orange-600 shadow-xs transition">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-orange-950">الأسطول الدولي (خارج المملكة)</span>
-              <span class="text-lg">🌐</span>
+          <div onclick="showDrilldown('intl_all')" class="cursor-pointer bg-white hover:bg-orange-50/40 rounded-2xl p-3 lg:p-3.5 border border-orange-200 border-t-4 border-t-orange-600 shadow-xs transition">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-black text-orange-950 leading-snug">الأسطول الدولي (خارج المملكة)</span>
+              <span class="text-base shrink-0">🌐</span>
             </div>
-            <div id="kpi-intl-fleet" class="text-2xl font-black text-orange-700 mt-1">0</div>
-            <div id="kpi-intl-fleet-sub" class="text-[11px] font-bold text-orange-900/80 mt-1">نقل سيارات: 0 | سطحات كبيرة: 0</div>
+            <div id="kpi-intl-fleet" class="text-xl lg:text-[21px] font-black text-orange-700 mt-1">0</div>
+            <div id="kpi-intl-fleet-sub" class="text-[10px] font-bold text-orange-900/80 mt-0.5 leading-snug">نقل سيارات: 0 | سطحات كبيرة: 0</div>
           </div>
 
-          <div onclick="showDrilldown('local_all')" class="cursor-pointer bg-white hover:bg-emerald-50/40 rounded-2xl p-4 border border-emerald-200 border-t-4 border-t-[#009e49] shadow-xs transition">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-black text-emerald-950">الأسطول المحلي (بالفروع والطريق)</span>
-              <span class="text-lg">🇸🇦</span>
+          <div onclick="showDrilldown('local_all')" class="col-span-2 sm:col-span-1 cursor-pointer bg-white hover:bg-emerald-50/40 rounded-2xl p-3 lg:p-3.5 border border-emerald-200 border-t-4 border-t-[#009e49] shadow-xs transition">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-black text-emerald-950 leading-snug">الأسطول المحلي (بالفروع والطريق)</span>
+              <span class="text-base shrink-0">🇸🇦</span>
             </div>
-            <div id="kpi-local-fleet" class="text-2xl font-black text-[#009e49] mt-1">0</div>
-            <div id="kpi-local-fleet-sub" class="text-[11px] font-bold text-emerald-900/80 mt-1">نقل سيارات: 0 | سطحات كبيرة: 0</div>
+            <div id="kpi-local-fleet" class="text-xl lg:text-[21px] font-black text-[#009e49] mt-1">0</div>
+            <div id="kpi-local-fleet-sub" class="text-[10px] font-bold text-emerald-900/80 mt-0.5 leading-snug">نقل سيارات: 0 | سطحات كبيرة: 0</div>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div onclick="showDrilldown('arr_branch')" class="cursor-pointer bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200 rounded-xl p-3 flex items-center justify-between transition">
-            <div>
-              <div class="text-xs font-black text-emerald-900">متاحة بالفرع الآن</div>
-              <div id="card-in-branch" class="text-xl font-black text-[#009e49] mt-0.5">0</div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 lg:gap-3">
+          <div onclick="showDrilldown('arr_branch')" class="cursor-pointer bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200 rounded-xl p-2.5 lg:p-3 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-[11px] font-black text-emerald-900 leading-snug">متاحة بالفرع الآن</div>
+              <div id="card-in-branch" class="text-lg lg:text-[18.5px] font-black text-[#009e49] mt-0.5">0</div>
             </div>
-            <span class="text-2xl">🏢</span>
+            <span class="text-xl shrink-0">🏢</span>
           </div>
-          <div onclick="showDrilldown('arr_today')" class="cursor-pointer bg-blue-50/70 hover:bg-blue-100/70 border border-blue-200 rounded-xl p-3 flex items-center justify-between transition">
-            <div>
-              <div class="text-xs font-black text-blue-900">وصول اليوم / متأخر</div>
-              <div id="card-arr-today" class="text-xl font-black text-blue-700 mt-0.5">0</div>
+          <div onclick="showDrilldown('arr_today')" class="cursor-pointer bg-blue-50/70 hover:bg-blue-100/70 border border-blue-200 rounded-xl p-2.5 lg:p-3 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-[11px] font-black text-blue-900 leading-snug">وصول اليوم / متأخر</div>
+              <div id="card-arr-today" class="text-lg lg:text-[18.5px] font-black text-blue-700 mt-0.5">0</div>
             </div>
-            <span class="text-2xl">🛣️</span>
+            <span class="text-xl shrink-0">🛣️</span>
           </div>
-          <div onclick="showDrilldown('cars_all')" class="cursor-pointer bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-200 rounded-xl p-3 flex items-center justify-between transition">
+          <div onclick="showDrilldown('cars_all')" class="cursor-pointer bg-indigo-50/70 hover:bg-indigo-100/70 border border-indigo-200 rounded-xl p-2.5 lg:p-3 flex items-center justify-between gap-2 transition">
             <div class="min-w-0 flex-1">
-              <div class="text-xs font-black text-indigo-900">إجمالي السيارات المطلوب شحنها</div>
-              <div id="card-total-cars" class="text-xl font-black text-indigo-700 mt-0.5">0</div>
-              <div id="card-created-month-badge" onclick="event.stopPropagation(); toggleCreatedMonthFilter()" title="اضغط لتحويل بيانات اللوحة لنفس الشهر ومعرفة العجز والفائض" class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-800 text-[10.5px] font-black transition cursor-pointer">
+              <div class="text-[11px] font-black text-indigo-900 leading-snug">إجمالي السيارات المطلوب شحنها</div>
+              <div id="card-total-cars" class="text-lg lg:text-[18.5px] font-black text-indigo-700 mt-0.5">0</div>
+              <div id="card-created-month-badge" onclick="event.stopPropagation(); toggleCreatedMonthFilter()" title="اضغط لتحويل بيانات اللوحة لنفس الشهر ومعرفة العجز والفائض" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-800 text-[10px] font-black transition cursor-pointer">
                 <span>📅 منشئ في الشهر: 0</span>
               </div>
             </div>
-            <span class="text-2xl">🚗</span>
+            <span class="text-xl shrink-0">🚗</span>
           </div>
-          <div onclick="switchMainView('external')" class="cursor-pointer bg-teal-50/70 hover:bg-teal-100/70 border border-teal-200 rounded-xl p-3 flex items-center justify-between transition">
-            <div>
-              <div class="text-xs font-black text-teal-900">إجمالي الطلبات الخارجية</div>
-              <div id="card-total-external" class="text-xl font-black text-teal-700 mt-0.5">0</div>
-              <div id="card-total-external-sub" class="text-[10.5px] font-bold text-teal-800/80 mt-0.5">0 طلب</div>
+          <div onclick="switchMainView('external')" class="cursor-pointer bg-teal-50/70 hover:bg-teal-100/70 border border-teal-200 rounded-xl p-2.5 lg:p-3 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-[11px] font-black text-teal-900 leading-snug">إجمالي الطلبات الخارجية</div>
+              <div id="card-total-external" class="text-lg lg:text-[18.5px] font-black text-teal-700 mt-0.5">0</div>
+              <div id="card-total-external-sub" class="text-[10px] font-bold text-teal-800/80 mt-0.5">0 طلب</div>
             </div>
-            <span class="text-2xl">🏭</span>
+            <span class="text-xl shrink-0">🏭</span>
           </div>
         </div>
       </section>
@@ -565,7 +620,7 @@
           </div>
         </div>
         <div class="p-4 space-y-4">
-          <div id="analytics-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div id="analytics-summary-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 lg:gap-3"></div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
               <div class="text-xs font-black text-slate-800 mb-2">توزيع حالة الأسطول الكلي</div>
@@ -618,68 +673,68 @@
 
       <!-- 3. متابعة الطلبات الدولي -->
       <section id="sec-intl" class="hidden bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden scroll-mt-20">
-        <div class="bg-gradient-to-l from-amber-50 to-slate-50 border-b border-amber-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <span class="w-7 h-7 rounded-lg bg-amber-600 text-white font-black flex items-center justify-center text-xs shadow-xs">3</span>
+        <div class="bg-gradient-to-l from-amber-50 to-slate-50 border-b border-amber-200 px-3 sm:px-4 lg:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-600 text-white font-black flex items-center justify-center text-[11px] shadow-xs shrink-0">3</span>
             <div>
-              <h2 class="text-sm md:text-base font-black text-slate-900">متابعة الطلبات الدولي (خارج المملكة)</h2>
-              <p class="text-[11px] text-slate-500 font-semibold">مجمعة حسب الدولة والبيان ونوع الشاحنة مع احتساب مدة البقاء بالخارج</p>
+              <h2 class="text-xs sm:text-sm font-black text-slate-900">متابعة الطلبات الدولي (خارج المملكة)</h2>
+              <p class="text-[10px] text-slate-500 font-semibold">مجمعة حسب الدولة والبيان ونوع الشاحنة مع احتساب مدة البقاء بالخارج</p>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input type="text" id="intl-search-input" oninput="renderInternationalSection()" placeholder="بحث بالدولة أو البيان أو الكود أو رقم اللوحة..." class="bg-white border border-slate-300 rounded-xl px-3.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-amber-500 min-w-[240px]" />
-            <button type="button" onclick="exportIntlReportExcel()" class="px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow-xs">📤 تصدير إكسل</button>
-            <button type="button" onclick="exportIntlReportPdf()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-xs">📄 طباعة التقرير</button>
+          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <input type="text" id="intl-search-input" oninput="renderInternationalSection()" placeholder="بحث بالدولة أو البيان أو الكود أو اللوحة..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] text-slate-900 focus:outline-none focus:border-amber-500 flex-1 sm:flex-initial sm:min-w-[210px]" />
+            <button type="button" onclick="exportIntlReportExcel()" class="px-2.5 py-1 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-[10.5px] font-black shadow-xs whitespace-nowrap">📤 تصدير إكسل</button>
+            <button type="button" onclick="exportIntlReportPdf()" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10.5px] font-black shadow-xs whitespace-nowrap">📄 طباعة التقرير</button>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs border-collapse">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-[10.5px] border-collapse">
             <thead>
               <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 font-black">
-                <th class="py-2.5 px-3 text-right w-10">#</th>
-                <th class="py-2.5 px-3 text-right">البيان / الوجهة</th>
-                <th class="py-2.5 px-3 text-center">نوع الشاحنة</th>
-                <th class="py-2.5 px-3 text-center">عدد الشاحنات</th>
-                <th class="py-2.5 px-3 text-center">تاريخ الدخول / بدء الجدولة</th>
-                <th class="py-2.5 px-3 text-center">المدة (يوم)</th>
-                <th class="py-2.5 px-3 text-right min-w-[200px]">ملاحظات</th>
+                <th class="py-2 px-2 text-right w-8">#</th>
+                <th class="py-2 px-2.5 text-right min-w-[140px]">البيان / الوجهة</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">نوع الشاحنة</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">عدد الشاحنات</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">تاريخ الدخول / بدء الجدولة</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">المدة (يوم)</th>
+                <th class="py-2 px-2.5 text-right min-w-[165px]">ملاحظات</th>
               </tr>
             </thead>
             <tbody id="intl-table-body" class="divide-y divide-slate-100"></tbody>
-            <tfoot id="intl-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black"></tfoot>
+            <tfoot id="intl-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black text-[11px]"></tfoot>
           </table>
         </div>
       </section>
 
       <!-- 4. متابعة الطلبات الخارجية (الشركات) -->
       <section id="sec-external" class="hidden bg-white rounded-2xl border border-teal-200 shadow-xs overflow-hidden scroll-mt-20">
-        <div class="bg-gradient-to-l from-teal-50 to-slate-50 border-b border-teal-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5">
-            <span class="w-7 h-7 rounded-lg bg-teal-600 text-white font-black flex items-center justify-center text-xs shadow-xs">4</span>
+        <div class="bg-gradient-to-l from-teal-50 to-slate-50 border-b border-teal-200 px-3 sm:px-4 lg:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-teal-600 text-white font-black flex items-center justify-center text-[11px] shadow-xs shrink-0">4</span>
             <div>
-              <h2 class="text-sm md:text-base font-black text-slate-900">متابعة الطلبات الخارجية (الشركات)</h2>
-              <p class="text-[11px] text-slate-500 font-semibold">تُدمج تلقائياً ضمن احتياج الفروع المحددة لها</p>
+              <h2 class="text-xs sm:text-sm font-black text-slate-900">متابعة الطلبات الخارجية (الشركات)</h2>
+              <p class="text-[10px] text-slate-500 font-semibold">تُدمج تلقائياً ضمن احتياج الفروع المحددة لها</p>
             </div>
           </div>
-          <div class="flex items-center gap-2">
-            <input type="text" id="ext-search-input" oninput="renderExternalSection()" placeholder="بحث باسم العميل أو الفرع..." class="bg-white border border-slate-300 rounded-xl px-3.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-teal-500" />
-            <button type="button" onclick="switchMainView('external')" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-black">+ إدارة / إضافة طلب</button>
+          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <input type="text" id="ext-search-input" oninput="renderExternalSection()" placeholder="بحث باسم العميل أو الفرع..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] text-slate-900 focus:outline-none focus:border-teal-500 flex-1 sm:flex-initial sm:min-w-[180px]" />
+            <button type="button" onclick="switchMainView('external')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-black whitespace-nowrap">+ إدارة / إضافة طلب</button>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs border-collapse">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-[10.5px] border-collapse">
             <thead>
               <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 font-black">
-                <th class="py-2.5 px-3 text-right w-10">#</th>
-                <th class="py-2.5 px-3 text-right">اسم العميل</th>
-                <th class="py-2.5 px-3 text-center">عدد الشاحنات</th>
-                <th class="py-2.5 px-3 text-center">نوع الشاحنات</th>
-                <th class="py-2.5 px-3 text-center">الفرع</th>
-                <th class="py-2.5 px-3 text-right min-w-[200px]">ملاحظات</th>
+                <th class="py-2 px-2 text-right w-8">#</th>
+                <th class="py-2 px-2 text-right min-w-[125px]">اسم العميل</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">عدد الشاحنات</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">نوع الشاحنات</th>
+                <th class="py-2 px-2 text-center min-w-[115px]">الفرع</th>
+                <th class="py-2 px-2 text-right min-w-[165px]">ملاحظات</th>
               </tr>
             </thead>
             <tbody id="ext-table-body" class="divide-y divide-slate-100"></tbody>
-            <tfoot id="ext-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black"></tfoot>
+            <tfoot id="ext-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black text-[11px]"></tfoot>
           </table>
         </div>
       </section>
@@ -695,16 +750,16 @@
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <input type="text" id="branches-table-search" oninput="renderBranchesSection()" placeholder="🔍 بحث باسم المنطقة أو الفرع..." class="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#009e49]" />
+            <input type="text" id="branches-table-search" oninput="renderBranchesSection()" placeholder="🔍 بحث باسم المنطقة أو الفرع..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-bold text-slate-900 focus:outline-none focus:border-[#009e49] flex-1 sm:flex-initial" />
             <button type="button" onclick="exportBranchesSummaryExcel()" class="px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow-xs">📤 تصدير إكسل</button>
             <button type="button" onclick="exportSinglePagePdf('branches')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-xs">📄 PDF</button>
           </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-[11px] border-collapse">
+          <table class="w-full text-[10.2px] border-collapse">
             <thead>
               <tr class="bg-slate-100 text-slate-900 border-b border-slate-300 font-black text-center">
-                <th rowspan="2" class="py-2.5 px-2.5 text-right border-l border-slate-300 bg-slate-200/70 min-w-[175px]">المنطقة / الفرع</th>
+                <th rowspan="2" class="py-2 px-2 text-right border-l border-slate-300 bg-slate-200/70 min-w-[145px] sm:min-w-[165px]">المنطقة / الفرع</th>
                 <th colspan="5" class="py-1.5 px-2 bg-indigo-100 text-indigo-950 border-l border-slate-300">السيارات والحمولات (سجل المبيعات)</th>
                 <th colspan="2" class="py-1.5 px-2 bg-teal-100 text-teal-950 border-l border-slate-300">الطلبات الخارجية</th>
                 <th colspan="5" class="py-1.5 px-2 bg-blue-100 text-blue-950 border-l border-slate-300">نقل سيارات (فرع الوصول)</th>
@@ -712,7 +767,7 @@
                 <th colspan="2" class="py-1.5 px-2 bg-violet-100 text-violet-950 border-l border-slate-300">حمولات نقل السيارات</th>
                 <th colspan="2" class="py-1.5 px-2 bg-violet-100 text-violet-950">حمولات السطحات الكبيرة</th>
               </tr>
-              <tr class="bg-slate-50 text-slate-800 border-b border-slate-300 font-extrabold text-[10.5px]">
+              <tr class="bg-slate-50 text-slate-800 border-b border-slate-300 font-extrabold text-[9.8px]">
                 <th class="py-1.5 px-1.5 bg-indigo-50">سيارات نقل</th>
                 <th class="py-1.5 px-1.5 bg-indigo-50">حمولة نقل</th>
                 <th class="py-1.5 px-1.5 bg-amber-50/70 text-amber-950">سيارات سطحات</th>
@@ -744,7 +799,7 @@
     </main>
 
     <!-- عرض 2: صفحة ملخص العجز والاحتياج -->
-    <main id="view-deficit" class="hidden p-5 md:p-6 space-y-6 max-w-[1550px] w-full mx-auto">
+    <main id="view-deficit" class="hidden p-2.5 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 max-w-[1550px] w-full mx-auto">
       <div class="bg-white rounded-2xl border border-rose-200 shadow-xs overflow-hidden">
         <div class="bg-gradient-to-l from-rose-50 to-slate-50 text-slate-900 border-b border-rose-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -786,7 +841,7 @@
     </main>
 
     <!-- عرض 1.5: صفحة تقرير الأسطول وتقرير الشاحنات المتوقفة بالفروع -->
-    <main id="view-fleetreport" class="hidden p-4 md:p-6 space-y-6 max-w-[1400px] w-full mx-auto">
+    <main id="view-fleetreport" class="hidden p-2.5 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 max-w-[1400px] w-full mx-auto">
       <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <span class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 font-black flex items-center justify-center text-xl shadow-xs">📋</span>
@@ -862,7 +917,7 @@
     </main>
 
     <!-- عرض 3: صفحة السيارات والشاحنات المتأخرة -->
-    <main id="view-delayed" class="hidden p-5 md:p-6 space-y-6 max-w-[1550px] w-full mx-auto">
+    <main id="view-delayed" class="hidden p-2.5 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 max-w-[1550px] w-full mx-auto">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -1185,7 +1240,7 @@
     </main>
 
     <!-- عرض 2.5: صفحة ملخص الفائض -->
-    <main id="view-surplus" class="hidden p-5 md:p-6 space-y-6 max-w-[1550px] w-full mx-auto">
+    <main id="view-surplus" class="hidden p-2.5 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 max-w-[1550px] w-full mx-auto">
       <div class="bg-white rounded-2xl border border-emerald-200 shadow-xs overflow-hidden">
         <div class="bg-gradient-to-l from-emerald-50 to-slate-50 text-slate-900 border-b border-emerald-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -1226,89 +1281,89 @@
     </main>
 
     <!-- عرض 3.5: صفحة الطلبات الخارجية -->
-    <main id="view-external" class="hidden p-5 md:p-6 space-y-6 max-w-[1550px] w-full mx-auto">
+    <main id="view-external" class="hidden p-2.5 sm:p-4 lg:p-5 space-y-4 max-w-[1550px] w-full mx-auto">
       <section class="bg-white rounded-2xl border border-teal-200 shadow-xs overflow-hidden">
-        <div class="bg-gradient-to-l from-teal-50 to-slate-50 text-slate-900 border-b border-teal-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="w-10 h-10 rounded-xl bg-teal-600 text-white font-black flex items-center justify-center text-xl shadow-xs">🏭</span>
+        <div class="bg-gradient-to-l from-teal-50 to-slate-50 text-slate-900 border-b border-teal-200 px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-teal-600 text-white font-black flex items-center justify-center text-base shadow-xs shrink-0">🏭</span>
             <div>
-              <h2 class="text-base md:text-lg font-black text-slate-900">إضافة طلب خارجي جديد (الشركات)</h2>
-              <p class="text-xs text-slate-600 font-semibold">تُضاف الطلبات الجديدة إلى الجدول أدناه وتُحفظ تلقائياً في التطبيق وتُحتسب ضمن الفروع</p>
+              <h2 class="text-xs sm:text-sm md:text-base font-black text-slate-900">إضافة طلب خارجي جديد (الشركات)</h2>
+              <p class="text-[10px] sm:text-[11px] text-slate-600 font-semibold">تُضاف الطلبات الجديدة إلى الجدول أدناه وتُحفظ تلقائياً في التطبيق وتُحتسب ضمن الفروع</p>
             </div>
           </div>
-          <button type="button" onclick="switchMainView('dashboard')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">← العودة إلى لوحة المعلومات</button>
+          <button type="button" onclick="switchMainView('dashboard')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">← العودة إلى لوحة المعلومات</button>
         </div>
 
-        <form onsubmit="return addManualExternalRequest(event)" class="p-5 bg-slate-50/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+        <form onsubmit="return addManualExternalRequest(event)" class="p-3.5 sm:p-4 bg-slate-50/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
           <div class="lg:col-span-3">
-            <label class="block text-xs font-black text-slate-700 mb-1">اسم العميل *</label>
-            <input type="text" id="new-ext-client" required placeholder="مثال: تويوتا / المصنع / شركة..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:border-teal-600" />
+            <label class="block text-[10.5px] font-black text-slate-700 mb-1">اسم العميل *</label>
+            <input type="text" id="new-ext-client" required placeholder="مثال: تويوتا / المصنع / شركة..." class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-teal-600" />
           </div>
           <div class="lg:col-span-2">
-            <label class="block text-xs font-black text-slate-700 mb-1">عدد الشاحنات *</label>
-            <input type="number" id="new-ext-count" required min="1" value="1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-black text-center bg-white focus:outline-none focus:border-teal-600" />
+            <label class="block text-[10.5px] font-black text-slate-700 mb-1">عدد الشاحنات *</label>
+            <input type="number" id="new-ext-count" required min="1" value="1" class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-black text-center bg-white focus:outline-none focus:border-teal-600" />
           </div>
           <div class="lg:col-span-2">
-            <label class="block text-xs font-black text-slate-700 mb-1">نوع الشاحنات</label>
-            <select id="new-ext-type" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-extrabold bg-white focus:outline-none focus:border-teal-600">
+            <label class="block text-[10.5px] font-black text-slate-700 mb-1">نوع الشاحنات</label>
+            <select id="new-ext-type" class="w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-teal-600">
               <option value="نقل سيارات">نقل سيارات</option>
               <option value="سطحات كبيرة">سطحات كبيرة</option>
             </select>
           </div>
           <div class="lg:col-span-2">
-            <label class="block text-xs font-black text-slate-700 mb-1">الفرع (من قاعدة الفروع)</label>
-            <select id="new-ext-branch" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-extrabold bg-white focus:outline-none focus:border-teal-600">
+            <label class="block text-[10.5px] font-black text-slate-700 mb-1">الفرع (من قاعدة الفروع)</label>
+            <select id="new-ext-branch" class="w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-teal-600">
               <option value="-">-- اختر الفرع --</option>
             </select>
           </div>
           <div class="lg:col-span-2">
-            <label class="block text-xs font-black text-slate-700 mb-1">ملاحظات</label>
-            <input type="text" id="new-ext-notes" placeholder="ملاحظات اختيارية..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:border-teal-600" />
+            <label class="block text-[10.5px] font-black text-slate-700 mb-1">ملاحظات</label>
+            <input type="text" id="new-ext-notes" placeholder="ملاحظات اختيارية..." class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-teal-600" />
           </div>
           <div class="lg:col-span-1">
-            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-black shadow transition">+ إضافة</button>
+            <button type="submit" class="w-full py-1.5 h-8 px-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-black shadow transition">+ إضافة</button>
           </div>
         </form>
       </section>
 
       <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div class="bg-gradient-to-l from-teal-50 to-slate-50 text-slate-900 border-b border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <span class="w-8 h-8 rounded-lg bg-teal-600 text-white font-black flex items-center justify-center text-sm shadow-xs">3</span>
+        <div class="bg-gradient-to-l from-teal-50 to-slate-50 text-slate-900 border-b border-slate-200 px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-lg bg-teal-600 text-white font-black flex items-center justify-center text-xs shadow-xs shrink-0">3</span>
             <div>
-              <h2 class="text-base md:text-lg font-black text-slate-900">متابعة الطلبات الخارجية (الشركات)</h2>
-              <p class="text-xs text-slate-500">يشمل الطلبات المرفوعة من ملف الإكسل + الطلبات المضافة يدوياً بالصفحة</p>
+              <h2 class="text-xs sm:text-sm md:text-base font-black text-slate-900">متابعة الطلبات الخارجية (الشركات)</h2>
+              <p class="text-[10px] sm:text-[11px] text-slate-500">يشمل الطلبات المرفوعة من ملف الإكسل + الطلبات المضافة يدوياً بالصفحة</p>
             </div>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input type="text" id="ext-page-search-input" oninput="renderExternalSection()" placeholder="بحث باسم العميل أو الفرع..." class="bg-white border border-slate-300 rounded-xl px-3.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500" />
-            <button type="button" onclick="exportExternalRequestsExcel()" class="px-3 py-1.5 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-bold shadow-xs">📤 تصدير إكسل</button>
-            <button type="button" onclick="exportSinglePagePdf('external')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs">📄 PDF</button>
-            <button type="button" onclick="switchMainView('data', 'upload')" class="px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-xs">📤 رفع ملف الطلبات الخارجية</button>
+          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <input type="text" id="ext-page-search-input" oninput="renderExternalSection()" placeholder="بحث باسم العميل أو الفرع..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500 flex-1 sm:flex-initial sm:min-w-[185px]" />
+            <button type="button" onclick="exportExternalRequestsExcel()" class="px-2.5 py-1 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📤 تصدير إكسل</button>
+            <button type="button" onclick="exportSinglePagePdf('external')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📄 PDF</button>
+            <button type="button" onclick="switchMainView('data', 'upload')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📤 رفع ملف الطلبات الخارجية</button>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs border-collapse">
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-[10.5px] border-collapse">
             <thead>
-              <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 text-xs">
-                <th class="py-2.5 px-3 text-right font-black w-10">#</th>
-                <th class="py-2.5 px-3 text-right font-black">اسم العميل</th>
-                <th class="py-2.5 px-3 text-center font-black">عدد الشاحنات</th>
-                <th class="py-2.5 px-3 text-center font-black">نوع الشاحنات</th>
-                <th class="py-2.5 px-3 text-center font-black">الفرع</th>
-                <th class="py-2.5 px-3 text-right font-black min-w-[240px]">ملاحظات</th>
-                <th class="py-2.5 px-3 text-center font-black w-16">إجراء</th>
+              <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 text-[10.5px]">
+                <th class="py-2 px-2 text-right font-black w-8">#</th>
+                <th class="py-2 px-2 text-right font-black min-w-[125px]">اسم العميل</th>
+                <th class="py-2 px-2 text-center font-black whitespace-nowrap">عدد الشاحنات</th>
+                <th class="py-2 px-2 text-center font-black whitespace-nowrap">نوع الشاحنات</th>
+                <th class="py-2 px-2 text-center font-black min-w-[115px]">الفرع</th>
+                <th class="py-2 px-2 text-right font-black min-w-[175px]">ملاحظات</th>
+                <th class="py-2 px-2 text-center font-black w-14">إجراء</th>
               </tr>
             </thead>
             <tbody id="ext-page-table-body" class="divide-y divide-slate-100"></tbody>
-            <tfoot id="ext-page-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black text-sm"></tfoot>
+            <tfoot id="ext-page-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black text-[11px]"></tfoot>
           </table>
         </div>
       </section>
     </main>
 
     <!-- عرض 4: إدارة البيانات والإعدادات -->
-    <main id="view-data" class="hidden p-5 md:p-6 space-y-6 max-w-[1550px] w-full mx-auto">
+    <main id="view-data" class="hidden p-2.5 sm:p-4 lg:p-5 space-y-4 sm:space-y-5 max-w-[1550px] w-full mx-auto">
       <div id="data-tabs-header-bar" class="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
         <div class="flex flex-wrap gap-2">
           <button type="button" onclick="switchDataTab('intlregistry')" id="tab-btn-intlregistry" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-50 text-orange-900 hover:bg-orange-100">🌐 الشاحنات الدولية (قاعدة ثابتة)</button>
@@ -1767,7 +1822,7 @@
       <div class="bg-slate-100 text-slate-900 border-b border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
         <div><h3 id="modal-title" class="text-base font-black">تفاصيل السجلات</h3><p id="modal-subtitle" class="text-xs text-slate-500"></p></div>
         <div class="flex flex-wrap items-center gap-2">
-          <input type="text" id="modal-search" oninput="filterModalRows()" placeholder="بحث سريع..." class="bg-white border border-slate-300 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:outline-none" />
+          <input type="text" id="modal-search" oninput="filterModalRows()" placeholder="بحث سريع..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] text-slate-900 focus:outline-none flex-1 sm:flex-initial min-w-[130px]" />
           <button type="button" onclick="exportDrilldownModalExcel()" class="px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition">📤 إكسل</button>
           <button type="button" onclick="exportDrilldownModalPdf()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-xs transition">📄 PDF</button>
           <button type="button" onclick="closeDrilldownModal()" class="w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
@@ -2144,8 +2199,8 @@
     function renderBranchWithSubNamesHtml(branchName) {
       const subText = getMergedSubBranchesText(branchName);
       return `<div class="leading-tight">
-        <div class="font-black text-slate-900">${branchName}</div>
-        ${subText ? `<div class="text-[10px] font-bold text-[#009e49] mt-0.5 leading-snug">(${subText})</div>` : ''}
+        <div class="font-black text-slate-900 text-[10.5px]">${branchName}</div>
+        ${subText ? `<div class="text-[9.5px] font-bold text-[#009e49] mt-0.5 leading-snug">(${subText})</div>` : ''}
       </div>`;
     }
 
@@ -4500,7 +4555,7 @@
       const sb = document.getElementById('sidebar');
       const bd = document.getElementById('mobile-sidebar-backdrop');
       if (!sb) return;
-      if (window.innerWidth <= 768) {
+      if (window.innerWidth < 1024) {
         const isClosed = sb.classList.toggle('mobile-closed');
         if (bd) bd.classList.toggle('hidden', isClosed);
       } else {
@@ -4626,8 +4681,8 @@
       });
 
       tbody.innerHTML = Object.entries(byCountry).map(([countryName, cObj]) => {
-        const cHeader = `<tr class="bg-amber-100/80 border-y border-amber-300 font-black text-amber-950">
-          <td colspan="7" class="py-2 px-3 text-right">🌐 ${countryName} <span class="mr-2 px-2.5 py-0.5 rounded-full bg-amber-600 text-white text-[11px]">إجمالي ${countryName}: ${cObj.total} شاحنة</span></td>
+        const cHeader = `<tr class="bg-amber-100/80 border-y border-amber-300 font-black text-amber-950 text-[10.5px]">
+          <td colspan="7" class="py-1.5 px-2.5 text-right">🌐 ${countryName} <span class="mr-1.5 px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px]">إجمالي ${countryName}: ${cObj.total} شاحنة</span></td>
         </tr>`;
         const gRows = Object.values(cObj.groups)
           .map(g => {
@@ -4641,19 +4696,19 @@
             const days = g.days;
             const noteVal = resolveIntlGroupNote(g.country, g.statement, g.truckType, g.trucks);
             const safeKey = g.groupKey.replace(/'/g, "\\'");
-            return `<tr class="hover:bg-amber-50/40">
-              <td class="py-2.5 px-3 font-bold">${idx + 1}</td>
-              <td class="py-2.5 px-3 font-black text-slate-900">${g.statement}</td>
-              <td class="py-2.5 px-3 text-center">
-                <span class="px-2.5 py-1 rounded-lg text-xs font-black ${g.truckType === 'سطحة كبيرة' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-900'}">${g.truckType}</span>
+            return `<tr class="hover:bg-amber-50/40 text-[10.5px]">
+              <td class="py-1.5 px-2 font-bold">${idx + 1}</td>
+              <td class="py-1.5 px-2.5 font-extrabold text-slate-900 leading-snug">${g.statement}</td>
+              <td class="py-1.5 px-2 text-center whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${g.truckType === 'سطحة كبيرة' ? 'bg-amber-100 text-amber-900' : 'bg-blue-100 text-blue-900'}">${g.truckType}</span>
               </td>
-              <td class="py-2.5 px-3 text-center">
+              <td class="py-1.5 px-2 text-center">
                 <span onclick="showIntlGroupDrilldown('${safeKey}')" class="num-pill bg-orange-600 text-white">${g.trucks.length}</span>
               </td>
-              <td class="py-2.5 px-3 text-center font-bold">${formatDateYMD(g.earliest)}</td>
-              <td class="py-2.5 px-3 text-center font-black ${days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${days} يوم</td>
-              <td class="py-2 px-3">
-                <input type="text" value="${String(noteVal || '').replace(/"/g, '&quot;')}" oninput="updateIntlGroupNoteLive('${safeKey}', this.value)" onchange="saveIntlGroupNote('${safeKey}', this.value)" placeholder="إضافة ملاحظة..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+              <td class="py-1.5 px-2 text-center font-bold whitespace-nowrap">${formatDateYMD(g.earliest)}</td>
+              <td class="py-1.5 px-2 text-center font-black whitespace-nowrap ${days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${days} يوم</td>
+              <td class="py-1 px-2">
+                <input type="text" value="${String(noteVal || '').replace(/"/g, '&quot;')}" oninput="updateIntlGroupNoteLive('${safeKey}', this.value)" onchange="saveIntlGroupNote('${safeKey}', this.value)" placeholder="إضافة ملاحظة..." class="w-full min-w-[145px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-bold bg-white" />
               </td>
             </tr>`;
           }).join('');
@@ -4662,8 +4717,8 @@
 
       if (tfoot) {
         tfoot.innerHTML = `<tr>
-          <td colspan="3" class="py-2.5 px-3 text-right">إجمالي الأسطول الدولي</td>
-          <td class="py-2.5 px-3 text-center text-orange-800">${grandTotal}</td>
+          <td colspan="3" class="py-2 px-2.5 text-right">إجمالي الأسطول الدولي</td>
+          <td class="py-2 px-2 text-center text-orange-800">${grandTotal}</td>
           <td colspan="3"></td>
         </tr>`;
       }
@@ -4681,25 +4736,25 @@
         const intlTotalCount = summary.intlCount || 0;
         const intlStatementsCount = new Set((state.computed.allIntlTrucks || []).map(t => String(t.statement || t.country || '').trim()).filter(Boolean)).size;
         cardsEl.innerHTML = `
-          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
-            <div class="text-xs font-black text-emerald-950">نسبة جاهزية الأسطول المحلي</div>
-            <div class="text-2xl font-black text-[#009e49] mt-1">${readyPct}%</div>
-            <div class="text-[11px] font-bold text-emerald-800 mt-0.5">${inBranch} شاحنة متواجدة بالفرع الآن</div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 lg:p-3">
+            <div class="text-[11px] font-black text-emerald-950 leading-snug">نسبة جاهزية الأسطول المحلي</div>
+            <div class="text-xl font-black text-[#009e49] mt-0.5">${readyPct}%</div>
+            <div class="text-[10px] font-bold text-emerald-800 mt-0.5 leading-snug">${inBranch} شاحنة متواجدة بالفرع الآن</div>
           </div>
-          <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5">
-            <div class="text-xs font-black text-blue-950">إجمالي الحمولات المطلوبة</div>
-            <div class="text-2xl font-black text-blue-700 mt-1">${branchRows.reduce((s, b) => s + b.reqTrailers + b.reqFlatbeds, 0)}</div>
-            <div class="text-[11px] font-bold text-blue-800 mt-0.5">تشمل حمولات الفروع والطلبات الخارجية</div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 lg:p-3">
+            <div class="text-[11px] font-black text-blue-950 leading-snug">إجمالي الحمولات المطلوبة</div>
+            <div class="text-xl font-black text-blue-700 mt-0.5">${branchRows.reduce((s, b) => s + b.reqTrailers + b.reqFlatbeds, 0)}</div>
+            <div class="text-[10px] font-bold text-blue-800 mt-0.5 leading-snug">تشمل حمولات الفروع والطلبات الخارجية</div>
           </div>
-          <div class="bg-rose-50 border border-rose-200 rounded-xl p-3.5">
-            <div class="text-xs font-black text-rose-950">صافي العجز بالفروع</div>
-            <div class="text-2xl font-black text-rose-700 mt-1">${summary.totalDeficit}</div>
-            <div class="text-[11px] font-bold text-rose-800 mt-0.5">في ${branchRows.filter(b => b.netTrailers < 0 || b.netFlatbeds < 0).length} فرع / مجموعة</div>
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5 lg:p-3">
+            <div class="text-[11px] font-black text-rose-950 leading-snug">صافي العجز بالفروع</div>
+            <div class="text-xl font-black text-rose-700 mt-0.5">${summary.totalDeficit}</div>
+            <div class="text-[10px] font-bold text-rose-800 mt-0.5 leading-snug">في ${branchRows.filter(b => b.netTrailers < 0 || b.netFlatbeds < 0).length} فرع / مجموعة</div>
           </div>
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3.5">
-            <div class="text-xs font-black text-amber-950">إجمالي الطلبات الدولي</div>
-            <div class="text-2xl font-black text-amber-700 mt-1">${intlTotalCount}</div>
-            <div class="text-[11px] font-bold text-amber-800 mt-0.5">موزعة على ${intlStatementsCount} بيان / وجهة</div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 lg:p-3">
+            <div class="text-[11px] font-black text-amber-950 leading-snug">إجمالي الطلبات الدولي</div>
+            <div class="text-xl font-black text-amber-700 mt-0.5">${intlTotalCount}</div>
+            <div class="text-[10px] font-bold text-amber-800 mt-0.5 leading-snug">موزعة على ${intlStatementsCount} بيان / وجهة</div>
           </div>
         `;
       }
@@ -8479,33 +8534,33 @@
         const optsHtml = [`<option value="-">-</option>`, ...branchOpts.map(bn => `<option value="${bn}" ${normalizeArabicText(bn) === normalizeArabicText(item.branchName) ? 'selected' : ''}>${bn}</option>`)].join('');
         const disAttr = canEditExt ? '' : 'disabled';
         const lockCls = canEditExt ? '' : 'opacity-80 cursor-not-allowed bg-slate-50';
-        return `<tr class="hover:bg-teal-50/30">
-          <td class="py-2.5 px-3 font-bold">${idx + 1}</td>
-          <td class="py-2.5 px-3"><input type="text" value="${String(item.clientName || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'clientName', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-black text-slate-900 bg-white ${lockCls}" /></td>
-          <td class="py-2.5 px-3 text-center"><input type="number" min="1" value="${item.truckCount || 1}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckCount', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs font-black text-center text-teal-800 bg-white ${lockCls}" /></td>
-          <td class="py-2.5 px-3 text-center">
-            <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckType', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white ${lockCls}">
+        return `<tr class="hover:bg-teal-50/30 text-[10.5px]">
+          <td class="py-1.5 px-2 font-bold">${idx + 1}</td>
+          <td class="py-1 px-1.5"><input type="text" value="${String(item.clientName || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'clientName', this.value)" class="w-full min-w-[115px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold text-slate-900 bg-white ${lockCls}" /></td>
+          <td class="py-1 px-1.5 text-center"><input type="number" min="1" value="${item.truckCount || 1}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckCount', Number(this.value))" class="w-14 px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-black text-center text-teal-800 bg-white ${lockCls}" /></td>
+          <td class="py-1 px-1.5 text-center">
+            <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckType', this.value)" class="min-w-[92px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold bg-white ${lockCls}">
               <option value="نقل سيارات" ${item.truckType !== 'سطحات كبيرة' ? 'selected' : ''}>نقل سيارات</option>
               <option value="سطحات كبيرة" ${item.truckType === 'سطحات كبيرة' ? 'selected' : ''}>سطحات كبيرة</option>
             </select>
           </td>
-          <td class="py-2.5 px-3 text-center">
-            <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'branchName', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white ${lockCls}">${optsHtml}</select>
+          <td class="py-1 px-1.5 text-center">
+            <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'branchName', this.value)" class="min-w-[115px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold bg-white ${lockCls}">${optsHtml}</select>
           </td>
-          <td class="py-2.5 px-3"><input type="text" value="${String(item.notes || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'notes', this.value)" placeholder="إضافة ملاحظة..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white ${lockCls}" /></td>
-          ${showDelete ? `<td class="py-2.5 px-3 text-center">${canEditExt ? `<button type="button" onclick="deleteExternalRequestById('${safeId}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white font-black transition" title="حذف الطلب">🗑️</button>` : `<span class="text-[10px] font-bold text-slate-400">للاطلاع</span>`}</td>` : ''}
+          <td class="py-1 px-1.5"><input type="text" value="${String(item.notes || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'notes', this.value)" placeholder="إضافة ملاحظة..." class="w-full min-w-[145px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-semibold bg-white ${lockCls}" /></td>
+          ${showDelete ? `<td class="py-1 px-1.5 text-center">${canEditExt ? `<button type="button" onclick="deleteExternalRequestById('${safeId}')" class="px-1.5 py-0.5 rounded-md bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[10px] font-black transition" title="حذف الطلب">🗑️</button>` : `<span class="text-[9.5px] font-bold text-slate-400">للاطلاع</span>`}</td>` : ''}
         </tr>`;
       };
 
       const filteredDash = list.filter(x => !qDash || normalizeArabicText(x.clientName).includes(qDash) || normalizeArabicText(x.branchName).includes(qDash));
       const totalDash = filteredDash.reduce((s, x) => s + (Number(x.truckCount) || 0), 0);
       if (tbody) tbody.innerHTML = filteredDash.map((x, i) => buildExtRow(x, i, false)).join('');
-      if (tfoot) tfoot.innerHTML = `<tr><td colspan="2" class="py-2.5 px-3 text-right">الإجمالي</td><td class="py-2.5 px-3 text-center text-teal-800">${totalDash}</td><td colspan="3"></td></tr>`;
+      if (tfoot) tfoot.innerHTML = `<tr><td colspan="2" class="py-2 px-2.5 text-right">الإجمالي</td><td class="py-2 px-2 text-center text-teal-800">${totalDash}</td><td colspan="3"></td></tr>`;
 
       const filteredPage = list.filter(x => !qPage || normalizeArabicText(x.clientName).includes(qPage) || normalizeArabicText(x.branchName).includes(qPage));
       const totalPage = filteredPage.reduce((s, x) => s + (Number(x.truckCount) || 0), 0);
       if (pageBody) pageBody.innerHTML = filteredPage.map((x, i) => buildExtRow(x, i, true)).join('');
-      if (pageFoot) pageFoot.innerHTML = `<tr><td colspan="2" class="py-3 px-3 text-right">الإجمالي</td><td class="py-3 px-3 text-center text-teal-800">${totalPage}</td><td colspan="4"></td></tr>`;
+      if (pageFoot) pageFoot.innerHTML = `<tr><td colspan="2" class="py-2 px-2.5 text-right">الإجمالي</td><td class="py-2 px-2 text-center text-teal-800">${totalPage}</td><td colspan="4"></td></tr>`;
     }
 
     async function addManualExternalRequest(e) {
