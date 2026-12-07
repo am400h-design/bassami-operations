@@ -6630,6 +6630,14 @@
       if (sub) sub.classList.toggle('hidden');
     }
 
+    function canCurrentUserEditExternalOrders() {
+      const u = state.currentUser;
+      if (!u) return true;
+      if (u.role === 'admin') return true;
+      const allowedActions = Array.isArray(u.actions) ? u.actions : [];
+      return allowedActions.includes('edit_orders') || u.access === 'edit';
+    }
+
     function applyUserPermissionsUI() {
       const u = state.currentUser;
       if (!u) return;
@@ -6638,11 +6646,12 @@
       const hdrWelcome = document.getElementById('header-welcome-user');
       if (disp) disp.textContent = `${u.fullName || u.username} (${u.username})`;
       if (hdrWelcome) hdrWelcome.textContent = `مرحبا : ${u.fullName || u.username}`;
+      const canEditExt = canCurrentUserEditExternalOrders();
       if (badge) {
-        badge.textContent = u.role === 'admin' ? 'أدمن • تعديل' : (u.access === 'edit' ? 'مستخدم • تعديل' : 'مستخدم • قراءة');
-        badge.className = `px-2 py-0.5 rounded text-white text-[10px] font-black ${u.access === 'edit' || u.role === 'admin' ? 'bg-[#009e49]' : 'bg-slate-600'}`;
+        badge.textContent = u.role === 'admin' ? 'أدمن • تعديل' : (canEditExt ? 'مستخدم • تعديل' : 'مستخدم • قراءة');
+        badge.className = `px-2 py-0.5 rounded text-white text-[10px] font-black ${canEditExt || u.role === 'admin' ? 'bg-[#009e49]' : 'bg-slate-600'}`;
       }
-      const isReadOnly = u.role !== 'admin' && u.access !== 'edit';
+      const isReadOnly = u.role !== 'admin' && u.access !== 'edit' && !canEditExt;
       document.body.classList.toggle('read-only-mode', isReadOnly);
 
       const allowedPages = Array.isArray(u.pages) ? u.pages : (u.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard']);
@@ -6661,6 +6670,10 @@
 
       const pdfBtn = document.getElementById('hdr-btn-pdf');
       if (pdfBtn) pdfBtn.classList.toggle('hidden', !allowedActions.includes('pdf'));
+
+      if (typeof renderExternalSection === 'function' && state.computed?.externalRows) {
+        renderExternalSection();
+      }
     }
 
     function switchMainView(viewKey, dataTabKey = 'intlregistry') {
@@ -8441,6 +8454,13 @@
       const pageBody = document.getElementById('ext-page-table-body');
       const pageFoot = document.getElementById('ext-page-table-foot');
       const branchSel = document.getElementById('new-ext-branch');
+      const canEditExt = canCurrentUserEditExternalOrders();
+
+      const extViewEl = document.getElementById('view-external');
+      const extAddForm = extViewEl?.querySelector('form');
+      if (extAddForm) {
+        extAddForm.classList.toggle('hidden', !canEditExt);
+      }
 
       if (branchSel && branchSel.options.length <= 1) {
         const names = Array.from(new Set((state.branchDirectory || []).map(b => b.name)));
@@ -8457,21 +8477,23 @@
       const buildExtRow = (item, idx, showDelete) => {
         const safeId = String(item.id || idx).replace(/'/g, "\\'");
         const optsHtml = [`<option value="-">-</option>`, ...branchOpts.map(bn => `<option value="${bn}" ${normalizeArabicText(bn) === normalizeArabicText(item.branchName) ? 'selected' : ''}>${bn}</option>`)].join('');
+        const disAttr = canEditExt ? '' : 'disabled';
+        const lockCls = canEditExt ? '' : 'opacity-80 cursor-not-allowed bg-slate-50';
         return `<tr class="hover:bg-teal-50/30">
           <td class="py-2.5 px-3 font-bold">${idx + 1}</td>
-          <td class="py-2.5 px-3"><input type="text" value="${item.clientName || ''}" onchange="updateExternalRequestField('${safeId}', 'clientName', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-black text-slate-900 bg-white" /></td>
-          <td class="py-2.5 px-3 text-center"><input type="number" min="1" value="${item.truckCount || 1}" onchange="updateExternalRequestField('${safeId}', 'truckCount', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs font-black text-center text-teal-800 bg-white" /></td>
+          <td class="py-2.5 px-3"><input type="text" value="${String(item.clientName || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'clientName', this.value)" class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-black text-slate-900 bg-white ${lockCls}" /></td>
+          <td class="py-2.5 px-3 text-center"><input type="number" min="1" value="${item.truckCount || 1}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckCount', Number(this.value))" class="w-20 px-2 py-1 rounded-lg border border-slate-200 text-xs font-black text-center text-teal-800 bg-white ${lockCls}" /></td>
           <td class="py-2.5 px-3 text-center">
-            <select onchange="updateExternalRequestField('${safeId}', 'truckType', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white">
+            <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckType', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white ${lockCls}">
               <option value="نقل سيارات" ${item.truckType !== 'سطحات كبيرة' ? 'selected' : ''}>نقل سيارات</option>
               <option value="سطحات كبيرة" ${item.truckType === 'سطحات كبيرة' ? 'selected' : ''}>سطحات كبيرة</option>
             </select>
           </td>
           <td class="py-2.5 px-3 text-center">
-            <select onchange="updateExternalRequestField('${safeId}', 'branchName', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white">${optsHtml}</select>
+            <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'branchName', this.value)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-extrabold bg-white ${lockCls}">${optsHtml}</select>
           </td>
-          <td class="py-2.5 px-3"><input type="text" value="${item.notes || ''}" onchange="updateExternalRequestField('${safeId}', 'notes', this.value)" placeholder="إضافة ملاحظة..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white" /></td>
-          ${showDelete ? `<td class="py-2.5 px-3 text-center"><button type="button" onclick="deleteExternalRequestById('${safeId}')" class="edit-only-action px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white font-black transition">🗑️</button></td>` : ''}
+          <td class="py-2.5 px-3"><input type="text" value="${String(item.notes || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'notes', this.value)" placeholder="إضافة ملاحظة..." class="w-full px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-bold bg-white ${lockCls}" /></td>
+          ${showDelete ? `<td class="py-2.5 px-3 text-center">${canEditExt ? `<button type="button" onclick="deleteExternalRequestById('${safeId}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white font-black transition" title="حذف الطلب">🗑️</button>` : `<span class="text-[10px] font-bold text-slate-400">للاطلاع</span>`}</td>` : ''}
         </tr>`;
       };
 
@@ -8488,6 +8510,10 @@
 
     async function addManualExternalRequest(e) {
       if (e) e.preventDefault();
+      if (!canCurrentUserEditExternalOrders()) {
+        showToast('⚠️ ليس لديك صلاحية إضافة طلبات خارجية', 'error');
+        return false;
+      }
       const clientName = (document.getElementById('new-ext-client')?.value || '').trim();
       const truckCount = Math.max(1, Number(document.getElementById('new-ext-count')?.value || 1));
       const truckType = document.getElementById('new-ext-type')?.value || 'نقل سيارات';
@@ -8514,6 +8540,11 @@
     }
 
     async function updateExternalRequestField(id, field, val) {
+      if (!canCurrentUserEditExternalOrders()) {
+        showToast('⚠️ ليس لديك صلاحية تعديل الطلبات الخارجية', 'error');
+        renderExternalSection();
+        return;
+      }
       let found = (state.extRaw || []).find(x => String(x.id) === String(id));
       if (!found) found = (state.extManualRows || []).find(x => String(x.id) === String(id));
       if (!found) return;
@@ -8523,6 +8554,10 @@
     }
 
     async function deleteExternalRequestById(id) {
+      if (!canCurrentUserEditExternalOrders()) {
+        showToast('⚠️ ليس لديك صلاحية حذف الطلبات الخارجية', 'error');
+        return;
+      }
       state.extRaw = (state.extRaw || []).filter(x => String(x.id) !== String(id));
       state.extManualRows = (state.extManualRows || []).filter(x => String(x.id) !== String(id));
       processAllData();
