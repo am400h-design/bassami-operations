@@ -2871,7 +2871,15 @@
         if (!chassisNo) chassisNo = '-';
 
         const expectedDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ الوصول المتوقع للعميل', 'تاريخ الوصول المتوقع', 'تاريخ التسليم', 'Expected Date'], ['الوصول المتوقع', 'تاريخ التسليم']) || r.expectedDate);
-        const createdAt = parseAnyDate(getExactOrBestCol(src, ['أنشئ في', 'انشئ في', 'تاريخ الإنشاء', 'تاريخ الانشاء', 'تاريخ الإدخال', 'تاريخ الادخال', 'Created At', 'Created Date', 'Creation Date'], ['انشئ في', 'تاريخ الانشاء', 'تاريخ الادخال', 'created']) || r.createdAt);
+        let createdRaw = getExactOrBestCol(src, ['أنشئ في', 'انشئ في', 'تاريخ الإنشاء', 'تاريخ الانشاء', 'تاريخ الإدخال', 'تاريخ الادخال', 'Created At', 'Created Date', 'Creation Date'], ['انشئ في', 'تاريخ الانشاء', 'تاريخ الادخال', 'created']) || r.createdAt;
+        if (!createdRaw && src) {
+          const matchedKey = Object.keys(src).find(k => {
+            const nk = normalizeArabicText(k);
+            return nk.includes('انش') || nk.includes('ادخال') || nk.includes('creat');
+          });
+          if (matchedKey) createdRaw = src[matchedKey];
+        }
+        const createdAt = parseAnyDate(createdRaw);
 
         return {
           rawRow: src,
@@ -3974,8 +3982,18 @@
       const refStart = new Date(refDt.getFullYear(), refDt.getMonth(), refDt.getDate());
       const allUniqueCarsRaw = deduplicateCarsByRecordNo(state.carsRaw || []);
       const getCarYearMonth = (c) => {
-        const dt = c?.createdAt ? (c.createdAt instanceof Date ? c.createdAt : parseAnyDate(c.createdAt)) : null;
-        if (!dt) return '';
+        if (!c || typeof c !== 'object') return '';
+        let dt = c.createdAt ? (c.createdAt instanceof Date ? c.createdAt : parseAnyDate(c.createdAt)) : null;
+        if (!dt && c.rawRow) {
+          const rawC = getExactOrBestCol(c.rawRow, ['أنشئ في', 'انشئ في', 'تاريخ الإنشاء', 'تاريخ الانشاء', 'تاريخ الإدخال', 'تاريخ الادخال', 'Created At', 'Created Date', 'Creation Date'], ['انشئ في', 'تاريخ الانشاء', 'تاريخ الادخال', 'created']);
+          dt = parseAnyDate(rawC);
+        }
+        if (!dt) {
+          const recStr = String(c.recordNo || '').trim();
+          const m = recStr.match(/(?:^|\D)(20\d{2})[-/]?(0[1-9]|1[0-2])(?:\D|$)/);
+          if (m) return `${m[1]}-${m[2]}`;
+        }
+        if (!dt || isNaN(dt.getTime())) return '';
         return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
       };
       const defaultRefYm = `${refStart.getFullYear()}-${String(refStart.getMonth() + 1).padStart(2, '0')}`;
@@ -4411,15 +4429,16 @@
           const cnt = summary.totalCars || 0;
           monthBadgeEl.className = 'mt-1.5 inline-flex flex-wrap items-center gap-1 px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 border border-emerald-700 text-white text-[10.5px] font-black transition cursor-pointer shadow-2xs';
           monthBadgeEl.innerHTML = `<span>✓ شهر (${activeYm}): ${cnt} منشأ — اضغط لعرض الكل</span>`;
-        } else if (breakdown.length > 1) {
+        } else if (breakdown.length > 0) {
+          const sortedBreakdown = [...breakdown].sort((a, b) => a.ym.localeCompare(b.ym));
           monthBadgeEl.className = 'mt-1.5 flex flex-wrap items-center gap-1 text-[10.5px] font-black';
-          monthBadgeEl.innerHTML = breakdown.map(item => {
-            const safeYm = String(item.ym).replace(/'/g, "\'");
+          monthBadgeEl.innerHTML = sortedBreakdown.map(item => {
+            const safeYm = String(item.ym).replace(/'/g, "\\'");
             return `<span onclick="event.stopPropagation(); toggleCreatedMonthFilter('${safeYm}')" title="اضغط لتحويل اللوحة لشهر (${item.ym}) ومعرفة العجز والفائض" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-600 border border-emerald-300 text-emerald-800 hover:text-white transition cursor-pointer"><span>📅 (${item.ym}):</span><span>${item.count}</span></span>`;
           }).join('');
         } else {
           const ym = summary.createdTargetMonthYm || `${(parseAnyDate(state.refDate) || new Date()).getFullYear()}-${String((parseAnyDate(state.refDate) || new Date()).getMonth() + 1).padStart(2, '0')}`;
-          const cnt = breakdown.length === 1 ? breakdown[0].count : (summary.createdInMonthCount || 0);
+          const cnt = summary.createdInMonthCount || 0;
           monthBadgeEl.className = 'mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-800 text-[10.5px] font-black transition cursor-pointer';
           monthBadgeEl.innerHTML = `<span>📅 منشئ في الشهر (${ym}): ${cnt}</span>`;
         }
