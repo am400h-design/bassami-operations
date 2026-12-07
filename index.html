@@ -2703,7 +2703,13 @@
         const status = cleanCellStr(getExactOrBestCol(src, ['حالة الرحلة', 'حاله الرحله', 'الحالة', 'حالة الشاحنة', 'Status'], ['حاله الرحل', 'حاله الشاحن', 'الحال'])) || cleanCellStr(r.status) || '-';
         const expectedDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ الوصول المتوقع', 'Expected Arrival', 'Expected Date'], ['تاريخ الوصول المتوقع', 'الوصول المتوقع']) || r.expectedDate);
         const actualDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ آخر محطة وصول', 'تاريخ اخر محطه وصول', 'وقت آخر محطة وصول', 'تاريخ الوصول الفعلي', 'تاريخ الوصول', 'Actual Arrival'], ['اخر محطه وصول', 'محطه وصول', 'الوصول الفعلي']) || r.actualDate);
-        const proofArrivalDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ إثبات الوصول', 'تاريخ اثبات الوصول', 'وقت إثبات الوصول', 'إثبات الوصول', 'اثبات الوصول', 'Proof Arrival'], ['اثبات الوصول']) || r.proofArrivalDate);
+        const rawProofArrivalVal = getExactOrBestCol(
+          src,
+          ['تاريخ إثبات الوصول', 'تاريخ اثبات الوصول', 'وقت إثبات الوصول', 'وقت اثبات الوصول', 'إثبات الوصول', 'اثبات الوصول', 'تاريخ إثبات وصول', 'تاريخ اثبات وصول', 'إثبات وصول', 'اثبات وصول', 'حالة إثبات الوصول', 'Proof Arrival', 'Proof of Arrival'],
+          ['اثبات الوصول', 'اثبات وصول', 'proof arrival', 'proof of arrival']
+        ) || r.proofArrivalText || r.proofArrivalDate;
+        const proofArrivalDate = parseAnyDate(rawProofArrivalVal) || parseAnyDate(r.proofArrivalDate);
+        const proofArrivalText = cleanCellStr(rawProofArrivalVal) || (proofArrivalDate ? formatDateTimeStr(proofArrivalDate) : '');
 
         return {
           rawRow: src,
@@ -2720,7 +2726,8 @@
           status,
           expectedDate,
           actualDate,
-          proofArrivalDate
+          proofArrivalDate,
+          proofArrivalText
         };
       }).filter(t => (t.truckCode && t.truckCode !== '-') || (t.destBranch && t.destBranch !== '-'));
     }
@@ -3052,7 +3059,13 @@
       if (dateDisp) dateDisp.textContent = `التاريخ المرجعي (تاريخ اليوم): ${state.refDate}`;
       if (Array.isArray(data.tripsRaw)) {
         state.tripsRaw = data.tripsRaw.map(r => (r && r.truckCode && !r.rawRow)
-          ? { ...r, expectedDate: parseAnyDate(r.expectedDate), actualDate: parseAnyDate(r.actualDate), proofArrivalDate: parseAnyDate(r.proofArrivalDate) }
+          ? {
+              ...r,
+              expectedDate: parseAnyDate(r.expectedDate),
+              actualDate: parseAnyDate(r.actualDate),
+              proofArrivalDate: parseAnyDate(r.proofArrivalDate),
+              proofArrivalText: cleanCellStr(r.proofArrivalText) || (parseAnyDate(r.proofArrivalDate) ? formatDateTimeStr(parseAnyDate(r.proofArrivalDate)) : '')
+            }
           : mapTripsRows([r])[0]
         ).filter(Boolean);
       }
@@ -3398,9 +3411,29 @@
     // =========================================================================
     // 5. محرك الحسابات الذكي (الكبستي والحمولات والفائض والعجز والمتأخرات)
     // =========================================================================
+    function hasProofOfArrivalRecord(t) {
+      if (!t || typeof t !== 'object') return false;
+      if (t.proofArrivalDate instanceof Date && !isNaN(t.proofArrivalDate.getTime())) return true;
+      if (parseAnyDate(t.proofArrivalDate)) return true;
+      const rawTxt = cleanCellStr(
+        t.proofArrivalText ??
+        (t.rawRow
+          ? getExactOrBestCol(
+              t.rawRow,
+              ['تاريخ إثبات الوصول', 'تاريخ اثبات الوصول', 'وقت إثبات الوصول', 'وقت اثبات الوصول', 'إثبات الوصول', 'اثبات الوصول', 'تاريخ إثبات وصول', 'تاريخ اثبات وصول', 'إثبات وصول', 'اثبات وصول', 'حالة إثبات الوصول', 'Proof Arrival', 'Proof of Arrival'],
+              ['اثبات الوصول', 'اثبات وصول', 'proof arrival', 'proof of arrival']
+            )
+          : '')
+      );
+      if (!rawTxt) return false;
+      const norm = normalizeArabicText(rawTxt);
+      const emptyValues = new Set(['-', '--', '---', '0', 'false', 'no', 'none', 'null', 'undefined', 'n/a', 'na', 'لا', 'لم يتم', 'غير مثبت', 'بدون', 'لا يوجد', 'غير محدد']);
+      return !emptyValues.has(norm);
+    }
+
     function isTruckCurrentlyAtBranch(t) {
       if (!t) return false;
-      if (t.proofArrivalDate) return true;
+      if (hasProofOfArrivalRecord(t)) return true;
       const st = normalizeArabicText(t.status || '');
       if (
         st.includes('في الفرع') || st.includes('بالفرع') || st.includes('متوقف') ||
@@ -4352,28 +4385,42 @@
       });
 
       const delayedTrucks = [], delayedBranchTrucks = [], proofArrivalTrucks = [];
+      const proofArrivalKeysSet = new Set();
       const sysNow = new Date();
       const systemNowMs = new Date(refDt.getFullYear(), refDt.getMonth(), refDt.getDate(), sysNow.getHours(), sysNow.getMinutes(), sysNow.getSeconds()).getTime();
 
-      allLocalTrucks.forEach(t => {
+      allLocalTrucks.forEach((t, idx) => {
         const st = normalizeArabicText(t.status);
         const isOnRoadStatus = st.includes('في الطريق') || st.includes('بالطريق') || st.includes('ترانزيت') || st.includes('in transit');
         const isEndedStatus = st.includes('انتهت') || st.includes('انتهي') || st.includes('منتهي') || st.includes('مكتمل') || st.includes('ended') || st.includes('completed');
+        const hasProof = hasProofOfArrivalRecord(t);
+        const truckKey = normalizeCodeOrPlateKey(t.truckCode) || `TRIP_${cleanCellStr(t.tripNo)}_${idx}`;
 
-        if (t.proofArrivalDate && isOnRoadStatus) {
-          const hrsSinceProof = Math.max(0, Math.floor((systemNowMs - t.proofArrivalDate.getTime()) / 3600000));
-          proofArrivalTrucks.push({ ...t, hoursSinceProof: hrsSinceProof });
+        // إذا وُجد إثبات وصول في عمود إثبات الوصول: تُفصل في خانة إثبات الوصول فقط ولا تُحسب ضمن الشاحنات المتأخرة
+        if (hasProof && (isOnRoadStatus || st.includes('اثبات وصول'))) {
+          const proofDt = t.proofArrivalDate || parseAnyDate(t.proofArrivalText);
+          const hrsSinceProof = proofDt
+            ? Math.max(0, Math.floor((systemNowMs - proofDt.getTime()) / 3600000))
+            : 0;
+          if (!proofArrivalKeysSet.has(truckKey)) {
+            proofArrivalKeysSet.add(truckKey);
+            proofArrivalTrucks.push({ ...t, hoursSinceProof: hrsSinceProof });
+          }
+          return;
         }
 
-        if (t.expectedDate && isOnRoadStatus) {
+        // الشاحنات المتأخرة بالطريق: تُحتسب فقط للشاحنات التي ليس لها إثبات وصول
+        if (!hasProof && !proofArrivalKeysSet.has(truckKey) && t.expectedDate && isOnRoadStatus) {
           const expDay = new Date(t.expectedDate.getFullYear(), t.expectedDate.getMonth(), t.expectedDate.getDate());
           if (expDay.getTime() < refStart.getTime()) {
             const hrs = Math.max(1, Math.round((systemNowMs - t.expectedDate.getTime()) / 3600000));
             delayedTrucks.push({ ...t, delayHours: hrs });
           }
+          return;
         }
 
-        if (isEndedStatus && t.actualDate) {
+        // الشاحنات المتأخرة بالفرع بعد انتهاء الرحلة (مع عدم تكرار أي شاحنة مدرجة في إثبات الوصول)
+        if (!proofArrivalKeysSet.has(truckKey) && isEndedStatus && t.actualDate) {
           const lastStopPlus3HrsMs = t.actualDate.getTime() + (3 * 3600000);
           if (systemNowMs > lastStopPlus3HrsMs) {
             const stopHrs = Math.max(3, Math.floor((systemNowMs - t.actualDate.getTime()) / 3600000));
@@ -9137,7 +9184,7 @@
             <td class="py-2 px-4 font-bold">${displayDriver}</td>
             <td class="py-2 px-4 text-center" dir="ltr">${phone ? t.driverPhone : (t.driverPhone || '-')}</td>
             <td class="py-2 px-4 font-bold">${t.destBranch || '-'}</td>
-            <td class="py-2 px-4 text-center">${formatDateTimeStr(t.proofArrivalDate)}</td>
+            <td class="py-2 px-4 text-center">${t.proofArrivalDate ? formatDateTimeStr(t.proofArrivalDate) : (t.proofArrivalText || '-')}</td>
             <td class="py-2 px-4 text-center font-black text-teal-800">${metricVal}</td>
             <td class="py-2 px-4 text-center">${t.status || '-'}</td>
           </tr>`;
