@@ -806,6 +806,7 @@
                 <th class="py-2 px-2 text-center whitespace-nowrap">نوع الشاحنة</th>
                 <th class="py-2 px-2 text-right min-w-[125px]">اسم السائق</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap">رقم الجوال (واتساب)</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">فرع الوصول</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap">ورشة الصيانة</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap">الموقع</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap">تاريخ آخر محطة وصول</th>
@@ -1452,7 +1453,7 @@
             <span class="w-9 h-9 rounded-xl bg-rose-600 text-white font-black flex items-center justify-center text-lg shadow-xs shrink-0">🔧</span>
             <div>
               <h2 class="text-xs sm:text-sm md:text-base font-black text-slate-900">شاحنات متواجدة بالصيانة (إدارة ومتابعة التوقف)</h2>
-              <p class="text-[10px] sm:text-[11px] text-slate-600 font-semibold">تُحسب مدة التوقف تلقائياً من (تاريخ آخر محطة وصول) بتقرير الرحلات مع إمكانية التعديل اليدوي للتاريخ والوقت، وتُعرض ملاحظة حمراء في صف الشاحنة بكافة الجداول</p>
+              <p class="text-[10px] sm:text-[11px] text-slate-600 font-semibold">تُدرج الشاحنات من عمود (حالة الشاحنة: في الصيانة / Maintenance Check) تحت (صيانة البسامي - الرياض) مع جلب (فرع الوصول) وتاريخ اليوم تلقائياً عند عدم توفر آخر محطة وصول، وحماية بيانات الورش الخارجية المضافة يدوياً</p>
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
@@ -1466,7 +1467,7 @@
         <datalist id="maint-known-trucks-datalist"></datalist>
 
         <form id="maint-add-form" onsubmit="return addMaintenanceTruck(event)" class="p-3.5 sm:p-4 bg-rose-50/40 border-b border-rose-100 space-y-2.5">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 items-end">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 items-end">
             <div>
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">رقم الشاحنة *</label>
               <input type="text" id="new-maint-code" list="maint-known-trucks-datalist" required oninput="autoFillMaintenanceTruckFromTrips(this.value)" placeholder="مثال: 4395 أو F0800" class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-black bg-white focus:outline-none focus:border-rose-600" />
@@ -1485,6 +1486,10 @@
             <div>
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">رقم الجوال</label>
               <input type="text" id="new-maint-phone" dir="ltr" placeholder="05XXXXXXXX" class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white text-left focus:outline-none focus:border-rose-600" />
+            </div>
+            <div>
+              <label class="block text-[10.5px] font-black text-blue-900 mb-1">فرع الوصول (من التقرير)</label>
+              <input type="text" id="new-maint-dest-branch" placeholder="يُجلب تلقائياً من التقرير..." class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-blue-200 text-[10.5px] font-bold bg-white text-blue-950 focus:outline-none focus:border-blue-600" />
             </div>
             <div>
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">ورشة الصيانة *</label>
@@ -1508,7 +1513,7 @@
               <label class="block text-[10.5px] font-black text-rose-900 mb-1">تاريخ آخر محطة وصول (قابل للتعديل)</label>
               <input type="datetime-local" id="new-maint-entry-date" dir="ltr" oninput="onNewMaintEntryDateChanged()" class="allow-user-edit w-full px-2.5 py-1 h-8 rounded-lg border border-amber-400 text-[10.5px] font-bold bg-white text-slate-900 focus:outline-none focus:border-rose-600" />
             </div>
-            <div>
+            <div class="sm:col-span-2 lg:col-span-2">
               <button type="submit" class="w-full py-1.5 h-8 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-black shadow transition">+ إضافة الشاحنة للصيانة</button>
             </div>
           </div>
@@ -1541,6 +1546,10 @@
               <option value="تبوك">تبوك</option>
               <option value="خميس مشيط">خميس مشيط</option>
             </select>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[10.5px] font-black cursor-pointer select-none whitespace-nowrap" title="حماية البيانات المضافة يدوياً للورش الخارجية (صيانة الزاهد وصيانة اسكانيا) من الحذف">
+              <input type="checkbox" id="maint-protect-external-chk" checked onchange="toggleProtectExternalMaintenance(this.checked)" class="w-3.5 h-3.5 accent-amber-600" />
+              <span>🔒 عدم حذف الورش الخارجية (الزاهد / اسكانيا)</span>
+            </label>
             <button type="button" onclick="sendBulkMaintenanceWhatsApp()" class="px-2.5 py-1 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-[10.5px] font-black shadow-xs whitespace-nowrap">📲 واتساب للمحددين</button>
             <button type="button" onclick="exportMaintenanceTrucksExcel()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📤 تصدير إكسل</button>
             <button type="button" onclick="exportSinglePagePdf('maintenance')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📄 PDF</button>
@@ -1553,10 +1562,11 @@
               <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 font-black">
                 <th class="py-2 px-2 text-center w-8"><input type="checkbox" id="maint-master-wa-chk" checked onchange="toggleAllMaintenanceWa(this.checked)" class="w-3.5 h-3.5 accent-[#009e49]" /></th>
                 <th class="py-2 px-2 text-right w-8">#</th>
-                <th class="py-2 px-2 text-right whitespace-nowrap min-w-[115px]">رقم الشاحنة</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap min-w-[105px]">رقم الشاحنة</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap min-w-[100px]">نوع الشاحنة</th>
                 <th class="py-2 px-2 text-right min-w-[135px]">اسم السائق</th>
-                <th class="py-2 px-2 text-center whitespace-nowrap min-w-[165px]">رقم الجوال (واتساب)</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap min-w-[160px]">رقم الجوال (واتساب)</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap min-w-[125px] bg-blue-50/70 text-blue-950">فرع الوصول</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap min-w-[125px]">ورشة الصيانة</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap min-w-[105px]">الموقع</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap min-w-[175px]">تاريخ آخر محطة وصول</th>
@@ -2099,6 +2109,8 @@
       CLUSTERS_ENABLED: 'bassami_clusters_enabled_v1',
       INTL_TRUCK_REGISTRY: 'bassami_intl_truck_registry_v1',
       MAINTENANCE_TRUCKS: 'bassami_maintenance_trucks_v1',
+      DISMISSED_TRIP_MAINT: 'bassami_dismissed_trip_maint_v1',
+      PROTECT_EXT_MAINT: 'bassami_protect_ext_maint_v1',
       WA_TEMPLATES: 'bassami_wa_templates_v1'
     };
 
@@ -2318,6 +2330,8 @@
       extRaw: [],
       extManualRows: [],
       maintenanceTrucks: [],
+      dismissedTripMaintCodes: [],
+      protectExternalMaint: true,
       fileMeta: { trips: null, intl: null, cars: null, ext: null },
       intlEdits: {},
       branchDirectory: [...DEFAULT_BRANCH_DIRECTORY],
@@ -2743,6 +2757,7 @@
         'كود الشاحنه', 'كود الشاحنة', 'رمز الشاحنه', 'رقم الشاحنه', 'رقم المركبه', 'كود المركبه',
         'رقم الرحله', 'رقم الرحلة', 'رقم البيان', 'الرحله',
         'فرع الوصول', 'الي فرع/اسم العرض', 'إلى فرع/اسم العرض', 'الي فرع', 'فرع الانطلاق', 'اسم السائق', 'السائق',
+        'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/الحالة', 'حالة المركبة', 'Truck Status', 'Vehicle Status',
         'سجل السياره', 'سجل السيارة', 'رقم السجل', 'فرع التحميل', 'فرع التنزيل', 'موديل السياره', 'حجم السياره', 'اسم العميل',
         'الدوله', 'الدولة', 'البيان', 'رقم اللوحه', 'عدد الشاحنات',
         'فرع البدايه', 'فرع البداية', 'محطات الوصول', 'مسار المحطات', 'المحطات', 'اسم القاعدة', 'الكبستي'
@@ -2936,7 +2951,29 @@
         const rawLastStop = cleanCellStr(getExactOrBestCol(src, ['آخر محطة', 'اخر محطه', 'المحطة الحالية', 'الفرع الحالي', 'Last Stop'], ['اخر محط', 'المحطه الحالي'])) || cleanCellStr(r.lastStop) || '';
         const cleanedLastStop = isDateOrNumericNoise(rawLastStop) ? '' : rawLastStop;
         const lastStop = (cleanedLastStop && cleanedLastStop !== '-') ? cleanedLastStop : destBranch;
-        const status = cleanCellStr(getExactOrBestCol(src, ['حالة الرحلة', 'حاله الرحله', 'الحالة', 'حالة الشاحنة', 'Status'], ['حاله الرحل', 'حاله الشاحن', 'الحال'])) || cleanCellStr(r.status) || '-';
+        let truckStatus = cleanCellStr(getExactOrBestCol(
+          src,
+          [
+            'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/حالة الشاحنة', 'الشاحنه/حاله الشاحنه',
+            'الشاحنة/الحالة', 'الشاحنه/الحاله', 'حالة الشاحنة/اسم العرض', 'الشاحنة/حالة الشاحنة/اسم العرض',
+            'حالة المركبة', 'حاله المركبه', 'المركبة/الحالة', 'المركبه/الحاله',
+            'حالة الناقلة', 'حاله الناقله', 'الناقلة/الحالة',
+            'Truck Status', 'Vehicle Status', 'Truck State', 'Vehicle State', 'Truck/Status', 'Vehicle/Status', 'Fleet Status'
+          ],
+          ['حاله الشاحن', 'الشاحنه/الحال', 'حاله المركب', 'المركبه/الحال', 'حاله الناقل', 'truck status', 'vehicle status', 'truck state', 'vehicle state', 'truck/status', 'vehicle/status']
+        )) || cleanCellStr(r.truckStatus) || '';
+        if (!truckStatus && src && typeof src === 'object') {
+          for (const k of Object.keys(src)) {
+            if (k === '__rowArr' || k === '__rawHeaders' || k === 'rawRow') continue;
+            const nk = normalizeArabicText(k);
+            const isTripStCol = nk.includes('حاله الرحل') || nk.includes('trip status') || nk.includes('trip state');
+            if (!isTripStCol && (nk.includes('حال') || nk.includes('status') || nk.includes('state') || nk.includes('مرحل') || nk.includes('stage')) && isMaintenanceStatusText(src[k])) {
+              truckStatus = cleanCellStr(src[k]);
+              break;
+            }
+          }
+        }
+        const status = cleanCellStr(getExactOrBestCol(src, ['حالة الرحلة', 'حاله الرحله', 'الحالة', 'Status', 'Trip Status'], ['حاله الرحل', 'trip status', 'الحال'])) || cleanCellStr(r.status) || '-';
         const expectedDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ الوصول المتوقع', 'Expected Arrival', 'Expected Date'], ['تاريخ الوصول المتوقع', 'الوصول المتوقع']) || r.expectedDate);
         const actualDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ آخر محطة وصول', 'تاريخ اخر محطه وصول', 'تاريخ آخر محطة الوصول', 'تاريخ اخر محطه الوصول', 'وقت آخر محطة وصول', 'وقت آخر محطة الوصول', 'تاريخ الوصول الفعلي', 'تاريخ الوصول', 'Actual Arrival'], ['اخر محطه وصول', 'اخر محطه الوصول', 'محطه وصول', 'محطه الوصول', 'تاريخ اخر محط', 'وقت اخر محط', 'الوصول الفعلي']) || r.actualDate);
         const rawProofArrivalVal = getExactOrBestCol(
@@ -2960,6 +2997,7 @@
           destBranch,
           lastStop,
           status,
+          truckStatus,
           expectedDate,
           actualDate,
           proofArrivalDate,
@@ -3244,6 +3282,8 @@
         extRaw: compactForCloud ? stripRawRowsForCloud(state.extRaw) : state.extRaw,
         extManualRows: state.extManualRows,
         maintenanceTrucks: state.maintenanceTrucks || [],
+        dismissedTripMaintCodes: state.dismissedTripMaintCodes || [],
+        protectExternalMaint: state.protectExternalMaint !== false,
         fileMeta: state.fileMeta,
         intlEdits: state.intlEdits,
         branchDirectory: state.branchDirectory,
@@ -3267,6 +3307,8 @@
       await dbSet(STORAGE_KEYS.ACTIVE_DATA, localPayload);
       await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, state.intlTruckRegistry || []);
       await dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks || []);
+      await dbSet(STORAGE_KEYS.DISMISSED_TRIP_MAINT, state.dismissedTripMaintCodes || []);
+      await dbSet(STORAGE_KEYS.PROTECT_EXT_MAINT, state.protectExternalMaint !== false);
       const lastSavedEl = document.getElementById('sidebar-last-saved');
       if (lastSavedEl) {
         lastSavedEl.textContent = `✅ محفوظ تلقائياً (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })})`;
@@ -3284,6 +3326,8 @@
         localStorage.setItem(STORAGE_KEYS.ACTIVE_DATA, JSON.stringify(payload));
         localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_REGISTRY, JSON.stringify(state.intlTruckRegistry || []));
         localStorage.setItem(STORAGE_KEYS.MAINTENANCE_TRUCKS, JSON.stringify(state.maintenanceTrucks || []));
+        localStorage.setItem(STORAGE_KEYS.DISMISSED_TRIP_MAINT, JSON.stringify(state.dismissedTripMaintCodes || []));
+        localStorage.setItem(STORAGE_KEYS.PROTECT_EXT_MAINT, JSON.stringify(state.protectExternalMaint !== false));
       } catch (e) {}
     }
     window.addEventListener('beforeunload', forceSaveOnExit);
@@ -3300,6 +3344,7 @@
         state.tripsRaw = data.tripsRaw.map(r => (r && r.truckCode && !r.rawRow)
           ? {
               ...r,
+              truckStatus: cleanCellStr(r.truckStatus || ''),
               expectedDate: parseAnyDate(r.expectedDate),
               actualDate: parseAnyDate(r.actualDate),
               proofArrivalDate: parseAnyDate(r.proofArrivalDate),
@@ -3338,6 +3383,18 @@
       } else {
         const dedicatedMaint = await dbGet(STORAGE_KEYS.MAINTENANCE_TRUCKS);
         if (Array.isArray(dedicatedMaint)) state.maintenanceTrucks = dedicatedMaint;
+      }
+      if (Array.isArray(data.dismissedTripMaintCodes)) {
+        state.dismissedTripMaintCodes = data.dismissedTripMaintCodes;
+      } else {
+        const dedicatedDismissed = await dbGet(STORAGE_KEYS.DISMISSED_TRIP_MAINT);
+        if (Array.isArray(dedicatedDismissed)) state.dismissedTripMaintCodes = dedicatedDismissed;
+      }
+      if (typeof data.protectExternalMaint === 'boolean') {
+        state.protectExternalMaint = data.protectExternalMaint;
+      } else {
+        const dedicatedProt = await dbGet(STORAGE_KEYS.PROTECT_EXT_MAINT);
+        if (typeof dedicatedProt === 'boolean') state.protectExternalMaint = dedicatedProt;
       }
       if (data.fileMeta) state.fileMeta = data.fileMeta;
       const dedicatedIntlEdits = await dbGet(STORAGE_KEYS.INTL_EDITS);
@@ -3475,9 +3532,11 @@
           state.fileMeta = { trips: null, intl: null, cars: null, ext: null };
         }
 
+        let autoMaintAddedCount = 0;
         if (kind === 'trips') {
           state.tripsRaw = nextMapped;
           state.fileMeta.trips = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
+          autoMaintAddedCount = syncAutoMaintenanceTrucksFromTrips(true);
         } else if (kind === 'intl') {
           state.intlRaw = nextMapped;
           state.fileMeta.intl = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
@@ -3497,7 +3556,9 @@
         renderFleetReportPage();
         await persistActiveDataset();
         await saveCurrentSnapshot(`رفع ملف: ${file.name}`);
-        showToast(`✅ تم رفع وحفظ ملف (${file.name}) — ${mappedCount} سجل بنجاح`);
+        showToast(autoMaintAddedCount > 0
+          ? `✅ تم رفع (${file.name}) — ${mappedCount} سجل، وإدراج (${autoMaintAddedCount}) شاحنة تلقائياً تحت صيانة البسامي`
+          : `✅ تم رفع وحفظ ملف (${file.name}) — ${mappedCount} سجل بنجاح`);
       } catch (err) {
         console.error(err);
         showToast('❌ تعذر قراءة ملف الإكسل', 'error');
@@ -3530,7 +3591,14 @@
     }
 
     async function clearSingleUploadedFile(kind) {
-      if (kind === 'trips') state.tripsRaw = [];
+      if (kind === 'trips') {
+        state.tripsRaw = [];
+        state.dismissedTripMaintCodes = [];
+        // الحفاظ على الشاحنات المضافة يدوياً والورش الخارجية (صيانة الزاهد وصيانة اسكانيا) وعدم حذفها
+        state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m =>
+          Boolean(m.isManualMaint) || !m.autoFromTripStatus || (m.workshop && m.workshop !== 'صيانة البسامي')
+        );
+      }
       else if (kind === 'intl') state.intlRaw = [];
       else if (kind === 'cars') state.carsRaw = [];
       else if (kind === 'ext') state.extRaw = [];
@@ -3551,6 +3619,11 @@
       state.carsRaw = [];
       state.extRaw = [];
       state.manualLoads = [];
+      state.dismissedTripMaintCodes = [];
+      // الحفاظ التام على البيانات المضافة يدوياً والورش الخارجية (مثل صيانة الزاهد وصيانة اسكانيا) وعدم حذفها
+      state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m =>
+        Boolean(m.isManualMaint) || !m.autoFromTripStatus || (m.workshop && m.workshop !== 'صيانة البسامي')
+      );
       state.fileMeta = { trips: null, intl: null, cars: null, ext: null, lastUploadStamp: '', lastUploadMs: 0 };
       closeConfirmModal();
       updateUploadStatusLabels();
@@ -3645,7 +3718,7 @@
 
     function downloadTemplate(kind) {
       let headers = [];
-      if (kind === 'trips') headers = [['كود الشاحنة', 'رقم الرحلة', 'نوع الشاحنة', 'كود السائق', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'آخر محطة', 'تاريخ الوصول المتوقع', 'حالة الرحلة']];
+      if (kind === 'trips') headers = [['كود الشاحنة', 'رقم الرحلة', 'نوع الشاحنة', 'كود السائق', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'آخر محطة', 'تاريخ آخر محطة وصول', 'تاريخ الوصول المتوقع', 'حالة الرحلة', 'حالة الشاحنة']];
       else if (kind === 'intl') headers = [['كود الشاحنة', 'رقم اللوحة', 'رقم الرحلة', 'الدولة', 'البيان', 'نوع الشاحنة', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'تاريخ الدخول', 'الحالة', 'ملاحظات']];
       else if (kind === 'cars') headers = [['سجل السيارة', 'اسم العميل', 'موديل السيارة', 'حجم السيارة', 'نوع الشحن', 'فرع التحميل', 'فرع التنزيل', 'تاريخ الوصول المتوقع', 'رقم اللوحة', 'رقم الهيكل']];
       else if (kind === 'ext') headers = [['اسم العميل', 'عدد الشاحنات', 'نوع الشاحنات', 'الفرع', 'ملاحظات']];
@@ -4353,6 +4426,11 @@
         seenFleetCodes.add(key);
         allFleetFromTrips.push(t);
       });
+
+      const autoSyncedFromSavedTrips = syncAutoMaintenanceTrucksFromTrips(false);
+      if (autoSyncedFromSavedTrips > 0) {
+        setTimeout(() => { persistActiveDataset(false); }, 50);
+      }
 
       const tripByCodeMap = new Map();
       const tripByPhoneMap = new Map();
@@ -6566,18 +6644,19 @@
         pageTitle = 'شاحنات متواجدة بالصيانة';
         const mList = getEnrichedMaintenanceTrucks();
         bodyHtml = `<table>
-          <thead><tr><th>#</th><th>رقم الشاحنة</th><th>نوع الشاحنة</th><th>اسم السائق</th><th>رقم الجوال</th><th>ورشة الصيانة</th><th>الموقع</th><th>تاريخ آخر محطة وصول</th><th>مدة التوقف</th></tr></thead>
+          <thead><tr><th>#</th><th>رقم الشاحنة</th><th>نوع الشاحنة</th><th>اسم السائق</th><th>رقم الجوال</th><th>فرع الوصول</th><th>ورشة الصيانة</th><th>الموقع</th><th>تاريخ آخر محطة وصول</th><th>مدة التوقف</th></tr></thead>
           <tbody>${mList.length ? mList.map((m, i) => `<tr>
             <td>${i + 1}</td>
             <td style="font-weight:900;color:#b91c1c;">${m.truckCode || '-'}</td>
             <td>${m.truckType || '-'}</td>
             <td style="text-align:right;font-weight:800;">${m.driverName || '-'}</td>
             <td dir="ltr">${m.driverPhone || '-'}</td>
+            <td style="font-weight:800;color:#1e3a8a;">${m.destBranch || '-'}</td>
             <td style="font-weight:900;color:#dc2626;">${m.workshop || '-'}</td>
             <td style="font-weight:800;">${m.location || '-'}</td>
             <td>${m.expectedDateStr}${m.isCustomDate ? ' <span style="color:#b45309;font-weight:800;font-size:9px;">(معدّل)</span>' : ''}</td>
             <td style="font-weight:900;color:#be123c;">${m.downtimeLabel}</td>
-          </tr>`).join('') : '<tr><td colspan="9">لا توجد شاحنات مسجلة في الصيانة حالياً</td></tr>'}</tbody>
+          </tr>`).join('') : '<tr><td colspan="10">لا توجد شاحنات مسجلة في الصيانة حالياً</td></tr>'}</tbody>
         </table>`;
       } else {
         openExecutivePdfPreview();
@@ -9003,21 +9082,247 @@
     const MAINTENANCE_WORKSHOPS = ['صيانة البسامي', 'صيانة الزاهد', 'صيانة اسكانيا'];
     const MAINTENANCE_LOCATIONS = ['الرياض', 'جدة', 'الدمام', 'تبوك', 'خميس مشيط'];
 
+    function isMaintenanceStatusText(val) {
+      const raw = cleanCellStr(val);
+      if (!raw || raw === '-') return false;
+      const normAr = normalizeArabicText(raw);
+      const lowEn = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+      if (
+        normAr.includes('خارج الصيانه') ||
+        normAr.includes('تمت الصيانه') ||
+        normAr.includes('انتهت الصيانه') ||
+        normAr.includes('بعد الصيانه') ||
+        lowEn.includes('out of maintenance') ||
+        lowEn.includes('post maintenance')
+      ) {
+        return false;
+      }
+
+      if (
+        lowEn.includes('maintenance check') ||
+        lowEn.includes('in maintenance') ||
+        lowEn.includes('under maintenance') ||
+        lowEn === 'maintenance' ||
+        /\bmaintenance\b/.test(lowEn)
+      ) {
+        return true;
+      }
+
+      if (
+        normAr.includes('في الصيانه') ||
+        normAr.includes('بالصيانه') ||
+        normAr.includes('تحت الصيانه') ||
+        normAr.includes('داخل الصيانه') ||
+        normAr.includes('فحص صيانه') ||
+        normAr.includes('فحص الصيانه') ||
+        normAr === 'صيانه' ||
+        normAr === 'الصيانه' ||
+        normAr.includes('صيانه')
+      ) {
+        return true;
+      }
+
+      return false;
+    }
+
+    function isTripStatusHeaderName(colName) {
+      const nk = normalizeArabicText(colName);
+      return nk.includes('حاله الرحل') || nk.includes('trip status') || nk.includes('trip state');
+    }
+
+    // فحص عمود (حالة الشاحنة) فقط دون جلب أو فحص عمود (حالة الرحلة)
+    function getTripMaintenanceStatusMatch(trip) {
+      if (!trip || typeof trip !== 'object') return '';
+      if (isMaintenanceStatusText(trip.truckStatus)) return cleanCellStr(trip.truckStatus);
+      const src = trip.rawRow;
+      if (src && typeof src === 'object') {
+        for (const k of Object.keys(src)) {
+          if (k === '__rowArr' || k === '__rawHeaders' || k === 'rawRow') continue;
+          if (isTripStatusHeaderName(k)) continue;
+          const nk = normalizeArabicText(k);
+          if (
+            nk.includes('حاله الشاحن') ||
+            nk.includes('الشاحنه/الحال') ||
+            nk.includes('حاله المركب') ||
+            nk.includes('المركبه/الحال') ||
+            nk.includes('حاله الناقل') ||
+            nk.includes('truck status') ||
+            nk.includes('vehicle status') ||
+            nk.includes('truck state') ||
+            nk.includes('vehicle state') ||
+            nk.includes('truck/status') ||
+            nk.includes('vehicle/status') ||
+            (!nk.includes('رحل') && !nk.includes('trip') && (nk.includes('حال') || nk.includes('status') || nk.includes('state')))
+          ) {
+            if (isMaintenanceStatusText(src[k])) return cleanCellStr(src[k]);
+          }
+        }
+      }
+      return '';
+    }
+
+    function isExternalWorkshopMaintRecord(m) {
+      if (!m || typeof m !== 'object') return false;
+      const ws = cleanCellStr(m.workshop);
+      return Boolean(ws && ws !== 'صيانة البسامي');
+    }
+
+    function isMaintRecordProtectedFromDelete(m) {
+      if (state.protectExternalMaint === false) return false;
+      return isExternalWorkshopMaintRecord(m);
+    }
+
+    async function toggleProtectExternalMaintenance(checked) {
+      state.protectExternalMaint = Boolean(checked);
+      renderMaintenanceSection();
+      await persistActiveDataset();
+      showToast(state.protectExternalMaint
+        ? '🔒 تم تفعيل حماية البيانات المضافة يدوياً للورش الخارجية (صيانة الزاهد / صيانة اسكانيا) من الحذف'
+        : '🔓 تم إيقاف قفل الحماية مؤقتاً — يمكنك الآن حذف سجلات الورش الخارجية عند الحاجة');
+    }
+
+    function notifyProtectedExternalMaint(id) {
+      const found = (state.maintenanceTrucks || []).find(m => String(m.id) === String(id));
+      const wsName = found?.workshop || 'الورشة الخارجية';
+      showToast(`🔒 الشاحنة (${found?.truckCode || ''}) مسجلة تحت (${wsName}) ومحمية من الحذف — أوقف خيار (عدم حذف الورش الخارجية) أعلى الجدول للحذف`, 'error');
+    }
+
+    function getTodayDefaultDatetimeLocalStr() {
+      const todayYmd = cleanCellStr(state.refDate) || getDeviceTodayYMD();
+      return `${todayYmd}T00:00`;
+    }
+
     function findMatchedTripForMaintenanceTruck(truckCode) {
       const key = normalizeCodeOrPlateKey(truckCode);
       if (!key || key === '-') return null;
-      const primaryFleet = state.computed?.allFleetFromTrips?.length ? state.computed.allFleetFromTrips : (state.tripsRaw || []);
-      const exactWithActual = primaryFleet.find(t => normalizeCodeOrPlateKey(t.truckCode) === key && t.actualDate);
-      if (exactWithActual) return exactWithActual;
-      const exactAnyPrimary = primaryFleet.find(t => normalizeCodeOrPlateKey(t.truckCode) === key);
-      if (exactAnyPrimary) return exactAnyPrimary;
       const trips = state.tripsRaw || [];
-      const exactTripsActual = trips.find(t => normalizeCodeOrPlateKey(t.truckCode) === key && t.actualDate);
-      if (exactTripsActual) return exactTripsActual;
-      const exactAny = trips.find(t => normalizeCodeOrPlateKey(t.truckCode) === key);
-      if (exactAny) return exactAny;
+      const matchingTrips = trips.filter(t => normalizeCodeOrPlateKey(t.truckCode) === key);
+      if (matchingTrips.length > 0) {
+        const base = matchingTrips.find(t => t.actualDate) || matchingTrips[0];
+        const withDest = matchingTrips.find(t => t.destBranch && t.destBranch !== '-' && !isDateOrNumericNoise(t.destBranch));
+        const withDrv = matchingTrips.find(t => t.driverName && t.driverName !== '-');
+        const withPh = matchingTrips.find(t => t.driverPhone && t.driverPhone !== '-');
+        const withCat = matchingTrips.find(t => t.truckCategory);
+        return {
+          ...base,
+          destBranch: withDest ? cleanCellStr(withDest.destBranch) : (cleanCellStr(base.destBranch) || '-'),
+          driverName: (base.driverName && base.driverName !== '-') ? base.driverName : (withDrv?.driverName || '-'),
+          driverCode: (base.driverCode && base.driverCode !== '-') ? base.driverCode : (withDrv?.driverCode || '-'),
+          driverPhone: (base.driverPhone && base.driverPhone !== '-') ? base.driverPhone : (withPh?.driverPhone || ''),
+          truckCategory: base.truckCategory || withCat?.truckCategory || 'نقل سيارات'
+        };
+      }
       const intlMatch = (state.intlRaw || []).find(t => normalizeCodeOrPlateKey(t.truckCode) === key);
       return intlMatch || null;
+    }
+
+    function syncAutoMaintenanceTrucksFromTrips(isNewTripsUpload = false) {
+      if (isNewTripsUpload) {
+        state.dismissedTripMaintCodes = [];
+      }
+      if (!Array.isArray(state.maintenanceTrucks)) state.maintenanceTrucks = [];
+      if (!Array.isArray(state.dismissedTripMaintCodes)) state.dismissedTripMaintCodes = [];
+
+      const reportMaintMap = new Map();
+      (state.tripsRaw || []).forEach(t => {
+        const truckCode = cleanCellStr(t?.truckCode);
+        const key = normalizeCodeOrPlateKey(truckCode);
+        if (!truckCode || truckCode === '-' || !key || reportMaintMap.has(key)) return;
+        const matchedStatus = getTripMaintenanceStatusMatch(t);
+        if (matchedStatus) {
+          reportMaintMap.set(key, { trip: t, matchedStatus });
+        }
+      });
+
+      // عند رفع تقرير رحلات جديد: يتم تحديث سجلات (صيانة البسامي التلقائية) فقط مع عدم حذف أي بيانات مضافة يدوياً أو تابعة للورش الخارجية (صيانة الزاهد / صيانة اسكانيا)
+      if (isNewTripsUpload) {
+        state.maintenanceTrucks = state.maintenanceTrucks.filter(m => {
+          if (isExternalWorkshopMaintRecord(m) || m.isManualMaint || !m.autoFromTripStatus) {
+            return true;
+          }
+          const mKey = normalizeCodeOrPlateKey(m.truckCode);
+          return reportMaintMap.has(mKey);
+        });
+      }
+
+      const dismissedSet = new Set(state.dismissedTripMaintCodes.map(k => normalizeCodeOrPlateKey(k)).filter(Boolean));
+      const todayDefaultIso = getTodayDefaultDatetimeLocalStr();
+      let addedCount = 0;
+      let idxCounter = 0;
+
+      reportMaintMap.forEach(({ trip, matchedStatus }, key) => {
+        idxCounter++;
+        if (dismissedSet.has(key)) return;
+
+        const truckCode = cleanCellStr(trip?.truckCode);
+        const bestTrip = findMatchedTripForMaintenanceTruck(truckCode) || trip;
+        const rawTripDest = cleanCellStr(bestTrip?.destBranch);
+        const resolvedDest = (rawTripDest && rawTripDest !== '-' && !isDateOrNumericNoise(rawTripDest)) ? rawTripDest : '-';
+        const hasLastStopDate = Boolean(bestTrip?.actualDate);
+        const resolvedActualIso = hasLastStopDate
+          ? formatDateForDatetimeLocalInput(bestTrip.actualDate)
+          : todayDefaultIso;
+
+        const existing = state.maintenanceTrucks.find(m => normalizeCodeOrPlateKey(m.truckCode) === key);
+        if (existing) {
+          if (resolvedDest !== '-') {
+            existing.destBranchSnapshot = resolvedDest;
+          }
+          if ((!existing.driverName || existing.driverName === '-') && bestTrip?.driverName && bestTrip.driverName !== '-') {
+            const dCode = cleanCellStr(bestTrip.driverCode);
+            existing.driverName = (dCode && dCode !== '-' && !String(bestTrip.driverName).includes(dCode))
+              ? `${bestTrip.driverName} (${dCode})`
+              : bestTrip.driverName;
+          }
+          if (!existing.driverPhone && bestTrip?.driverPhone && bestTrip.driverPhone !== '-') {
+            existing.driverPhone = cleanCellStr(bestTrip.driverPhone);
+          }
+          // عدم المساس بورشة أو موقع السجلات المضافة يدوياً أو الورش الخارجية (الزاهد / اسكانيا)
+          if (!isExternalWorkshopMaintRecord(existing) && !existing.isManualMaint) {
+            if (hasLastStopDate) {
+              existing.actualDateSnapshot = resolvedActualIso;
+              existing.usedTodayFallback = false;
+            } else if (!existing.actualDateSnapshot) {
+              existing.actualDateSnapshot = todayDefaultIso;
+              existing.usedTodayFallback = true;
+            }
+          } else if (!existing.actualDateSnapshot) {
+            existing.actualDateSnapshot = resolvedActualIso;
+            existing.usedTodayFallback = !hasLastStopDate;
+          }
+          return;
+        }
+
+        let drvName = cleanCellStr(bestTrip?.driverName) || '-';
+        const dCode = cleanCellStr(bestTrip?.driverCode);
+        if (drvName !== '-' && dCode && dCode !== '-' && !drvName.includes(dCode)) {
+          drvName = `${drvName} (${dCode})`;
+        }
+
+        // وضع الشاحنة المسحوبة من التقرير تحت مسمى (صيانة البسامي) والموقع (الرياض) ووضع تاريخ اليوم في حال عدم وجود تاريخ آخر محطة وصول
+        state.maintenanceTrucks.push({
+          id: `maint_auto_${key}_${Date.now()}_${idxCounter}`,
+          truckCode,
+          truckType: bestTrip?.truckCategory === 'سطحة كبيرة' ? 'سطحة كبيرة' : 'نقل سيارات',
+          driverName: drvName,
+          driverPhone: (bestTrip?.driverPhone && bestTrip.driverPhone !== '-') ? cleanCellStr(bestTrip.driverPhone) : '',
+          destBranchSnapshot: resolvedDest,
+          workshop: 'صيانة البسامي',
+          location: 'الرياض',
+          customEntryDate: '',
+          actualDateSnapshot: resolvedActualIso,
+          usedTodayFallback: !hasLastStopDate,
+          autoFromTripStatus: true,
+          isManualMaint: false,
+          tripStatusText: matchedStatus,
+          addedAt: new Date().toISOString(),
+          addedBy: 'تلقائي (تقرير الرحلات)'
+        });
+        addedCount++;
+      });
+
+      return addedCount;
     }
 
     function formatDateForDatetimeLocalInput(d) {
@@ -9032,25 +9337,24 @@
       return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
     }
 
-    function resolveTripPlacementLabel(trip) {
-      if (!trip) return '';
-      const st = normalizeArabicText(trip.status || '');
-      const isOnRoad = st.includes('في الطريق') || st.includes('بالطريق') || st.includes('ترانزيت') || st.includes('in transit');
-      if (hasProofOfArrivalRecord(trip) && (isOnRoad || st.includes('اثبات وصول'))) return 'إثبات وصول';
-      if (isTruckCurrentlyAtBranch(trip)) return 'بالفرع';
-      return 'في الطريق';
-    }
-
-    function computeMaintenanceDowntimeFromTrip(matchedTrip, customEntryIso = '', fallbackActualIso = '') {
+    function computeMaintenanceDowntimeFromTrip(matchedTrip, customEntryIso = '', fallbackActualIso = '', usedTodayFallbackFlag = false) {
       const customDt = customEntryIso ? parseAnyDate(customEntryIso) : null;
       const isCustomDate = Boolean(customDt);
-      const lastStopDt = parseAnyDate(matchedTrip?.actualDate || fallbackActualIso);
-      const isBranchLastStopDate = !isCustomDate && Boolean(lastStopDt);
+      const reportLastStopDt = parseAnyDate(matchedTrip?.actualDate);
+      const snapDt = !reportLastStopDt && fallbackActualIso ? parseAnyDate(fallbackActualIso) : null;
+      const autoTodayDt = (!customDt && !reportLastStopDt && !snapDt && matchedTrip)
+        ? parseAnyDate(getTodayDefaultDatetimeLocalStr())
+        : null;
 
-      const refBaseDt = customDt || lastStopDt;
+      const refBaseDt = customDt || reportLastStopDt || snapDt || autoTodayDt;
+      const isBranchLastStopDate = !isCustomDate && Boolean(reportLastStopDt || (snapDt && !usedTodayFallbackFlag));
+      const isFallbackTodayDate = !isCustomDate && !reportLastStopDt && Boolean(autoTodayDt || (snapDt && usedTodayFallbackFlag));
+
       const dateSourceHint = isCustomDate
         ? '✏️ معدّل يدوياً'
-        : (isBranchLastStopDate ? 'تلقائي (آخر محطة وصول)' : 'حدد التاريخ يدوياً');
+        : (isBranchLastStopDate
+            ? 'تلقائي (آخر محطة وصول)'
+            : (isFallbackTodayDate ? 'تلقائي (تاريخ اليوم)' : 'حدد التاريخ يدوياً'));
 
       if (!refBaseDt) {
         return {
@@ -9059,6 +9363,7 @@
           inputDateTimeVal: '',
           isCustomDate: false,
           isBranchLastStopDate: false,
+          isFallbackTodayDate: false,
           dateSourceHint: 'حدد التاريخ يدوياً',
           downtimeHours: 0,
           downtimeLabel: 'بانتظار تحديد التاريخ',
@@ -9087,6 +9392,7 @@
           inputDateTimeVal,
           isCustomDate,
           isBranchLastStopDate,
+          isFallbackTodayDate,
           dateSourceHint,
           downtimeHours: 0,
           downtimeLabel: '0 ساعة',
@@ -9110,6 +9416,7 @@
         inputDateTimeVal,
         isCustomDate,
         isBranchLastStopDate,
+        isFallbackTodayDate,
         dateSourceHint,
         downtimeHours: totalHours,
         downtimeLabel,
@@ -9124,22 +9431,30 @@
         const dtInfo = computeMaintenanceDowntimeFromTrip(
           matchedTrip,
           m.customEntryDate || '',
-          m.actualDateSnapshot || ''
+          m.actualDateSnapshot || '',
+          Boolean(m.usedTodayFallback)
         );
-        const resolvedDriver = cleanCellStr(m.driverName) || cleanCellStr(matchedTrip?.driverName) || '-';
+        const resolvedDriver = cleanCellStr(m.driverName) && cleanCellStr(m.driverName) !== '-'
+          ? cleanCellStr(m.driverName)
+          : (cleanCellStr(matchedTrip?.driverName) || '-');
         const resolvedPhone = cleanCellStr(m.driverPhone) || cleanCellStr(matchedTrip?.driverPhone) || '';
         const resolvedType = m.truckType || matchedTrip?.truckCategory || 'نقل سيارات';
-        const placementLabel = resolveTripPlacementLabel(matchedTrip);
+        const tripDest = cleanCellStr(matchedTrip?.destBranch);
+        const savedDest = cleanCellStr(m.destBranchSnapshot || m.destBranch);
+        const resolvedDestBranch = (tripDest && tripDest !== '-' && !isDateOrNumericNoise(tripDest))
+          ? tripDest
+          : ((savedDest && savedDest !== '-' && !isDateOrNumericNoise(savedDest)) ? savedDest : '-');
+
         return {
           ...m,
           id: m.id || `maint_${idx}`,
           driverName: resolvedDriver,
           driverPhone: resolvedPhone,
           truckType: resolvedType,
+          destBranch: resolvedDestBranch,
           workshop: MAINTENANCE_WORKSHOPS.includes(m.workshop) ? m.workshop : MAINTENANCE_WORKSHOPS[0],
           location: MAINTENANCE_LOCATIONS.includes(m.location) ? m.location : MAINTENANCE_LOCATIONS[0],
           matchedTrip,
-          placementLabel,
           ...dtInfo
         };
       });
@@ -9149,12 +9464,17 @@
       const code = cleanCellStr(rawCode);
       const previewEl = document.getElementById('new-maint-trip-preview');
       const entryInp = document.getElementById('new-maint-entry-date');
+      const destInp = document.getElementById('new-maint-dest-branch');
+      const wsSel = document.getElementById('new-maint-workshop');
+      const locSel = document.getElementById('new-maint-location');
+
       if (!code) {
         previewEl?.classList.add('hidden');
         if (entryInp) {
           entryInp.value = '';
           entryInp.dataset.autoTripVal = '';
         }
+        if (destInp) destInp.value = '';
         return;
       }
       const trip = findMatchedTripForMaintenanceTruck(code);
@@ -9166,7 +9486,7 @@
           previewEl.className = 'text-[10.5px] font-bold px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900';
           previewEl.innerHTML = manualInfo
             ? `ℹ️ الشاحنة <strong>(${code})</strong> غير مدرجة في بيان الرحلات — سيتم احتساب التوقف من التاريخ المدخل يدوياً: <strong>${manualInfo.expectedDateStr}</strong> (<strong class="text-rose-700">${manualInfo.downtimeLabel}</strong>)`
-            : `ℹ️ الشاحنة (${code}) غير مدرجة في ملف بيان الرحلات الحالي — يمكنك تحديد التاريخ والوقت يدوياً لاحتساب مدة التوقف مباشرة.`;
+            : `ℹ️ الشاحنة (${code}) غير مدرجة في ملف بيان الرحلات الحالي — يمكنك اختيار الورشة وتحديد التاريخ والوقت يدوياً لاحتساب مدة التوقف مباشرة.`;
         }
         return;
       }
@@ -9188,9 +9508,20 @@
         phInp.value = trip.driverPhone;
       }
 
+      const rawDest = cleanCellStr(trip.destBranch);
+      const resolvedDest = (rawDest && rawDest !== '-' && !isDateOrNumericNoise(rawDest)) ? rawDest : '-';
+      if (destInp) {
+        destInp.value = resolvedDest !== '-' ? resolvedDest : '';
+      }
+
+      // في حالة عدم وجود تاريخ آخر محطة وصول في التقرير: يتم وضع تاريخ اليوم وتحت مسمى صيانة البسامي والموقع الرياض
+      if (!trip.actualDate) {
+        if (wsSel) wsSel.value = 'صيانة البسامي';
+        if (locSel) locSel.value = 'الرياض';
+      }
+
       const dtInfo = computeMaintenanceDowntimeFromTrip(trip);
-      const placement = resolveTripPlacementLabel(trip);
-      const autoDtVal = dtInfo.inputDateTimeVal || '';
+      const autoDtVal = dtInfo.inputDateTimeVal || getTodayDefaultDatetimeLocalStr();
       if (entryInp) {
         entryInp.value = autoDtVal;
         entryInp.dataset.autoTripVal = autoDtVal;
@@ -9198,9 +9529,10 @@
 
       if (previewEl) {
         previewEl.className = 'text-[10.5px] font-bold px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950';
-        previewEl.innerHTML = dtInfo.expectedDateObj
-          ? `✅ تم سحب بيانات الشاحنة <strong>(${trip.truckCode})</strong> من تقرير الرحلات — الحالة الحالية: <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[9.5px] font-black">${placement}</span> | تاريخ آخر محطة وصول: <strong>${dtInfo.expectedDateStr}</strong> (قابل للتعديل) | مدة التوقف المحتسبة: <strong class="text-rose-700">${dtInfo.downtimeLabel}</strong>`
-          : `ℹ️ تم العثور على الشاحنة <strong>(${trip.truckCode})</strong> ولكن لا يوجد لها (تاريخ آخر محطة وصول) مسجل — يمكنك إدخال التاريخ والوقت يدوياً في الحقل أعلاه.`;
+        const dateNote = trip.actualDate
+          ? `تاريخ آخر محطة وصول: <strong>${dtInfo.expectedDateStr}</strong>`
+          : `لم يتوفر تاريخ آخر محطة وصول فتم وضع تاريخ اليوم تلقائياً: <strong>${dtInfo.expectedDateStr}</strong> (صيانة البسامي - الرياض)`;
+        previewEl.innerHTML = `✅ تم سحب بيانات الشاحنة <strong>(${trip.truckCode})</strong> من تقرير الرحلات — فرع الوصول: <strong class="text-blue-900">${resolvedDest}</strong> | ${dateNote} | مدة التوقف المحتسبة: <strong class="text-rose-700">${dtInfo.downtimeLabel}</strong>`;
       }
     }
 
@@ -9218,7 +9550,9 @@
         previewEl.classList.add('hidden');
         return;
       }
-      const basisTitle = isCustom ? 'التاريخ المعدّل يدوياً' : 'تاريخ آخر محطة وصول';
+      const basisTitle = isCustom
+        ? 'التاريخ المعدّل يدوياً'
+        : (dtInfo.isFallbackTodayDate ? 'تاريخ اليوم التلقائي' : 'تاريخ آخر محطة وصول');
       previewEl.className = 'text-[10.5px] font-bold px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950';
       previewEl.innerHTML = `✏️ احتساب مدة التوقف بناءً على <strong>${basisTitle}</strong>: <strong>${dtInfo.expectedDateStr}</strong> | مدة التوقف: <strong class="text-rose-700">${dtInfo.downtimeLabel}</strong>`;
     }
@@ -9319,12 +9653,14 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
       const datalistEl = document.getElementById('maint-known-trucks-datalist');
       const addForm = document.getElementById('maint-add-form');
       const roNotice = document.getElementById('maint-readonly-notice');
+      const protChk = document.getElementById('maint-protect-external-chk');
 
       const canEditMaint = canCurrentUserEditMaintenance();
       const canWa = canCurrentUserSendWhatsApp();
 
       if (addForm) addForm.classList.toggle('hidden', !canEditMaint);
       if (roNotice) roNotice.classList.toggle('hidden', canEditMaint);
+      if (protChk) protChk.checked = state.protectExternalMaint !== false;
 
       if (datalistEl) {
         const seenCodes = new Set();
@@ -9382,13 +9718,14 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
         `;
       }
 
-      // 1) جدول العرض المصغر في لوحة المعلومات الرئيسية
+      // 1) جدول العرض المصغر في لوحة المعلومات الرئيسية (بدون عرض حالة الرحلة ومع إضافة عمود فرع الوصول)
       if (dashBody) {
         const qDash = normalizeArabicText(document.getElementById('maint-search-input')?.value || '');
         const fDash = enriched.filter(m =>
           !qDash ||
           normalizeArabicText(m.truckCode).includes(qDash) ||
           normalizeArabicText(m.driverName).includes(qDash) ||
+          normalizeArabicText(m.destBranch).includes(qDash) ||
           normalizeArabicText(m.workshop).includes(qDash) ||
           normalizeArabicText(m.location).includes(qDash)
         );
@@ -9397,7 +9734,7 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
           const hasPhone = Boolean(formatSaPhone(m.driverPhone));
           return `<tr class="hover:bg-rose-50/35 text-[10.5px]">
             <td class="py-1.5 px-2 font-bold">${i + 1}</td>
-            <td class="py-1.5 px-2 font-black text-red-700 whitespace-nowrap">🔧 ${m.truckCode} ${m.placementLabel ? `<span class="mr-1 px-1.5 py-0.2 rounded bg-slate-200 text-slate-800 text-[9.5px]">${m.placementLabel}</span>` : ''}</td>
+            <td class="py-1.5 px-2 font-black text-red-700 whitespace-nowrap">🔧 ${m.truckCode}</td>
             <td class="py-1.5 px-2 text-center font-bold">${m.truckType}</td>
             <td class="py-1.5 px-2 font-bold">${m.driverName}</td>
             <td class="py-1.5 px-2 text-center" dir="ltr">
@@ -9406,6 +9743,7 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
                 ${(hasPhone && canWa) ? `<button type="button" onclick="sendSingleMaintenanceWhatsApp('${safeId}')" class="px-1.5 py-0.5 rounded bg-[#009e49] hover:bg-emerald-700 text-white font-black text-[9.5px]">📲 واتساب</button>` : ''}
               </div>
             </td>
+            <td class="py-1.5 px-2 text-center font-extrabold text-blue-900 whitespace-nowrap">${m.destBranch || '-'}</td>
             <td class="py-1.5 px-2 text-center font-black text-red-600">${m.workshop}</td>
             <td class="py-1.5 px-2 text-center font-extrabold text-slate-800">${m.location}</td>
             <td class="py-1.5 px-2 text-center font-bold whitespace-nowrap">${m.expectedDateStr}${m.isCustomDate ? ' <span class="px-1 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-black">معدّل</span>' : ''}</td>
@@ -9429,6 +9767,7 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
                 normalizeArabicText(m.truckCode).includes(qPage) ||
                 normalizeArabicText(m.driverName).includes(qPage) ||
                 normalizeArabicText(m.driverPhone).includes(qPage) ||
+                normalizeArabicText(m.destBranch).includes(qPage) ||
                 normalizeArabicText(m.workshop).includes(qPage) ||
                 normalizeArabicText(m.location).includes(qPage)
               );
@@ -9445,22 +9784,27 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
         const lockCls = canEditMaint ? 'allow-user-edit' : 'opacity-80 cursor-not-allowed bg-slate-50';
 
         if (!fPage.length) {
-          pageBody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مسجلة في الصيانة مطابقة للبحث الحالي</td></tr>`;
+          pageBody.innerHTML = `<tr><td colspan="12" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مسجلة في الصيانة مطابقة للبحث الحالي</td></tr>`;
         } else {
           pageBody.innerHTML = fPage.map((m, i) => {
             const safeId = String(m.id).replace(/'/g, "\'");
             const hasPhone = Boolean(formatSaPhone(m.driverPhone));
             const wsOpts = MAINTENANCE_WORKSHOPS.map(w => `<option value="${w}" ${m.workshop === w ? 'selected' : ''}>${w}</option>`).join('');
             const locOpts = MAINTENANCE_LOCATIONS.map(l => `<option value="${l}" ${m.location === l ? 'selected' : ''}>${l}</option>`).join('');
+            const isProtectedExt = isMaintRecordProtectedFromDelete(m);
+
+            let deleteActionHtml = `<span class="text-[9.5px] font-bold text-slate-400">للاطلاع</span>`;
+            if (canEditMaint) {
+              deleteActionHtml = isProtectedExt
+                ? `<button type="button" onclick="notifyProtectedExternalMaint('${safeId}')" class="px-2 py-0.5 h-7 rounded-md bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-900 text-[9.5px] font-black transition whitespace-nowrap" title="محمية من الحذف (ورشة خارجية) — أوقف خيار الحماية أعلى الجدول للحذف">🔒 محمي</button>`
+                : `<button type="button" onclick="deleteMaintenanceTruckById('${safeId}')" class="px-2 py-0.5 h-7 rounded-md bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[10px] font-black transition" title="حذف وإخراج من الصيانة">🗑️</button>`;
+            }
 
             return `<tr class="hover:bg-rose-50/35 text-[10.5px]">
               <td class="py-1.5 px-2 text-center"><input type="checkbox" data-row-idx="${i}" checked class="maint-wa-chk w-3.5 h-3.5 accent-[#009e49]" /></td>
               <td class="py-1.5 px-2 font-bold">${i + 1}</td>
               <td class="py-1 px-1.5">
-                <div class="flex items-center gap-1">
-                  <input type="text" value="${String(m.truckCode || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'truckCode', this.value)" class="w-24 px-2 py-0.5 h-7 rounded-md border border-rose-200 text-[10.5px] font-black text-red-700 bg-white ${lockCls}" />
-                  ${m.placementLabel ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-700 text-[9.5px] font-black whitespace-nowrap">${m.placementLabel}</span>` : ''}
-                </div>
+                <input type="text" value="${String(m.truckCode || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'truckCode', this.value)" class="w-24 px-2 py-0.5 h-7 rounded-md border border-rose-200 text-[10.5px] font-black text-red-700 bg-white ${lockCls}" />
               </td>
               <td class="py-1 px-1.5 text-center">
                 <select ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'truckType', this.value)" class="min-w-[92px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold bg-white ${lockCls}">
@@ -9477,6 +9821,7 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
                   ${canWa ? `<button type="button" onclick="sendSingleMaintenanceWhatsApp('${safeId}')" title="إرسال رسالة واتساب للسائق" class="px-2 py-0.5 h-7 rounded-md ${hasPhone ? 'bg-[#009e49] hover:bg-emerald-700 text-white' : 'bg-slate-200 text-slate-400'} text-[10px] font-black whitespace-nowrap transition">📲 واتساب</button>` : ''}
                 </div>
               </td>
+              <td class="py-1.5 px-2 text-center font-extrabold text-blue-900 bg-blue-50/30 whitespace-nowrap">${m.destBranch || '-'}</td>
               <td class="py-1 px-1.5 text-center">
                 <select ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'workshop', this.value)" class="min-w-[115px] px-1.5 py-0.5 h-7 rounded-md border border-rose-200 text-[10.5px] font-black text-red-700 bg-white ${lockCls}">${wsOpts}</select>
               </td>
@@ -9487,17 +9832,13 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
                 <div class="inline-flex flex-col items-center gap-0.5">
                   <div class="inline-flex items-center gap-1">
                     <input type="datetime-local" dir="ltr" value="${m.inputDateTimeVal || ''}" ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'customEntryDate', this.value)" title="تعديل تاريخ آخر محطة وصول يدوياً" class="px-1.5 py-0.5 h-7 rounded-md border ${m.isCustomDate ? 'border-amber-400 bg-amber-50/70 text-amber-950' : 'border-slate-200 bg-white text-slate-800'} text-[10.5px] font-bold ${lockCls}" />
-                    ${(canEditMaint && m.isCustomDate && (m.matchedTrip?.actualDate || m.actualDateSnapshot)) ? `<button type="button" onclick="resetMaintenanceTruckEntryDate('${safeId}')" title="استعادة تاريخ آخر محطة وصول التلقائي من تقرير الرحلات" class="px-1.5 h-7 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-[10px] font-black transition">↺</button>` : ''}
+                    ${(canEditMaint && m.isCustomDate && (m.matchedTrip || m.actualDateSnapshot)) ? `<button type="button" onclick="resetMaintenanceTruckEntryDate('${safeId}')" title="استعادة التاريخ التلقائي" class="px-1.5 h-7 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-[10px] font-black transition">↺</button>` : ''}
                   </div>
                   <span class="text-[9px] font-extrabold leading-none ${m.isCustomDate ? 'text-amber-700' : 'text-slate-400'}">${m.dateSourceHint}</span>
                 </div>
               </td>
               <td class="py-1.5 px-2 text-center font-black whitespace-nowrap ${m.downtimeHours > 0 ? 'text-rose-700 bg-rose-50/70' : 'text-slate-600'}">${m.downtimeLabel}</td>
-              <td class="py-1 px-1.5 text-center">
-                ${canEditMaint
-                  ? `<button type="button" onclick="deleteMaintenanceTruckById('${safeId}')" class="px-2 py-0.5 h-7 rounded-md bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[10px] font-black transition" title="حذف وإخراج من الصيانة">🗑️</button>`
-                  : `<span class="text-[9.5px] font-bold text-slate-400">للاطلاع</span>`}
-              </td>
+              <td class="py-1 px-1.5 text-center">${deleteActionHtml}</td>
             </tr>`;
           }).join('');
         }
@@ -9507,7 +9848,7 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
           const totalFlatbedsMaint = fPage.filter(x => x.truckType === 'سطحة كبيرة').length;
           pageFoot.innerHTML = `<tr>
             <td colspan="3" class="py-2 px-2.5 text-right">الإجمالي المعروض: ${fPage.length} شاحنة</td>
-            <td colspan="3" class="py-2 px-2.5 text-right text-slate-700">نقل سيارات: ${totalTrailersMaint} | سطحة كبيرة: ${totalFlatbedsMaint}</td>
+            <td colspan="4" class="py-2 px-2.5 text-right text-slate-700">نقل سيارات: ${totalTrailersMaint} | سطحة كبيرة: ${totalFlatbedsMaint}</td>
             <td colspan="5"></td>
           </tr>`;
         }
@@ -9528,19 +9869,30 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
       const truckType = document.getElementById('new-maint-type')?.value || 'نقل سيارات';
       let driverName = cleanCellStr(document.getElementById('new-maint-driver')?.value);
       let driverPhone = cleanCellStr(document.getElementById('new-maint-phone')?.value);
-      const workshop = document.getElementById('new-maint-workshop')?.value || 'صيانة البسامي';
-      const location = document.getElementById('new-maint-location')?.value || 'الرياض';
+      let destBranchInput = cleanCellStr(document.getElementById('new-maint-dest-branch')?.value);
+      let workshop = document.getElementById('new-maint-workshop')?.value || 'صيانة البسامي';
+      let location = document.getElementById('new-maint-location')?.value || 'الرياض';
 
       const matchedTrip = findMatchedTripForMaintenanceTruck(truckCode);
       if (!driverName && matchedTrip?.driverName && matchedTrip.driverName !== '-') {
-        driverName = matchedTrip.driverName;
+        const dCode = cleanCellStr(matchedTrip.driverCode);
+        driverName = (dCode && dCode !== '-' && !String(matchedTrip.driverName).includes(dCode))
+          ? `${matchedTrip.driverName} (${dCode})`
+          : matchedTrip.driverName;
       }
       if (!driverPhone && matchedTrip?.driverPhone && matchedTrip.driverPhone !== '-') {
         driverPhone = matchedTrip.driverPhone;
       }
+      const tripDest = cleanCellStr(matchedTrip?.destBranch);
+      const resolvedDestSnap = (tripDest && tripDest !== '-' && !isDateOrNumericNoise(tripDest))
+        ? tripDest
+        : (destBranchInput || '-');
 
       if (!Array.isArray(state.maintenanceTrucks)) state.maintenanceTrucks = [];
       const key = normalizeCodeOrPlateKey(truckCode);
+      if (Array.isArray(state.dismissedTripMaintCodes)) {
+        state.dismissedTripMaintCodes = state.dismissedTripMaintCodes.filter(k => normalizeCodeOrPlateKey(k) !== key);
+      }
       const existingIdx = state.maintenanceTrucks.findIndex(m => normalizeCodeOrPlateKey(m.truckCode) === key);
 
       const entryInp = document.getElementById('new-maint-entry-date');
@@ -9550,17 +9902,25 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
         ? rawEntryVal
         : (existingIdx >= 0 && !rawEntryVal ? (state.maintenanceTrucks[existingIdx].customEntryDate || '') : '');
 
+      const hasTripLastStop = Boolean(matchedTrip?.actualDate);
+      const fallbackSnap = hasTripLastStop
+        ? formatDateForDatetimeLocalInput(matchedTrip.actualDate)
+        : (rawEntryVal || getTodayDefaultDatetimeLocalStr());
+
       const record = {
         id: existingIdx >= 0 ? state.maintenanceTrucks[existingIdx].id : ('maint_' + Date.now()),
         truckCode,
         truckType,
         driverName: driverName || '-',
         driverPhone: driverPhone || '',
+        destBranchSnapshot: resolvedDestSnap,
         workshop,
         location,
         customEntryDate,
-        actualDateSnapshot: matchedTrip?.actualDate ? formatDateForDatetimeLocalInput(matchedTrip.actualDate) : '',
-        expectedDateSnapshot: matchedTrip?.expectedDate ? formatDateForDatetimeLocalInput(matchedTrip.expectedDate) : '',
+        actualDateSnapshot: fallbackSnap,
+        usedTodayFallback: !hasTripLastStop && !customEntryDate,
+        autoFromTripStatus: false,
+        isManualMaint: true,
         addedAt: new Date().toISOString(),
         addedBy: state.currentUser?.username || 'admin'
       };
@@ -9576,6 +9936,8 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
       document.getElementById('new-maint-code').value = '';
       document.getElementById('new-maint-driver').value = '';
       document.getElementById('new-maint-phone').value = '';
+      const destInpEl = document.getElementById('new-maint-dest-branch');
+      if (destInpEl) destInpEl.value = '';
       if (entryInp) {
         entryInp.value = '';
         entryInp.dataset.autoTripVal = '';
@@ -9603,23 +9965,41 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
           renderMaintenanceSection();
           return;
         }
+        const oldKey = normalizeCodeOrPlateKey(target.truckCode);
+        const newKey = normalizeCodeOrPlateKey(cleaned);
+        if (!Array.isArray(state.dismissedTripMaintCodes)) state.dismissedTripMaintCodes = [];
+        if (oldKey && oldKey !== newKey && !state.dismissedTripMaintCodes.includes(oldKey)) {
+          state.dismissedTripMaintCodes.push(oldKey);
+        }
+        state.dismissedTripMaintCodes = state.dismissedTripMaintCodes.filter(k => normalizeCodeOrPlateKey(k) !== newKey);
         target.truckCode = cleaned;
         const matchedTrip = findMatchedTripForMaintenanceTruck(cleaned);
         if (matchedTrip?.actualDate) {
           target.actualDateSnapshot = formatDateForDatetimeLocalInput(matchedTrip.actualDate);
+          target.usedTodayFallback = false;
+        } else {
+          target.actualDateSnapshot = getTodayDefaultDatetimeLocalStr();
+          target.usedTodayFallback = true;
         }
-        if (matchedTrip?.expectedDate) {
-          target.expectedDateSnapshot = formatDateForDatetimeLocalInput(matchedTrip.expectedDate);
+        const tripDest = cleanCellStr(matchedTrip?.destBranch);
+        if (tripDest && tripDest !== '-' && !isDateOrNumericNoise(tripDest)) {
+          target.destBranchSnapshot = tripDest;
         }
       } else if (field === 'customEntryDate') {
         target.customEntryDate = cleaned;
+      } else if (field === 'workshop') {
+        target.workshop = cleaned;
+        if (cleaned !== 'صيانة البسامي') {
+          target.isManualMaint = true;
+          target.autoFromTripStatus = false;
+        }
       } else {
         target[field] = cleaned;
       }
       renderMaintenanceSection();
       renderDelayedPage();
       await persistActiveDataset();
-      showToast(field === 'customEntryDate' ? '✅ تم تحديث تاريخ دخول الصيانة وإعادة احتساب مدة التوقف' : '✅ تم حفظ التعديل وتحديث ملاحظة الصيانة الحمراء');
+      showToast(field === 'customEntryDate' ? '✅ تم تحديث التاريخ وإعادة احتساب مدة التوقف' : '✅ تم حفظ التعديل وتحديث ملاحظة الصيانة الحمراء');
     }
 
     async function resetMaintenanceTruckEntryDate(id) {
@@ -9633,7 +10013,7 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
       renderMaintenanceSection();
       renderDelayedPage();
       await persistActiveDataset();
-      showToast('↩️ تمت استعادة تاريخ آخر محطة وصول التلقائي من تقرير الرحلات');
+      showToast('↩️ تمت استعادة التاريخ التلقائي بنجاح');
     }
 
     async function deleteMaintenanceTruckById(id) {
@@ -9642,6 +10022,18 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
         return;
       }
       const removed = (state.maintenanceTrucks || []).find(m => String(m.id) === String(id));
+      if (!removed) return;
+      if (isMaintRecordProtectedFromDelete(removed)) {
+        notifyProtectedExternalMaint(id);
+        return;
+      }
+      const remKey = normalizeCodeOrPlateKey(removed.truckCode);
+      if (remKey) {
+        if (!Array.isArray(state.dismissedTripMaintCodes)) state.dismissedTripMaintCodes = [];
+        if (!state.dismissedTripMaintCodes.includes(remKey)) {
+          state.dismissedTripMaintCodes.push(remKey);
+        }
+      }
       state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m => String(m.id) !== String(id));
       renderMaintenanceSection();
       renderDelayedPage();
@@ -9658,10 +10050,10 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
       const rows = list.map((m, i) => ({
         '#': i + 1,
         'رقم الشاحنة': m.truckCode || '-',
-        'حالة الشاحنة بالرحلات': m.placementLabel || 'غير مدرجة',
         'نوع الشاحنة': m.truckType || '-',
         'اسم السائق': m.driverName || '-',
         'رقم الجوال': m.driverPhone || '-',
+        'فرع الوصول': m.destBranch || '-',
         'ورشة الصيانة': m.workshop || '-',
         'الموقع': m.location || '-',
         'تاريخ آخر محطة وصول': m.isCustomDate ? `${m.expectedDateStr} (معدّل)` : m.expectedDateStr,
@@ -10410,6 +10802,10 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
       } else {
         const dedicatedMaintInit = await dbGet(STORAGE_KEYS.MAINTENANCE_TRUCKS);
         if (Array.isArray(dedicatedMaintInit)) state.maintenanceTrucks = dedicatedMaintInit;
+        const dedicatedDismissedInit = await dbGet(STORAGE_KEYS.DISMISSED_TRIP_MAINT);
+        if (Array.isArray(dedicatedDismissedInit)) state.dismissedTripMaintCodes = dedicatedDismissedInit;
+        const dedicatedProtInit = await dbGet(STORAGE_KEYS.PROTECT_EXT_MAINT);
+        if (typeof dedicatedProtInit === 'boolean') state.protectExternalMaint = dedicatedProtInit;
         updateUrgentInstructionBar();
         applyWhatsAppTemplatesToUI();
         updateUploadStatusLabels();
@@ -10702,6 +11098,8 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
                   i: intlList.length,
                   e: (payload.extRaw?.length || 0) + (payload.extManualRows?.length || 0),
                   m: JSON.stringify(payload.maintenanceTrucks || []),
+                  dm: JSON.stringify(payload.dismissedTripMaintCodes || []),
+                  pe: payload.protectExternalMaint !== false,
                   u: payload.users?.length || 0,
                   n: payload.urgentInstruction || '',
                   lu: payload.fileMeta?.lastUploadMs || 0,
@@ -10741,6 +11139,8 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
               i: currentCompact.intlRaw?.length || 0,
               e: (currentCompact.extRaw?.length || 0) + (currentCompact.extManualRows?.length || 0),
               m: JSON.stringify(currentCompact.maintenanceTrucks || []),
+              dm: JSON.stringify(currentCompact.dismissedTripMaintCodes || []),
+              pe: currentCompact.protectExternalMaint !== false,
               u: currentCompact.users?.length || 0,
               n: currentCompact.urgentInstruction || '',
               lu: currentCompact.fileMeta?.lastUploadMs || 0,
