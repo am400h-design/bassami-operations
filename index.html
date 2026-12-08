@@ -77,8 +77,8 @@
     #urgent-instructions-bar:hover .delayed-ticker-track {
       animation-play-state: paused;
     }
-    body.read-only-mode input:not([type="checkbox"]):not(#ref-date-input):not(#intl-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#maint-search-input):not(#maint-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#branches-table-search):not(#intl-registry-search):not(#manual-load-dest-label),
-    body.read-only-mode select:not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location),
+    body.read-only-mode :where(input:not([type="checkbox"]):not(.allow-user-edit):not(#ref-date-input):not(#intl-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#maint-search-input):not(#maint-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#branches-table-search):not(#intl-registry-search):not(#manual-load-dest-label)),
+    body.read-only-mode :where(select:not(.allow-user-edit):not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location)),
     body.read-only-mode input[type="file"] {
       pointer-events: none !important;
       opacity: 0.65;
@@ -86,13 +86,16 @@
     body.read-only-mode.can-edit-maintenance #view-maintenance input,
     body.read-only-mode.can-edit-maintenance #view-maintenance select,
     body.read-only-mode.can-edit-maintenance #view-maintenance textarea,
+    body.read-only-mode.can-edit-maintenance #view-maintenance button,
     body.read-only-mode.can-edit-maintenance #sec-maintenance input,
-    body.read-only-mode.can-edit-maintenance #sec-maintenance select {
+    body.read-only-mode.can-edit-maintenance #sec-maintenance select,
+    body.read-only-mode.can-edit-maintenance #sec-maintenance button {
       pointer-events: auto !important;
       opacity: 1 !important;
     }
     body.read-only-mode.can-edit-external #view-external input,
     body.read-only-mode.can-edit-external #view-external select,
+    body.read-only-mode.can-edit-external #view-external button,
     body.read-only-mode.can-edit-external #sec-external input,
     body.read-only-mode.can-edit-external #sec-external select {
       pointer-events: auto !important;
@@ -1376,28 +1379,28 @@
         <form onsubmit="return addManualExternalRequest(event)" class="p-3.5 sm:p-4 bg-slate-50/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
           <div class="lg:col-span-3">
             <label class="block text-[10.5px] font-black text-slate-700 mb-1">اسم العميل *</label>
-            <input type="text" id="new-ext-client" required placeholder="مثال: تويوتا / المصنع / شركة..." class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-teal-600" />
+            <input type="text" id="new-ext-client" required placeholder="مثال: تويوتا / المصنع / شركة..." class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-teal-600" />
           </div>
           <div class="lg:col-span-2">
             <label class="block text-[10.5px] font-black text-slate-700 mb-1">عدد الشاحنات *</label>
-            <input type="number" id="new-ext-count" required min="1" value="1" class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-black text-center bg-white focus:outline-none focus:border-teal-600" />
+            <input type="number" id="new-ext-count" required min="1" value="1" class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-black text-center bg-white focus:outline-none focus:border-teal-600" />
           </div>
           <div class="lg:col-span-2">
             <label class="block text-[10.5px] font-black text-slate-700 mb-1">نوع الشاحنات</label>
-            <select id="new-ext-type" class="w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-teal-600">
+            <select id="new-ext-type" class="allow-user-edit w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-teal-600">
               <option value="نقل سيارات">نقل سيارات</option>
               <option value="سطحات كبيرة">سطحات كبيرة</option>
             </select>
           </div>
           <div class="lg:col-span-2">
             <label class="block text-[10.5px] font-black text-slate-700 mb-1">الفرع (من قاعدة الفروع)</label>
-            <select id="new-ext-branch" class="w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-teal-600">
+            <select id="new-ext-branch" class="allow-user-edit w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-teal-600">
               <option value="-">-- اختر الفرع --</option>
             </select>
           </div>
           <div class="lg:col-span-2">
             <label class="block text-[10.5px] font-black text-slate-700 mb-1">ملاحظات</label>
-            <input type="text" id="new-ext-notes" placeholder="ملاحظات اختيارية..." class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-teal-600" />
+            <input type="text" id="new-ext-notes" placeholder="ملاحظات اختيارية..." class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-teal-600" />
           </div>
           <div class="lg:col-span-1">
             <button type="submit" class="w-full py-1.5 h-8 px-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-black shadow transition">+ إضافة</button>
@@ -1466,26 +1469,26 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
             <div class="lg:col-span-2">
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">رقم الشاحنة *</label>
-              <input type="text" id="new-maint-code" list="maint-known-trucks-datalist" required oninput="autoFillMaintenanceTruckFromTrips(this.value)" placeholder="مثال: 4395 أو F0800" class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-black bg-white focus:outline-none focus:border-rose-600" />
+              <input type="text" id="new-maint-code" list="maint-known-trucks-datalist" required oninput="autoFillMaintenanceTruckFromTrips(this.value)" placeholder="مثال: 4395 أو F0800" class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-black bg-white focus:outline-none focus:border-rose-600" />
             </div>
             <div class="lg:col-span-2">
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">نوع الشاحنة</label>
-              <select id="new-maint-type" class="w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-rose-600">
+              <select id="new-maint-type" class="allow-user-edit w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-rose-600">
                 <option value="نقل سيارات">نقل سيارات</option>
                 <option value="سطحة كبيرة">سطحة كبيرة</option>
               </select>
             </div>
             <div class="lg:col-span-2">
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">اسم السائق</label>
-              <input type="text" id="new-maint-driver" placeholder="اسم السائق..." class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-rose-600" />
+              <input type="text" id="new-maint-driver" placeholder="اسم السائق..." class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-rose-600" />
             </div>
             <div class="lg:col-span-2">
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">رقم الجوال</label>
-              <input type="text" id="new-maint-phone" dir="ltr" placeholder="05XXXXXXXX" class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white text-left focus:outline-none focus:border-rose-600" />
+              <input type="text" id="new-maint-phone" dir="ltr" placeholder="05XXXXXXXX" class="allow-user-edit w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white text-left focus:outline-none focus:border-rose-600" />
             </div>
             <div class="lg:col-span-2">
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">ورشة الصيانة *</label>
-              <select id="new-maint-workshop" class="w-full px-2.5 py-1 h-8 rounded-lg border border-rose-300 text-[10.5px] font-extrabold bg-white text-rose-950 focus:outline-none focus:border-rose-600">
+              <select id="new-maint-workshop" class="allow-user-edit w-full px-2.5 py-1 h-8 rounded-lg border border-rose-300 text-[10.5px] font-extrabold bg-white text-rose-950 focus:outline-none focus:border-rose-600">
                 <option value="صيانة البسامي">صيانة البسامي</option>
                 <option value="صيانة الزاهد">صيانة الزاهد</option>
                 <option value="صيانة اسكانيا">صيانة اسكانيا</option>
@@ -1493,7 +1496,7 @@
             </div>
             <div class="lg:col-span-1">
               <label class="block text-[10.5px] font-black text-slate-700 mb-1">الموقع *</label>
-              <select id="new-maint-location" class="w-full px-2 py-1 h-8 rounded-lg border border-rose-300 text-[10.5px] font-extrabold bg-white text-slate-900 focus:outline-none focus:border-rose-600">
+              <select id="new-maint-location" class="allow-user-edit w-full px-2 py-1 h-8 rounded-lg border border-rose-300 text-[10.5px] font-extrabold bg-white text-slate-900 focus:outline-none focus:border-rose-600">
                 <option value="الرياض">الرياض</option>
                 <option value="جدة">جدة</option>
                 <option value="الدمام">الدمام</option>
@@ -1995,7 +1998,7 @@
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-whatsapp" checked class="new-perm-action accent-blue-600" /><span>📲 إرسال واتساب للسائقين</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-email" checked class="new-perm-action accent-blue-600" /><span>📧 إرسال إيميلات</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-edit_orders" class="new-perm-action accent-blue-600" /><span>✏️ تعديل الطلبات والملاحظات</span></label>
-              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-edit_maintenance" class="new-perm-action accent-blue-600" /><span>🔧 إضافة وحذف شاحنات الصيانة</span></label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-edit_maintenance" checked class="new-perm-action accent-blue-600" /><span>🔧 إضافة وحذف شاحنات الصيانة</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-upload_files" class="new-perm-action accent-blue-600" /><span>⬆️ رفع وتصفير الملفات</span></label>
             </div>
           </div>
@@ -2220,18 +2223,39 @@
         role: 'admin',
         access: 'edit',
         pages: SYSTEM_PAGES_CATALOG.map(p => p.key),
-        actions: SYSTEM_ACTIONS_CATALOG.map(a => a.key)
+        actions: SYSTEM_ACTIONS_CATALOG.map(a => a.key),
+        _maintUserUnlockV38: true
       },
       {
         username: 'user',
         password: '1234',
-        fullName: 'مستخدم متابعة (للاطلاع فقط)',
+        fullName: 'مستخدم متابعة وتسجيل صيانة',
         role: 'user',
         access: 'read',
         pages: ['dashboard', 'fleetreport', 'intlregistry', 'external', 'maintenance', 'deficit', 'surplus', 'delayed', 'neardelayed'],
-        actions: ['pdf', 'excel']
+        actions: ['pdf', 'excel', 'whatsapp', 'edit_maintenance'],
+        _maintUserUnlockV38: true
       }
     ];
+
+    function migrateUserMaintenancePermissions(u) {
+      if (!u || typeof u !== 'object') return u;
+      const pages = Array.isArray(u.pages) ? [...u.pages] : [];
+      const actions = Array.isArray(u.actions) ? [...u.actions] : [];
+      if (u.role === 'admin') {
+        if (!pages.includes('maintenance')) pages.push('maintenance');
+        if (!actions.includes('edit_maintenance')) actions.push('edit_maintenance');
+        if (!actions.includes('whatsapp')) actions.push('whatsapp');
+        return { ...u, pages, actions, _maintPermMigrated: true, _maintUserUnlockV38: true };
+      }
+      if (!u._maintUserUnlockV38) {
+        if (!pages.includes('maintenance')) pages.push('maintenance');
+        if (!actions.includes('edit_maintenance')) actions.push('edit_maintenance');
+        if (!actions.includes('whatsapp')) actions.push('whatsapp');
+        return { ...u, pages, actions, _maintPermMigrated: true, _maintUserUnlockV38: true };
+      }
+      return u;
+    }
 
     const DEFAULT_CAPACITY_RULES = [
       { id: 'r_trailer_std', name: 'نقل سيارات قياسي', truckType: 'نقل سيارات', capacity: 8, small: 8, gmc: 1, medium: 0, large: 0, trailerLoad: 1, lowbedLoad: 0 },
@@ -3323,22 +3347,7 @@
       if (Array.isArray(data.routeRules)) state.routeRules = data.routeRules;
       if (typeof data.smartPlannerEnabled === 'boolean') state.smartPlannerEnabled = data.smartPlannerEnabled;
       if (Array.isArray(data.users) && data.users.length) {
-        state.users = data.users.map(u => {
-          if (!u || typeof u !== 'object') return u;
-          const pages = Array.isArray(u.pages) ? [...u.pages] : [];
-          const actions = Array.isArray(u.actions) ? [...u.actions] : [];
-          if (u.role === 'admin') {
-            if (!pages.includes('maintenance')) pages.push('maintenance');
-            if (!actions.includes('edit_maintenance')) actions.push('edit_maintenance');
-            return { ...u, pages, actions, _maintPermMigrated: true };
-          }
-          if (!u._maintPermMigrated) {
-            if (pages.includes('external') && !pages.includes('maintenance')) pages.push('maintenance');
-            if ((u.access === 'edit' || actions.includes('edit_orders')) && !actions.includes('edit_maintenance')) actions.push('edit_maintenance');
-            return { ...u, pages, actions, _maintPermMigrated: true };
-          }
-          return u;
-        });
+        state.users = data.users.map(u => migrateUserMaintenancePermissions(u));
       }
       if (data.surplusNotes && typeof data.surplusNotes === 'object') state.surplusNotes = data.surplusNotes;
       if (Array.isArray(data.branchClusters)) state.branchClusters = data.branchClusters;
@@ -6770,8 +6779,9 @@
         return false;
       }
       if (errBox) errBox.classList.add('hidden');
-      state.currentUser = found;
-      try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(found)); } catch (err) {}
+      const unlockedFound = migrateUserMaintenancePermissions(found);
+      state.currentUser = unlockedFound;
+      try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(unlockedFound)); } catch (err) {}
       document.getElementById('login-overlay')?.classList.add('hidden');
       applyUserPermissionsUI();
       const allowedPages = Array.isArray(found.pages) ? found.pages : (found.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard']);
@@ -6971,7 +6981,7 @@
       }
       const pages = SYSTEM_PAGES_CATALOG.filter(p => document.getElementById(`perm-page-${p.key}`)?.checked).map(p => p.key);
       const actions = SYSTEM_ACTIONS_CATALOG.filter(a => document.getElementById(`perm-act-${a.key}`)?.checked).map(a => a.key);
-      state.users.push({ fullName, username, password, role, access, pages, actions });
+      state.users.push({ fullName, username, password, role, access, pages, actions, _maintPermMigrated: true, _maintUserUnlockV38: true });
       document.getElementById('new-user-fullname').value = '';
       document.getElementById('new-user-username').value = '';
       document.getElementById('new-user-password').value = '';
@@ -8896,7 +8906,7 @@
         const safeId = String(item.id || idx).replace(/'/g, "\\'");
         const optsHtml = [`<option value="-">-</option>`, ...branchOpts.map(bn => `<option value="${bn}" ${normalizeArabicText(bn) === normalizeArabicText(item.branchName) ? 'selected' : ''}>${bn}</option>`)].join('');
         const disAttr = canEditExt ? '' : 'disabled';
-        const lockCls = canEditExt ? '' : 'opacity-80 cursor-not-allowed bg-slate-50';
+        const lockCls = canEditExt ? 'allow-user-edit' : 'opacity-80 cursor-not-allowed bg-slate-50';
         return `<tr class="hover:bg-teal-50/30 text-[10.5px]">
           <td class="py-1.5 px-2 font-bold">${idx + 1}</td>
           <td class="py-1 px-1.5"><input type="text" value="${String(item.clientName || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'clientName', this.value)" class="w-full min-w-[115px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold text-slate-900 bg-white ${lockCls}" /></td>
@@ -9346,7 +9356,7 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
         if (masterChk) masterChk.checked = fPage.length > 0;
 
         const disAttr = canEditMaint ? '' : 'disabled';
-        const lockCls = canEditMaint ? '' : 'opacity-80 cursor-not-allowed bg-slate-50';
+        const lockCls = canEditMaint ? 'allow-user-edit' : 'opacity-80 cursor-not-allowed bg-slate-50';
 
         if (!fPage.length) {
           pageBody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مسجلة في الصيانة مطابقة للبحث الحالي</td></tr>`;
@@ -10251,9 +10261,11 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
       window.addEventListener('focus', syncAutoDeviceDate);
 
       // استعادة الجلسة المسجلة سابقاً إن وجدت
-      const sessionUser = safeParseStorage(STORAGE_KEYS.CURRENT_SESSION, null);
-      if (sessionUser) {
+      const rawSessionUser = safeParseStorage(STORAGE_KEYS.CURRENT_SESSION, null);
+      if (rawSessionUser) {
+        const sessionUser = migrateUserMaintenancePermissions(rawSessionUser);
         state.currentUser = sessionUser;
+        try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(sessionUser)); } catch (e) {}
         document.getElementById('login-overlay')?.classList.add('hidden');
         applyUserPermissionsUI();
         const allowedPages = Array.isArray(sessionUser.pages) ? sessionUser.pages : (sessionUser.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard']);
@@ -10424,8 +10436,8 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
               if ((!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0) && Array.isArray(state.intlRaw) && state.intlRaw.length > 0) {
                 parsedPayload.intlRaw = stripRawRowsForCloud(state.intlRaw);
               }
-              const incomingHasData = (parsedPayload.tripsRaw?.length || 0) > 0 || (parsedPayload.carsRaw?.length || 0) > 0 || (parsedPayload.intlRaw?.length || 0) > 0 || (parsedPayload.extRaw?.length || 0) > 0;
-              const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0;
+              const incomingHasData = (parsedPayload.tripsRaw?.length || 0) > 0 || (parsedPayload.carsRaw?.length || 0) > 0 || (parsedPayload.intlRaw?.length || 0) > 0 || (parsedPayload.extRaw?.length || 0) > 0 || (parsedPayload.maintenanceTrucks?.length || 0) > 0;
+              const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0 || (state.maintenanceTrucks?.length || 0) > 0;
               if (!incomingHasData && localHasData) return;
 
               lastAppliedIso = latestMainDoc.updatedAt || '';
@@ -10608,7 +10620,7 @@ Please provide an update on the maintenance status of truck (${trk}) at (${ws} -
               lu: currentCompact.fileMeta?.lastUploadMs || 0,
               cl: JSON.stringify(currentCompact.branchClusters || [])
             });
-            const canEdit = !state.currentUser || state.currentUser.role === 'admin' || state.currentUser.access === 'edit';
+            const canEdit = !state.currentUser || state.currentUser.role === 'admin' || state.currentUser.access === 'edit' || (typeof canCurrentUserEditMaintenance === 'function' && canCurrentUserEditMaintenance()) || (typeof canCurrentUserEditExternalOrders === 'function' && canCurrentUserEditExternalOrders());
 
             if (canEdit && (hasPendingLocalChanges || (lastPublishedSignature && currentSig !== lastPublishedSignature))) {
               await window.cloudSyncApi.publish(currentCompact, false);
