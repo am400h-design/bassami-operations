@@ -27,10 +27,12 @@
       white-space: nowrap;
       transition: transform 0.12s ease, filter 0.12s ease;
     }
-    /* تصغير وتنسيق خانات وجداول الطلبات الدولي والطلبات الخارجية */
+    /* تصغير وتنسيق خانات وجداول الطلبات الدولي والطلبات الخارجية وشاحنات الصيانة */
     #sec-intl table,
     #sec-external table,
-    #view-external table {
+    #view-external table,
+    #sec-maintenance table,
+    #view-maintenance table {
       font-size: 10.5px;
     }
     #sec-intl input,
@@ -40,7 +42,13 @@
     #view-external table input,
     #view-external table select,
     #view-external form input,
-    #view-external form select {
+    #view-external form select,
+    #sec-maintenance input,
+    #sec-maintenance select,
+    #view-maintenance table input,
+    #view-maintenance table select,
+    #view-maintenance form input,
+    #view-maintenance form select {
       font-size: 10.5px !important;
       line-height: 1.35 !important;
     }
@@ -69,11 +77,26 @@
     #urgent-instructions-bar:hover .delayed-ticker-track {
       animation-play-state: paused;
     }
-    body.read-only-mode input:not([type="checkbox"]):not(#ref-date-input):not(#intl-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#branches-table-search):not(#intl-registry-search):not(#manual-load-dest-label),
-    body.read-only-mode select:not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort),
+    body.read-only-mode input:not([type="checkbox"]):not(#ref-date-input):not(#intl-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#maint-search-input):not(#maint-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#branches-table-search):not(#intl-registry-search):not(#manual-load-dest-label),
+    body.read-only-mode select:not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location),
     body.read-only-mode input[type="file"] {
       pointer-events: none !important;
       opacity: 0.65;
+    }
+    body.read-only-mode.can-edit-maintenance #view-maintenance input,
+    body.read-only-mode.can-edit-maintenance #view-maintenance select,
+    body.read-only-mode.can-edit-maintenance #view-maintenance textarea,
+    body.read-only-mode.can-edit-maintenance #sec-maintenance input,
+    body.read-only-mode.can-edit-maintenance #sec-maintenance select {
+      pointer-events: auto !important;
+      opacity: 1 !important;
+    }
+    body.read-only-mode.can-edit-external #view-external input,
+    body.read-only-mode.can-edit-external #view-external select,
+    body.read-only-mode.can-edit-external #sec-external input,
+    body.read-only-mode.can-edit-external #sec-external select {
+      pointer-events: auto !important;
+      opacity: 1 !important;
     }
     body.read-only-mode input[type="checkbox"] {
       pointer-events: auto !important;
@@ -306,6 +329,10 @@
         <span class="flex items-center gap-2 min-w-0"><span>🏭</span><span class="truncate">الطلبات الخارجية</span></span>
         <span id="nav-external-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-black">0</span>
       </button>
+      <button type="button" onclick="switchMainView('maintenance')" id="nav-maintenance" class="w-full flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl text-rose-800 hover:bg-rose-50 font-bold text-xs whitespace-nowrap">
+        <span class="flex items-center gap-2 min-w-0"><span>🔧</span><span class="truncate">شاحنات في الصيانة</span></span>
+        <span id="nav-maintenance-badge" class="shrink-0 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black">0</span>
+      </button>
       <button type="button" onclick="switchMainView('delayed')" id="nav-delayed" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-amber-800 hover:bg-amber-50 font-bold text-xs whitespace-nowrap">
         <span>⏰</span><span class="truncate">السيارات والشاحنات المتأخرة</span>
         <span id="nav-delayed-badge" class="hidden">0</span>
@@ -354,6 +381,7 @@
         <button type="button" onclick="jumpToSection('sec-arrival')" class="w-full text-right px-3 py-1.5 rounded-lg text-xs text-slate-600 hover:text-emerald-700 hover:bg-slate-100 font-semibold">• 2. تفصيل الوصول والأسطول</button>
         <button type="button" onclick="jumpToSection('sec-intl')" class="w-full text-right px-3 py-1.5 rounded-lg text-xs text-slate-600 hover:text-emerald-700 hover:bg-slate-100 font-semibold">• 3. متابعة الطلبات الدولي</button>
         <button type="button" onclick="jumpToSection('sec-external')" class="w-full text-right px-3 py-1.5 rounded-lg text-xs text-slate-600 hover:text-emerald-700 hover:bg-slate-100 font-semibold">• 4. الطلبات الخارجية</button>
+        <button type="button" onclick="switchMainView('maintenance')" class="w-full text-right px-3 py-1.5 rounded-lg text-xs text-rose-700 hover:text-rose-800 hover:bg-rose-50 font-semibold">• 🔧 شاحنات في الصيانة</button>
         <button type="button" onclick="jumpToSection('sec-branches')" class="w-full text-right px-3 py-1.5 rounded-lg text-xs text-slate-600 hover:text-emerald-700 hover:bg-slate-100 font-semibold">• 5. متابعة الفروع</button>
       </div>
     </nav>
@@ -431,6 +459,10 @@
         </button>
         <button type="button" id="qbtn-external" onclick="focusDashboardShortcut('external')" class="px-2.5 py-1 rounded-lg bg-gradient-to-l from-teal-100 to-cyan-100 hover:from-teal-200 hover:to-cyan-200 border border-teal-200 text-teal-950 text-[10.5px] sm:text-[11px] font-extrabold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer">
           <span>🏭 الطلبات الخارجية</span>
+        </button>
+        <button type="button" id="qbtn-maintenance" onclick="switchMainView('maintenance')" class="px-2.5 py-1 rounded-lg bg-gradient-to-l from-rose-100 to-orange-100 hover:from-rose-200 hover:to-orange-200 border border-rose-300 text-rose-950 text-[10.5px] sm:text-[11px] font-extrabold flex items-center gap-1.5 shadow-2xs transition active:scale-95 cursor-pointer">
+          <span>🔧 شاحنات في الصيانة</span>
+          <span id="qbtn-maintenance-badge" class="px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[9.5px] font-black">0</span>
         </button>
         <button type="button" id="qbtn-branches" onclick="focusDashboardShortcut('branches')" class="px-2.5 py-1 rounded-lg bg-gradient-to-l from-emerald-100 to-green-100 hover:from-emerald-200 hover:to-green-200 border border-emerald-200 text-emerald-950 text-[10.5px] sm:text-[11px] font-extrabold flex items-center gap-1 shadow-2xs transition active:scale-95 cursor-pointer">
           <span>🏢 تفاصيل الفروع</span>
@@ -574,7 +606,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 lg:gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-2.5 lg:gap-3">
           <div onclick="showDrilldown('arr_branch')" class="cursor-pointer bg-emerald-50/70 hover:bg-emerald-100/70 border border-emerald-200 rounded-xl p-2.5 lg:p-3 flex items-center justify-between gap-2 transition">
             <div class="min-w-0">
               <div class="text-[11px] font-black text-emerald-900 leading-snug">متاحة بالفرع الآن</div>
@@ -606,6 +638,14 @@
               <div id="card-total-external-sub" class="text-[10px] font-bold text-teal-800/80 mt-0.5">0 طلب</div>
             </div>
             <span class="text-xl shrink-0">🏭</span>
+          </div>
+          <div id="kpi-shortcut-maintenance" onclick="switchMainView('maintenance')" title="اضغط لفتح صفحة شاحنات في الصيانة" class="col-span-2 sm:col-span-1 cursor-pointer bg-rose-50/80 hover:bg-rose-100/80 border border-rose-200 rounded-xl p-2.5 lg:p-3 flex items-center justify-between gap-2 transition">
+            <div class="min-w-0">
+              <div class="text-[11px] font-black text-rose-900 leading-snug">شاحنات في الصيانة</div>
+              <div id="card-total-maintenance" class="text-lg lg:text-[18.5px] font-black text-rose-700 mt-0.5">0</div>
+              <div id="card-total-maintenance-sub" class="text-[10px] font-bold text-rose-800/80 mt-0.5 truncate">اضغط للإدارة والمتابعة</div>
+            </div>
+            <span class="text-xl shrink-0">🔧</span>
           </div>
         </div>
       </section>
@@ -735,6 +775,41 @@
             </thead>
             <tbody id="ext-table-body" class="divide-y divide-slate-100"></tbody>
             <tfoot id="ext-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black text-[11px]"></tfoot>
+          </table>
+        </div>
+      </section>
+
+      <!-- 4.5 متابعة شاحنات في الصيانة -->
+      <section id="sec-maintenance" class="hidden bg-white rounded-2xl border border-rose-200 shadow-xs overflow-hidden scroll-mt-20">
+        <div class="bg-gradient-to-l from-rose-50 to-slate-50 border-b border-rose-200 px-3 sm:px-4 lg:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-rose-600 text-white font-black flex items-center justify-center text-[11px] shadow-xs shrink-0">🔧</span>
+            <div>
+              <h2 class="text-xs sm:text-sm font-black text-slate-900">شاحنات متواجدة في الصيانة</h2>
+              <p class="text-[10px] text-slate-500 font-semibold">تظهر ملاحظتها باللون الأحمر تلقائياً في صف الشاحنة بجميع الجداول</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <input type="text" id="maint-search-input" oninput="renderMaintenanceSection()" placeholder="بحث برقم الشاحنة أو السائق أو الورشة..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] text-slate-900 focus:outline-none focus:border-rose-500 flex-1 sm:flex-initial sm:min-w-[190px]" />
+            <button type="button" onclick="switchMainView('maintenance')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-black whitespace-nowrap">+ إدارة / إضافة شاحنة صيانة</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-[10.5px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 font-black">
+                <th class="py-2 px-2 text-right w-8">#</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap">رقم الشاحنة</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">نوع الشاحنة</th>
+                <th class="py-2 px-2 text-right min-w-[125px]">اسم السائق</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">رقم الجوال (واتساب)</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">ورشة الصيانة</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">الموقع</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">الوصول المتوقع</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap bg-rose-50 text-rose-900">مدة التوقف</th>
+              </tr>
+            </thead>
+            <tbody id="maint-dash-table-body" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
       </section>
@@ -1006,6 +1081,7 @@
                     <th class="py-3 px-4 text-center">وقت إثبات الوصول</th>
                     <th class="py-3 px-4 text-center bg-teal-50 text-teal-950">المدة</th>
                     <th class="py-3 px-4 text-center">الحالة</th>
+                    <th class="py-3 px-4 text-right">ملاحظات الصيانة</th>
                   </tr>
                 </thead>
                 <tbody id="proof-arrival-trucks-body" class="divide-y divide-slate-200"></tbody>
@@ -1148,6 +1224,7 @@
                     <th class="py-3 px-4 text-center">الوصول المتوقع</th>
                     <th class="py-3 px-4 text-center bg-rose-50 text-rose-900">التأخير</th>
                     <th class="py-3 px-4 text-center">الحالة</th>
+                    <th class="py-3 px-4 text-right">ملاحظات الصيانة</th>
                   </tr>
                 </thead>
                 <tbody id="delayed-trucks-body" class="divide-y divide-slate-200"></tbody>
@@ -1188,6 +1265,7 @@
                     <th class="py-3 px-4 text-center">وقت الوصول</th>
                     <th class="py-3 px-4 text-center bg-purple-50 text-purple-950">مدة التوقف</th>
                     <th class="py-3 px-4 text-center">الحالة</th>
+                    <th class="py-3 px-4 text-right">ملاحظات الصيانة</th>
                   </tr>
                 </thead>
                 <tbody id="delayed-branch-trucks-body" class="divide-y divide-slate-200"></tbody>
@@ -1229,6 +1307,7 @@
                     <th class="py-3 px-4 text-center">تاريخ الدخول</th>
                     <th class="py-3 px-4 text-center bg-rose-50 text-rose-900">التأخير (+6 أيام)</th>
                     <th class="py-3 px-4 text-center">الحالة</th>
+                    <th class="py-3 px-4 text-right">ملاحظات الصيانة</th>
                   </tr>
                 </thead>
                 <tbody id="delayed-intl-trucks-body" class="divide-y divide-slate-200"></tbody>
@@ -1357,6 +1436,129 @@
             </thead>
             <tbody id="ext-page-table-body" class="divide-y divide-slate-100"></tbody>
             <tfoot id="ext-page-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black text-[11px]"></tfoot>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <!-- عرض 3.6: صفحة شاحنات في الصيانة -->
+    <main id="view-maintenance" class="hidden p-2.5 sm:p-4 lg:p-5 space-y-4 max-w-[1550px] w-full mx-auto">
+      <section class="bg-white rounded-2xl border border-rose-200 shadow-xs overflow-hidden">
+        <div class="bg-gradient-to-l from-rose-50 via-orange-50/60 to-slate-50 text-slate-900 border-b border-rose-200 px-3.5 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-rose-600 text-white font-black flex items-center justify-center text-lg shadow-xs shrink-0">🔧</span>
+            <div>
+              <h2 class="text-xs sm:text-sm md:text-base font-black text-slate-900">شاحنات متواجدة بالصيانة (إدارة ومتابعة التوقف)</h2>
+              <p class="text-[10px] sm:text-[11px] text-slate-600 font-semibold">تُحسب مدة التوقف تلقائياً من تاريخ الوصول المتوقع بتقرير الرحلات، وتُعرض ملاحظة حمراء بالورشة والموقع في صف الشاحنة بكافة الجداول</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="maint-readonly-notice" class="hidden px-3 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 text-[10.5px] font-black">👁️ وضع الاطلاع (الإضافة والحذف للمخولين بصلاحية الصيانة)</span>
+            <button type="button" onclick="switchMainView('dashboard')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">← العودة إلى لوحة المعلومات</button>
+          </div>
+        </div>
+
+        <div id="maint-summary-kpis" class="p-3 sm:p-4 bg-white border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+
+        <datalist id="maint-known-trucks-datalist"></datalist>
+
+        <form id="maint-add-form" onsubmit="return addMaintenanceTruck(event)" class="p-3.5 sm:p-4 bg-rose-50/40 border-b border-rose-100 space-y-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+            <div class="lg:col-span-2">
+              <label class="block text-[10.5px] font-black text-slate-700 mb-1">رقم الشاحنة *</label>
+              <input type="text" id="new-maint-code" list="maint-known-trucks-datalist" required oninput="autoFillMaintenanceTruckFromTrips(this.value)" placeholder="مثال: 4395 أو F0800" class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-black bg-white focus:outline-none focus:border-rose-600" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[10.5px] font-black text-slate-700 mb-1">نوع الشاحنة</label>
+              <select id="new-maint-type" class="w-full px-2.5 py-1 h-8 rounded-lg border border-slate-300 text-[10.5px] font-extrabold bg-white focus:outline-none focus:border-rose-600">
+                <option value="نقل سيارات">نقل سيارات</option>
+                <option value="سطحة كبيرة">سطحة كبيرة</option>
+              </select>
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[10.5px] font-black text-slate-700 mb-1">اسم السائق</label>
+              <input type="text" id="new-maint-driver" placeholder="اسم السائق..." class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white focus:outline-none focus:border-rose-600" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[10.5px] font-black text-slate-700 mb-1">رقم الجوال</label>
+              <input type="text" id="new-maint-phone" dir="ltr" placeholder="05XXXXXXXX" class="w-full px-2.5 py-1.5 h-8 rounded-lg border border-slate-300 text-[10.5px] font-bold bg-white text-left focus:outline-none focus:border-rose-600" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[10.5px] font-black text-slate-700 mb-1">ورشة الصيانة *</label>
+              <select id="new-maint-workshop" class="w-full px-2.5 py-1 h-8 rounded-lg border border-rose-300 text-[10.5px] font-extrabold bg-white text-rose-950 focus:outline-none focus:border-rose-600">
+                <option value="صيانة البسامي">صيانة البسامي</option>
+                <option value="صيانة الزاهد">صيانة الزاهد</option>
+                <option value="صيانة اسكانيا">صيانة اسكانيا</option>
+              </select>
+            </div>
+            <div class="lg:col-span-1">
+              <label class="block text-[10.5px] font-black text-slate-700 mb-1">الموقع *</label>
+              <select id="new-maint-location" class="w-full px-2 py-1 h-8 rounded-lg border border-rose-300 text-[10.5px] font-extrabold bg-white text-slate-900 focus:outline-none focus:border-rose-600">
+                <option value="الرياض">الرياض</option>
+                <option value="جدة">جدة</option>
+                <option value="الدمام">الدمام</option>
+                <option value="تبوك">تبوك</option>
+                <option value="خميس مشيط">خميس مشيط</option>
+              </select>
+            </div>
+            <div class="lg:col-span-1">
+              <button type="submit" class="w-full py-1.5 h-8 px-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-black shadow transition">+ إضافة</button>
+            </div>
+          </div>
+          <div id="new-maint-trip-preview" class="hidden text-[10.5px] font-bold px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-slate-700"></div>
+        </form>
+      </section>
+
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="bg-gradient-to-l from-slate-100 to-rose-50/40 text-slate-900 border-b border-slate-200 px-3.5 sm:px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-slate-900 text-white font-black flex items-center justify-center text-xs shadow-xs shrink-0">📋</span>
+            <div>
+              <h3 class="text-xs sm:text-sm md:text-base font-black text-slate-900">قائمة الشاحنات المتواجدة بالصيانة</h3>
+              <p class="text-[10px] sm:text-[11px] text-slate-500">يمكنك مراسلة السائق مباشرة عبر واتساب وتحديث الورشة أو الموقع أو حذف الشاحنة فور خروجها من الصيانة</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+            <input type="text" id="maint-page-search-input" oninput="renderMaintenanceSection()" placeholder="🔍 بحث برقم الشاحنة أو السائق..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] text-slate-900 focus:outline-none focus:border-rose-500 flex-1 sm:flex-initial sm:min-w-[165px]" />
+            <select id="maint-filter-workshop" onchange="renderMaintenanceSection()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-[10.5px] font-extrabold text-slate-800">
+              <option value="ALL">كل الورش</option>
+              <option value="صيانة البسامي">صيانة البسامي</option>
+              <option value="صيانة الزاهد">صيانة الزاهد</option>
+              <option value="صيانة اسكانيا">صيانة اسكانيا</option>
+            </select>
+            <select id="maint-filter-location" onchange="renderMaintenanceSection()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-[10.5px] font-extrabold text-slate-800">
+              <option value="ALL">كل المواقع</option>
+              <option value="الرياض">الرياض</option>
+              <option value="جدة">جدة</option>
+              <option value="الدمام">الدمام</option>
+              <option value="تبوك">تبوك</option>
+              <option value="خميس مشيط">خميس مشيط</option>
+            </select>
+            <button type="button" onclick="sendBulkMaintenanceWhatsApp()" class="px-2.5 py-1 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-[10.5px] font-black shadow-xs whitespace-nowrap">📲 واتساب للمحددين</button>
+            <button type="button" onclick="exportMaintenanceTrucksExcel()" class="px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📤 تصدير إكسل</button>
+            <button type="button" onclick="exportSinglePagePdf('maintenance')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📄 PDF</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll">
+          <table class="w-full text-[10.5px] border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 font-black">
+                <th class="py-2 px-2 text-center w-8"><input type="checkbox" id="maint-master-wa-chk" checked onchange="toggleAllMaintenanceWa(this.checked)" class="w-3.5 h-3.5 accent-[#009e49]" /></th>
+                <th class="py-2 px-2 text-right w-8">#</th>
+                <th class="py-2 px-2 text-right whitespace-nowrap min-w-[115px]">رقم الشاحنة</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap min-w-[100px]">نوع الشاحنة</th>
+                <th class="py-2 px-2 text-right min-w-[135px]">اسم السائق</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap min-w-[165px]">رقم الجوال (واتساب)</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap min-w-[125px]">ورشة الصيانة</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap min-w-[105px]">الموقع</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap">الوصول المتوقع (الرحلات)</th>
+                <th class="py-2 px-2 text-center whitespace-nowrap bg-rose-50 text-rose-900">مدة التوقف</th>
+                <th class="py-2 px-2 text-center w-14">حذف</th>
+              </tr>
+            </thead>
+            <tbody id="maint-page-table-body" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="maint-page-table-foot" class="bg-slate-200/90 text-slate-900 border-t-2 border-slate-300 font-black text-[11px]"></tfoot>
           </table>
         </div>
       </section>
@@ -1769,6 +1971,7 @@
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-fleetreport" checked class="new-perm-page accent-emerald-600" /><span>📋 تقرير الأسطول</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-intlregistry" checked class="new-perm-page accent-emerald-600" /><span>🌐 الشاحنات الدولية</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-external" checked class="new-perm-page accent-emerald-600" /><span>🏭 الطلبات الخارجية</span></label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-maintenance" checked class="new-perm-page accent-emerald-600" /><span>🔧 شاحنات في الصيانة</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-deficit" checked class="new-perm-page accent-emerald-600" /><span>⚠️ ملخص العجز</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-surplus" checked class="new-perm-page accent-emerald-600" /><span>✨ ملخص الفائض</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-page-delayed" checked class="new-perm-page accent-emerald-600" /><span>⏰ المتأخرات</span></label>
@@ -1792,6 +1995,7 @@
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-whatsapp" checked class="new-perm-action accent-blue-600" /><span>📲 إرسال واتساب للسائقين</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-email" checked class="new-perm-action accent-blue-600" /><span>📧 إرسال إيميلات</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-edit_orders" class="new-perm-action accent-blue-600" /><span>✏️ تعديل الطلبات والملاحظات</span></label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-edit_maintenance" class="new-perm-action accent-blue-600" /><span>🔧 إضافة وحذف شاحنات الصيانة</span></label>
               <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="perm-act-upload_files" class="new-perm-action accent-blue-600" /><span>⬆️ رفع وتصفير الملفات</span></label>
             </div>
           </div>
@@ -1887,6 +2091,7 @@
       BRANCH_CLUSTERS: 'bassami_branch_clusters_v1',
       CLUSTERS_ENABLED: 'bassami_clusters_enabled_v1',
       INTL_TRUCK_REGISTRY: 'bassami_intl_truck_registry_v1',
+      MAINTENANCE_TRUCKS: 'bassami_maintenance_trucks_v1',
       WA_TEMPLATES: 'bassami_wa_templates_v1'
     };
 
@@ -1989,6 +2194,7 @@
       { key: 'fleetreport', label: 'تقرير الأسطول' },
       { key: 'intlregistry', label: 'الشاحنات الدولية' },
       { key: 'external', label: 'الطلبات الخارجية' },
+      { key: 'maintenance', label: 'شاحنات في الصيانة' },
       { key: 'deficit', label: 'ملخص العجز' },
       { key: 'surplus', label: 'ملخص الفائض' },
       { key: 'delayed', label: 'المتأخرات' },
@@ -2002,6 +2208,7 @@
       { key: 'whatsapp', label: 'إرسال واتساب' },
       { key: 'email', label: 'إرسال إيميل' },
       { key: 'edit_orders', label: 'تعديل الطلبات والملاحظات' },
+      { key: 'edit_maintenance', label: 'إضافة وحذف شاحنات الصيانة' },
       { key: 'upload_files', label: 'رفع وتصفير الملفات' }
     ];
 
@@ -2021,7 +2228,7 @@
         fullName: 'مستخدم متابعة (للاطلاع فقط)',
         role: 'user',
         access: 'read',
-        pages: ['dashboard', 'fleetreport', 'intlregistry', 'external', 'deficit', 'surplus', 'delayed', 'neardelayed'],
+        pages: ['dashboard', 'fleetreport', 'intlregistry', 'external', 'maintenance', 'deficit', 'surplus', 'delayed', 'neardelayed'],
         actions: ['pdf', 'excel']
       }
     ];
@@ -2082,6 +2289,7 @@
       carsRaw: [],
       extRaw: [],
       extManualRows: [],
+      maintenanceTrucks: [],
       fileMeta: { trips: null, intl: null, cars: null, ext: null },
       intlEdits: {},
       branchDirectory: [...DEFAULT_BRANCH_DIRECTORY],
@@ -3007,6 +3215,7 @@
         carsRaw: compactForCloud ? stripRawRowsForCloud(state.carsRaw) : state.carsRaw,
         extRaw: compactForCloud ? stripRawRowsForCloud(state.extRaw) : state.extRaw,
         extManualRows: state.extManualRows,
+        maintenanceTrucks: state.maintenanceTrucks || [],
         fileMeta: state.fileMeta,
         intlEdits: state.intlEdits,
         branchDirectory: state.branchDirectory,
@@ -3029,6 +3238,7 @@
       const localPayload = buildFullPersistentPayload(false);
       await dbSet(STORAGE_KEYS.ACTIVE_DATA, localPayload);
       await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, state.intlTruckRegistry || []);
+      await dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks || []);
       const lastSavedEl = document.getElementById('sidebar-last-saved');
       if (lastSavedEl) {
         lastSavedEl.textContent = `✅ محفوظ تلقائياً (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })})`;
@@ -3045,6 +3255,7 @@
         payload.closedAt = new Date().toISOString();
         localStorage.setItem(STORAGE_KEYS.ACTIVE_DATA, JSON.stringify(payload));
         localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_REGISTRY, JSON.stringify(state.intlTruckRegistry || []));
+        localStorage.setItem(STORAGE_KEYS.MAINTENANCE_TRUCKS, JSON.stringify(state.maintenanceTrucks || []));
       } catch (e) {}
     }
     window.addEventListener('beforeunload', forceSaveOnExit);
@@ -3094,6 +3305,12 @@
         state.extRaw = data.extRaw.map(r => (r && r.clientName && !r.rawRow) ? { ...r } : mapExtRows([r])[0]).filter(Boolean);
       }
       if (Array.isArray(data.extManualRows)) state.extManualRows = data.extManualRows;
+      if (Array.isArray(data.maintenanceTrucks)) {
+        state.maintenanceTrucks = data.maintenanceTrucks;
+      } else {
+        const dedicatedMaint = await dbGet(STORAGE_KEYS.MAINTENANCE_TRUCKS);
+        if (Array.isArray(dedicatedMaint)) state.maintenanceTrucks = dedicatedMaint;
+      }
       if (data.fileMeta) state.fileMeta = data.fileMeta;
       const dedicatedIntlEdits = await dbGet(STORAGE_KEYS.INTL_EDITS);
       state.intlEdits = {
@@ -3105,7 +3322,24 @@
       if (Array.isArray(data.capacityRules) && data.capacityRules.length) state.capacityRules = data.capacityRules;
       if (Array.isArray(data.routeRules)) state.routeRules = data.routeRules;
       if (typeof data.smartPlannerEnabled === 'boolean') state.smartPlannerEnabled = data.smartPlannerEnabled;
-      if (Array.isArray(data.users) && data.users.length) state.users = data.users;
+      if (Array.isArray(data.users) && data.users.length) {
+        state.users = data.users.map(u => {
+          if (!u || typeof u !== 'object') return u;
+          const pages = Array.isArray(u.pages) ? [...u.pages] : [];
+          const actions = Array.isArray(u.actions) ? [...u.actions] : [];
+          if (u.role === 'admin') {
+            if (!pages.includes('maintenance')) pages.push('maintenance');
+            if (!actions.includes('edit_maintenance')) actions.push('edit_maintenance');
+            return { ...u, pages, actions, _maintPermMigrated: true };
+          }
+          if (!u._maintPermMigrated) {
+            if (pages.includes('external') && !pages.includes('maintenance')) pages.push('maintenance');
+            if ((u.access === 'edit' || actions.includes('edit_orders')) && !actions.includes('edit_maintenance')) actions.push('edit_maintenance');
+            return { ...u, pages, actions, _maintPermMigrated: true };
+          }
+          return u;
+        });
+      }
       if (data.surplusNotes && typeof data.surplusNotes === 'object') state.surplusNotes = data.surplusNotes;
       if (Array.isArray(data.branchClusters)) state.branchClusters = data.branchClusters;
       if (typeof data.branchClustersEnabled === 'boolean') state.branchClustersEnabled = data.branchClustersEnabled;
@@ -4486,6 +4720,7 @@
       renderArrivalSection();
       renderInternationalSection();
       renderExternalSection();
+      renderMaintenanceSection();
       renderBranchesSection();
       renderVisualAnalyticsSection();
     }
@@ -4548,6 +4783,11 @@
       const extTrucksTotal = (externalRows || []).reduce((s, x) => s + (Number(x.truckCount) || 0), 0);
       setTxt('card-total-external', extTrucksTotal);
       setTxt('card-total-external-sub', `${(externalRows || []).length} طلب`);
+      const maintCount = (state.maintenanceTrucks || []).length;
+      setTxt('card-total-maintenance', maintCount);
+      setTxt('card-total-maintenance-sub', maintCount > 0 ? `${maintCount} شاحنة بالورش المعتمدة` : 'لا توجد شاحنات بالصيانة');
+      setTxt('nav-maintenance-badge', maintCount);
+      setTxt('qbtn-maintenance-badge', maintCount);
 
       setTxt('alert-delayed-cars', delayedCars?.length || 0);
       setTxt('alert-delayed-cars-dup', delayedCars?.length || 0);
@@ -4616,6 +4856,27 @@
       return isIntl
         ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10.5px] font-black shadow-2xs">دولي</span>'
         : '<span class="text-slate-400 font-bold">-</span>';
+    }
+
+    function getTruckMaintenanceInfo(truckOrCode) {
+      const list = state.maintenanceTrucks || [];
+      if (!list.length || !truckOrCode) return null;
+      const rawCode = typeof truckOrCode === 'string' ? truckOrCode : (truckOrCode.truckCode || '');
+      const key = normalizeCodeOrPlateKey(rawCode);
+      if (!key || key === '-') return null;
+      return list.find(m => normalizeCodeOrPlateKey(m.truckCode) === key) || null;
+    }
+
+    function getTruckMaintenanceRedNoteText(truckOrCode) {
+      const m = getTruckMaintenanceInfo(truckOrCode);
+      if (!m) return '';
+      return `في الصيانة: ${m.workshop || 'ورشة الصيانة'} - ${m.location || '-'}`;
+    }
+
+    function renderTruckMaintenanceRedNoteHtml(truckOrCode) {
+      const m = getTruckMaintenanceInfo(truckOrCode);
+      if (!m) return '';
+      return `<div class="text-[10.5px] font-black text-red-600 whitespace-nowrap leading-snug">🔧 ${m.workshop || 'ورشة الصيانة'} — ${m.location || '-'}</div>`;
     }
 
     function renderArrivalSection() {
@@ -5086,7 +5347,8 @@
       const filtered = (state.modalRows || []).filter(r => {
         const plate = resolveTruckPlateNo(r);
         const noteTxt = resolveIntlTruckNote(r);
-        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt}`;
+        const maintTxt = getTruckMaintenanceRedNoteText(r);
+        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt}`;
         return (
           normalizeArabicText(combined).includes(q) ||
           (qCompact && (
@@ -5222,18 +5484,23 @@
                   <th class="py-2.5 px-3 text-center">التصنيف (دولي)</th><th class="py-2.5 px-3 text-center">النوع</th>
                   <th class="py-2.5 px-3">السائق</th><th class="py-2.5 px-3 text-center">الجوال</th>
                   <th class="py-2.5 px-3">الانطلاق</th><th class="py-2.5 px-3">الوصول</th><th class="py-2.5 px-3 text-center">الوصول المتوقع</th><th class="py-2.5 px-3 text-center">الحالة</th>
-                  ${isIntlDetailsView ? '<th class="py-2.5 px-3">ملاحظات</th>' : ''}
+                  <th class="py-2.5 px-3">ملاحظات</th>
                 </tr></thead>
                 <tbody class="divide-y divide-slate-200">${sortedTrucks.map((t, i) => {
                   const phone = formatSaPhone(t.driverPhone);
                   const displayDriverName = resolveTableDriverName(t);
                   const plateVal = resolveTruckPlateNo(t);
-                  const rowNote = resolveIntlTruckNote(t) || '-';
+                  const intlNote = isIntlDetailsView ? cleanCellStr(resolveIntlTruckNote(t)) : '';
+                  const maintInfo = getTruckMaintenanceInfo(t);
+                  const maintRedHtml = renderTruckMaintenanceRedNoteHtml(t);
+                  const combinedNoteHtml = (maintRedHtml || intlNote)
+                    ? `${maintRedHtml}${intlNote ? `<div class="font-bold text-amber-900">${intlNote}</div>` : ''}`
+                    : '<span class="text-slate-300">-</span>';
                   const locMsg = encodeURIComponent(buildDriverWaMessage(state.waTemplates.location, { ...t, driverName: displayDriverName }));
-                  return `<tr class="hover:bg-slate-50">
+                  return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-slate-50">
                     <td class="py-2 px-3 font-bold">${i + 1}</td>
                     <td class="py-2 px-3 font-black">${t.tripNo || '-'}</td>
-                    <td class="py-2 px-3 font-black text-blue-800">${t.truckCode || '-'}</td>
+                    <td class="py-2 px-3 font-black ${maintInfo ? 'text-red-700' : 'text-blue-800'}">${t.truckCode || '-'}${maintInfo ? ' <span title="في الصيانة">🔧</span>' : ''}</td>
                     ${isIntlDetailsView ? `<td class="py-2 px-3 text-center font-black text-slate-800">${plateVal}</td>` : ''}
                     <td class="py-2 px-3 text-center">${renderRedIntlBadgeHtml(t)}</td>
                     <td class="py-2 px-3 text-center">${t.truckCategory || '-'}</td>
@@ -5248,7 +5515,7 @@
                     <td class="py-2 px-3 font-bold text-blue-900">${t.destBranch || t.country || '-'}</td>
                     <td class="py-2 px-3 text-center font-bold">${formatDateYMD(t.expectedDate || t.entryDate)}</td>
                     <td class="py-2 px-3 text-center">${t.status || '-'}</td>
-                    ${isIntlDetailsView ? `<td class="py-2 px-3 font-bold text-amber-900">${rowNote}</td>` : ''}
+                    <td class="py-2 px-3">${combinedNoteHtml}</td>
                   </tr>`;
                 }).join('')}</tbody>
               </table>
@@ -6282,6 +6549,23 @@
             <td>${e.truckCount || 0}</td><td>${e.truckType || '-'}</td><td>${e.branchName || '-'}</td><td style="text-align:right;">${e.notes || '-'}</td>
           </tr>`).join('')}</tbody>
         </table>`;
+      } else if (pageKey === 'maintenance') {
+        pageTitle = 'شاحنات متواجدة بالصيانة';
+        const mList = getEnrichedMaintenanceTrucks();
+        bodyHtml = `<table>
+          <thead><tr><th>#</th><th>رقم الشاحنة</th><th>نوع الشاحنة</th><th>اسم السائق</th><th>رقم الجوال</th><th>ورشة الصيانة</th><th>الموقع</th><th>الوصول المتوقع (الرحلات)</th><th>مدة التوقف</th></tr></thead>
+          <tbody>${mList.length ? mList.map((m, i) => `<tr>
+            <td>${i + 1}</td>
+            <td style="font-weight:900;color:#b91c1c;">${m.truckCode || '-'}</td>
+            <td>${m.truckType || '-'}</td>
+            <td style="text-align:right;font-weight:800;">${m.driverName || '-'}</td>
+            <td dir="ltr">${m.driverPhone || '-'}</td>
+            <td style="font-weight:900;color:#dc2626;">${m.workshop || '-'}</td>
+            <td style="font-weight:800;">${m.location || '-'}</td>
+            <td>${m.expectedDateStr}</td>
+            <td style="font-weight:900;color:#be123c;">${m.downtimeLabel}</td>
+          </tr>`).join('') : '<tr><td colspan="9">لا توجد شاحنات مسجلة في الصيانة حالياً</td></tr>'}</tbody>
+        </table>`;
       } else {
         openExecutivePdfPreview();
         printWin.close();
@@ -6370,7 +6654,9 @@
             rowObj['فرع الوصول'] = t.destBranch || t.country || '-';
             rowObj['الوصول المتوقع'] = formatDateYMD(t.expectedDate || t.entryDate);
             rowObj['الحالة'] = t.status || '-';
-            if (isIntlView) rowObj['ملاحظات'] = resolveIntlTruckNote(t) || '-';
+            const mTxt = getTruckMaintenanceRedNoteText(t);
+            const iTxt = isIntlView ? cleanCellStr(resolveIntlTruckNote(t)) : '';
+            rowObj['ملاحظات'] = [mTxt, iTxt].filter(Boolean).join(' | ') || '-';
             return rowObj;
           });
 
@@ -6397,7 +6683,7 @@
 
       const tableHeaders = isCarList
         ? `<th>#</th><th>رقم السجل</th><th>اسم العميل</th><th>الموديل</th><th>الحجم</th><th>رقم اللوحة</th><th>رقم الهيكل</th><th>فرع التحميل</th><th>فرع الوصول</th><th>الوصول المتوقع</th>`
-        : `<th>#</th><th>الرحلة</th><th>الشاحنة</th>${isIntlView ? '<th>رقم اللوحة</th>' : ''}<th>التصنيف (دولي)</th><th>النوع</th><th>السائق</th><th>الجوال</th><th>الانطلاق</th><th>الوصول</th><th>الوصول المتوقع</th><th>الحالة</th>${isIntlView ? '<th>ملاحظات</th>' : ''}`;
+        : `<th>#</th><th>الرحلة</th><th>الشاحنة</th>${isIntlView ? '<th>رقم اللوحة</th>' : ''}<th>التصنيف (دولي)</th><th>النوع</th><th>السائق</th><th>الجوال</th><th>الانطلاق</th><th>الوصول</th><th>الوصول المتوقع</th><th>الحالة</th><th>ملاحظات</th>`;
 
       const tableRows = isCarList
         ? list.map((c, i) => `
@@ -6429,7 +6715,7 @@
                 <td><strong>${t.destBranch || t.country || '-'}</strong></td>
                 <td>${formatDateYMD(t.expectedDate || t.entryDate)}</td>
                 <td>${t.status || '-'}</td>
-                ${isIntlView ? `<td>${resolveIntlTruckNote(t) || '-'}</td>` : ''}
+                <td>${getTruckMaintenanceRedNoteText(t) ? `<strong style="color:#dc2626;">🔧 ${getTruckMaintenanceRedNoteText(t)}</strong> ` : ''}${isIntlView ? (resolveIntlTruckNote(t) || '') : (!getTruckMaintenanceRedNoteText(t) ? '-' : '')}</td>
               </tr>`;
           }).join('');
 
@@ -6740,6 +7026,22 @@
       return allowedActions.includes('edit_orders') || u.access === 'edit';
     }
 
+    function canCurrentUserEditMaintenance() {
+      const u = state.currentUser;
+      if (!u) return true;
+      if (u.role === 'admin') return true;
+      const allowedActions = Array.isArray(u.actions) ? u.actions : [];
+      return allowedActions.includes('edit_maintenance') || u.access === 'edit';
+    }
+
+    function canCurrentUserSendWhatsApp() {
+      const u = state.currentUser;
+      if (!u) return true;
+      if (u.role === 'admin') return true;
+      const allowedActions = Array.isArray(u.actions) ? u.actions : [];
+      return allowedActions.includes('whatsapp');
+    }
+
     function applyUserPermissionsUI() {
       const u = state.currentUser;
       if (!u) return;
@@ -6749,12 +7051,15 @@
       if (disp) disp.textContent = `${u.fullName || u.username} (${u.username})`;
       if (hdrWelcome) hdrWelcome.textContent = `مرحبا : ${u.fullName || u.username}`;
       const canEditExt = canCurrentUserEditExternalOrders();
+      const canEditMaint = canCurrentUserEditMaintenance();
       if (badge) {
-        badge.textContent = u.role === 'admin' ? 'أدمن • تعديل' : (canEditExt ? 'مستخدم • تعديل' : 'مستخدم • قراءة');
-        badge.className = `px-2 py-0.5 rounded text-white text-[10px] font-black ${canEditExt || u.role === 'admin' ? 'bg-[#009e49]' : 'bg-slate-600'}`;
+        badge.textContent = u.role === 'admin' ? 'أدمن • تعديل' : ((u.access === 'edit' || canEditExt || canEditMaint) ? 'مستخدم • تعديل مخصص' : 'مستخدم • قراءة');
+        badge.className = `px-2 py-0.5 rounded text-white text-[10px] font-black ${(u.role === 'admin' || u.access === 'edit' || canEditExt || canEditMaint) ? 'bg-[#009e49]' : 'bg-slate-600'}`;
       }
-      const isReadOnly = u.role !== 'admin' && u.access !== 'edit' && !canEditExt;
+      const isReadOnly = u.role !== 'admin' && u.access !== 'edit';
       document.body.classList.toggle('read-only-mode', isReadOnly);
+      document.body.classList.toggle('can-edit-external', canEditExt);
+      document.body.classList.toggle('can-edit-maintenance', canEditMaint);
 
       const allowedPages = Array.isArray(u.pages) ? u.pages : (u.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard']);
       const allowedActions = Array.isArray(u.actions) ? u.actions : (u.role === 'admin' ? SYSTEM_ACTIONS_CATALOG.map(a => a.key) : []);
@@ -6767,6 +7072,10 @@
       const intlSubBtn = document.getElementById('nav-intlregistry');
       if (intlSubBtn) intlSubBtn.classList.toggle('hidden', !allowedPages.includes('intlregistry'));
 
+      const maintAllowed = allowedPages.includes('maintenance');
+      document.getElementById('qbtn-maintenance')?.classList.toggle('hidden', !maintAllowed);
+      document.getElementById('kpi-shortcut-maintenance')?.classList.toggle('hidden', !maintAllowed);
+
       const dataGroup = document.getElementById('nav-data-group');
       if (dataGroup) dataGroup.classList.toggle('hidden', !allowedPages.includes('data'));
 
@@ -6775,6 +7084,9 @@
 
       if (typeof renderExternalSection === 'function' && state.computed?.externalRows) {
         renderExternalSection();
+      }
+      if (typeof renderMaintenanceSection === 'function') {
+        renderMaintenanceSection();
       }
     }
 
@@ -6785,7 +7097,7 @@
       }
       const isStandaloneUpload = viewKey === 'upload';
       const targetViewId = isStandaloneUpload ? 'data' : viewKey;
-      const views = ['dashboard', 'fleetreport', 'external', 'deficit', 'surplus', 'delayed', 'data'];
+      const views = ['dashboard', 'fleetreport', 'external', 'maintenance', 'deficit', 'surplus', 'delayed', 'data'];
       views.forEach(v => {
         const el = document.getElementById(`view-${v}`);
         if (el) el.classList.toggle('hidden', v !== targetViewId);
@@ -6831,6 +7143,8 @@
         if (typeof renderNearDelayedPage === 'function') renderNearDelayedPage();
       } else if (viewKey === 'external') {
         renderExternalSection();
+      } else if (viewKey === 'maintenance') {
+        renderMaintenanceSection();
       }
       closeMobileSidebar();
     }
@@ -6874,6 +7188,7 @@
       const secArrival = document.getElementById('sec-arrival');
       const secIntl = document.getElementById('sec-intl');
       const secExt = document.getElementById('sec-external');
+      const secMaint = document.getElementById('sec-maintenance');
       const secBranches = document.getElementById('sec-branches');
 
       if (mode === 'all') {
@@ -6884,6 +7199,7 @@
         if (secBranches) secBranches.classList.remove('hidden');
         renderInternationalSection();
         renderExternalSection();
+        renderMaintenanceSection();
         setTimeout(() => {
           if (state.charts?.arrival && typeof state.charts.arrival.resize === 'function') state.charts.arrival.resize();
           if (state.charts?.donut && typeof state.charts.donut.resize === 'function') state.charts.donut.resize();
@@ -6893,7 +7209,7 @@
       }
 
       state.dashboardFocusedShortcut = mode;
-      [secAnalytics, secArrival, secIntl, secExt, secBranches].forEach(el => {
+      [secAnalytics, secArrival, secIntl, secExt, secMaint, secBranches].forEach(el => {
         if (el) el.classList.add('hidden');
       });
 
@@ -8667,6 +8983,560 @@
       showToast('تم حذف الطلب الخارجي');
     }
 
+    // =========================================================================
+    // إدارة ومتابعة شاحنات في الصيانة (مع الربط بتقرير الرحلات والواتساب والملاحظة الحمراء)
+    // =========================================================================
+    const MAINTENANCE_WORKSHOPS = ['صيانة البسامي', 'صيانة الزاهد', 'صيانة اسكانيا'];
+    const MAINTENANCE_LOCATIONS = ['الرياض', 'جدة', 'الدمام', 'تبوك', 'خميس مشيط'];
+
+    function findMatchedTripForMaintenanceTruck(truckCode) {
+      const key = normalizeCodeOrPlateKey(truckCode);
+      if (!key || key === '-') return null;
+      const trips = state.tripsRaw || [];
+      const exactWithExp = trips.find(t => normalizeCodeOrPlateKey(t.truckCode) === key && t.expectedDate);
+      if (exactWithExp) return exactWithExp;
+      const exactAny = trips.find(t => normalizeCodeOrPlateKey(t.truckCode) === key);
+      if (exactAny) return exactAny;
+      const intlMatch = (state.intlRaw || []).find(t => normalizeCodeOrPlateKey(t.truckCode) === key);
+      return intlMatch || null;
+    }
+
+    function computeMaintenanceDowntimeFromTrip(matchedTrip, fallbackExpectedIso = '') {
+      const expDt = parseAnyDate(matchedTrip?.expectedDate || fallbackExpectedIso);
+      if (!expDt) {
+        return {
+          expectedDateObj: null,
+          expectedDateStr: 'غير متوفر بالرحلات',
+          downtimeHours: 0,
+          downtimeLabel: 'بانتظار تقرير الرحلات',
+          hasValidDowntime: false
+        };
+      }
+      const refDt = parseAnyDate(state.refDate) || new Date();
+      const sysNow = new Date();
+      const systemNowMs = new Date(
+        refDt.getFullYear(),
+        refDt.getMonth(),
+        refDt.getDate(),
+        sysNow.getHours(),
+        sysNow.getMinutes(),
+        sysNow.getSeconds()
+      ).getTime();
+
+      const diffMs = systemNowMs - expDt.getTime();
+      const expectedDateStr = formatDateTimeStr(expDt);
+
+      if (diffMs <= 0) {
+        return {
+          expectedDateObj: expDt,
+          expectedDateStr,
+          downtimeHours: 0,
+          downtimeLabel: '0 ساعة (لم يحن الوصول المتوقع)',
+          hasValidDowntime: true
+        };
+      }
+
+      const totalHours = Math.max(1, Math.floor(diffMs / 3600000));
+      const days = Math.floor(totalHours / 24);
+      const remHours = totalHours % 24;
+      let downtimeLabel = `${totalHours} ساعة`;
+      if (days > 0 && remHours > 0) {
+        downtimeLabel = `${days} يوم و ${remHours} ساعة (${totalHours} س)`;
+      } else if (days > 0) {
+        downtimeLabel = `${days} يوم (${totalHours} س)`;
+      }
+
+      return {
+        expectedDateObj: expDt,
+        expectedDateStr,
+        downtimeHours: totalHours,
+        downtimeLabel,
+        hasValidDowntime: true
+      };
+    }
+
+    function resolveTripPlacementLabel(trip) {
+      if (!trip) return '';
+      if (hasProofOfArrivalRecord(trip)) return 'إثبات وصول';
+      if (isTruckCurrentlyAtBranch(trip)) return 'بالفرع';
+      return 'في الطريق';
+    }
+
+    function getEnrichedMaintenanceTrucks() {
+      const list = Array.isArray(state.maintenanceTrucks) ? state.maintenanceTrucks : [];
+      return list.map((m, idx) => {
+        const matchedTrip = findMatchedTripForMaintenanceTruck(m.truckCode);
+        const dtInfo = computeMaintenanceDowntimeFromTrip(matchedTrip, m.expectedDateSnapshot || '');
+        const resolvedDriver = cleanCellStr(m.driverName) || cleanCellStr(matchedTrip?.driverName) || '-';
+        const resolvedPhone = cleanCellStr(m.driverPhone) || cleanCellStr(matchedTrip?.driverPhone) || '';
+        const resolvedType = m.truckType || matchedTrip?.truckCategory || 'نقل سيارات';
+        const placementLabel = resolveTripPlacementLabel(matchedTrip);
+        return {
+          ...m,
+          id: m.id || `maint_${idx}`,
+          driverName: resolvedDriver,
+          driverPhone: resolvedPhone,
+          truckType: resolvedType,
+          workshop: MAINTENANCE_WORKSHOPS.includes(m.workshop) ? m.workshop : MAINTENANCE_WORKSHOPS[0],
+          location: MAINTENANCE_LOCATIONS.includes(m.location) ? m.location : MAINTENANCE_LOCATIONS[0],
+          matchedTrip,
+          placementLabel,
+          ...dtInfo
+        };
+      });
+    }
+
+    function autoFillMaintenanceTruckFromTrips(rawCode) {
+      const code = cleanCellStr(rawCode);
+      const previewEl = document.getElementById('new-maint-trip-preview');
+      if (!code) {
+        previewEl?.classList.add('hidden');
+        return;
+      }
+      const trip = findMatchedTripForMaintenanceTruck(code);
+      if (!trip) {
+        if (previewEl) {
+          previewEl.className = 'text-[10.5px] font-bold px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-900';
+          previewEl.textContent = `ℹ️ الشاحنة (${code}) غير مدرجة في ملف بيان الرحلات الحالي — يمكنك إكمال بياناتها يدوياً وستُحسب مدة التوقف تلقائياً فور ظهورها في تقرير الرحلات.`;
+        }
+        return;
+      }
+
+      const typeSel = document.getElementById('new-maint-type');
+      const drvInp = document.getElementById('new-maint-driver');
+      const phInp = document.getElementById('new-maint-phone');
+
+      if (typeSel && trip.truckCategory) {
+        typeSel.value = trip.truckCategory === 'سطحة كبيرة' ? 'سطحة كبيرة' : 'نقل سيارات';
+      }
+      if (drvInp && trip.driverName && trip.driverName !== '-') {
+        const dCode = cleanCellStr(trip.driverCode);
+        drvInp.value = (dCode && dCode !== '-' && !String(trip.driverName).includes(dCode))
+          ? `${trip.driverName} (${dCode})`
+          : trip.driverName;
+      }
+      if (phInp && trip.driverPhone && trip.driverPhone !== '-') {
+        phInp.value = trip.driverPhone;
+      }
+
+      const dtInfo = computeMaintenanceDowntimeFromTrip(trip);
+      const placement = resolveTripPlacementLabel(trip);
+      if (previewEl) {
+        previewEl.className = 'text-[10.5px] font-bold px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-950';
+        previewEl.innerHTML = `✅ تم سحب بيانات الشاحنة <strong>(${trip.truckCode})</strong> من تقرير الرحلات — الحالة الحالية: <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[9.5px] font-black">${placement}</span> | الوصول المتوقع: <strong>${dtInfo.expectedDateStr}</strong> | مدة التوقف المحتسبة: <strong class="text-rose-700">${dtInfo.downtimeLabel}</strong>`;
+      }
+    }
+
+    function buildMaintenanceWaText(m) {
+      const drv = cleanCellStr(m.driverName) && cleanCellStr(m.driverName) !== '-' ? cleanCellStr(m.driverName) : 'السائق';
+      const trk = cleanCellStr(m.truckCode) || '-';
+      const ws = cleanCellStr(m.workshop) || 'ورشة الصيانة';
+      const loc = cleanCellStr(m.location) || '-';
+      const dur = cleanCellStr(m.downtimeLabel) || '-';
+      return `عزيزي السائق / ${drv}
+نأمل الإفادة بآخر مستجدات صيانة الشاحنة (${trk}) المتواجدة في (${ws} - ${loc})، علماً بأن مدة التوقف المحتسبة (${dur})، وتزويد قسم الحركة بموعد الجاهزية المتوقع.
+
+Dear Driver / ${drv},
+Please provide an update on the maintenance status of truck (${trk}) at (${ws} - ${loc}) [Downtime: ${dur}], and inform the Movement Department of the expected completion time.`;
+    }
+
+    function sendSingleMaintenanceWhatsApp(id) {
+      if (!canCurrentUserSendWhatsApp()) {
+        showToast('⚠️ ليس لديك صلاحية إرسال رسائل واتساب', 'error');
+        return;
+      }
+      const list = getEnrichedMaintenanceTrucks();
+      const found = list.find(x => String(x.id) === String(id));
+      if (!found) return;
+      const phone = formatSaPhone(found.driverPhone);
+      if (!phone) {
+        showToast('⚠️ يرجى إدخال رقم جوال صحيح للسائق أولاً', 'error');
+        return;
+      }
+      const msg = buildMaintenanceWaText(found);
+      window.open(`https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`, 'albassami_wa_tab');
+      showToast(`📲 جاري فتح واتساب للسائق: ${found.driverName}`);
+    }
+
+    function toggleAllMaintenanceWa(checked) {
+      document.querySelectorAll('.maint-wa-chk').forEach(el => { el.checked = Boolean(checked); });
+    }
+
+    function sendBulkMaintenanceWhatsApp() {
+      if (!canCurrentUserSendWhatsApp()) {
+        showToast('⚠️ ليس لديك صلاحية إرسال رسائل واتساب', 'error');
+        return;
+      }
+      const rows = window.__currentFilteredMaintRows || [];
+      const selected = [];
+      document.querySelectorAll('.maint-wa-chk').forEach(chk => {
+        if (chk.checked) {
+          const idx = Number(chk.getAttribute('data-row-idx'));
+          if (rows[idx]) selected.push(rows[idx]);
+        }
+      });
+      if (!selected.length) {
+        showToast('⚠️ يرجى تحديد شاحنة واحدة على الأقل لإرسال واتساب', 'error');
+        return;
+      }
+      const valid = selected.map(m => ({
+        driverName: m.driverName || '-',
+        truckCode: m.truckCode || '-',
+        tripNo: `${m.workshop} - ${m.location}`,
+        phone: formatSaPhone(m.driverPhone),
+        rawPhone: m.driverPhone || '-',
+        text: buildMaintenanceWaText(m)
+      })).filter(x => x.phone);
+
+      if (!valid.length) {
+        showToast('⚠️ لا توجد أرقام جوال صالحة للشاحنات المحددة', 'error');
+        return;
+      }
+      state.waQueue = valid;
+      if (valid.length === 1) {
+        const single = valid[0];
+        window.open(`https://web.whatsapp.com/send?phone=${single.phone}&text=${encodeURIComponent(single.text)}`, 'albassami_wa_tab');
+        showToast(`📲 جاري فتح واتساب للسائق: ${single.driverName}`);
+        return;
+      }
+      const body = document.getElementById('wa-queue-body');
+      if (body) {
+        body.innerHTML = valid.map((item, idx) => `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div>
+              <div class="font-black text-slate-900">${idx + 1}. ${item.driverName} — شاحنة (${item.truckCode}) | (${item.tripNo})</div>
+              <div class="text-slate-600 font-bold mt-0.5" dir="ltr">${item.rawPhone}</div>
+            </div>
+            <button type="button" onclick="window.open('https://web.whatsapp.com/send?phone=${item.phone}&text=' + encodeURIComponent(state.waQueue[${idx}].text), 'albassami_wa_tab')" class="px-3.5 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white font-black">📲 فتح المحادثة</button>
+          </div>
+        `).join('');
+      }
+      document.getElementById('wa-queue-modal')?.classList.remove('hidden');
+    }
+
+    function renderMaintenanceSection() {
+      const secDash = document.getElementById('sec-maintenance');
+      const dashBody = document.getElementById('maint-dash-table-body');
+      const pageBody = document.getElementById('maint-page-table-body');
+      const pageFoot = document.getElementById('maint-page-table-foot');
+      const kpisEl = document.getElementById('maint-summary-kpis');
+      const datalistEl = document.getElementById('maint-known-trucks-datalist');
+      const addForm = document.getElementById('maint-add-form');
+      const roNotice = document.getElementById('maint-readonly-notice');
+
+      const canEditMaint = canCurrentUserEditMaintenance();
+      const canWa = canCurrentUserSendWhatsApp();
+
+      if (addForm) addForm.classList.toggle('hidden', !canEditMaint);
+      if (roNotice) roNotice.classList.toggle('hidden', canEditMaint);
+
+      if (datalistEl) {
+        const seenCodes = new Set();
+        const opts = [];
+        (state.tripsRaw || []).forEach(t => {
+          const c = cleanCellStr(t.truckCode);
+          const k = normalizeCodeOrPlateKey(c);
+          if (!c || c === '-' || !k || seenCodes.has(k)) return;
+          seenCodes.add(k);
+          const drv = cleanCellStr(t.driverName) || '';
+          opts.push(`<option value="${c.replace(/"/g, '&quot;')}">${t.truckCategory || ''} ${drv && drv !== '-' ? '— ' + drv : ''}</option>`);
+        });
+        datalistEl.innerHTML = opts.join('');
+      }
+
+      const enriched = getEnrichedMaintenanceTrucks();
+      const maintCount = enriched.length;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('card-total-maintenance', maintCount);
+      setTxt('card-total-maintenance-sub', maintCount > 0 ? `${maintCount} شاحنة بالورش المعتمدة` : 'اضغط للإدارة والمتابعة');
+      setTxt('nav-maintenance-badge', maintCount);
+      setTxt('qbtn-maintenance-badge', maintCount);
+
+      const allowedPages = state.currentUser
+        ? (Array.isArray(state.currentUser.pages) ? state.currentUser.pages : (state.currentUser.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard']))
+        : SYSTEM_PAGES_CATALOG.map(p => p.key);
+      const maintAllowed = allowedPages.includes('maintenance');
+
+      if (secDash) {
+        secDash.classList.toggle('hidden', !maintAllowed || maintCount === 0 || Boolean(state.dashboardFocusedShortcut));
+      }
+
+      if (kpisEl) {
+        const cBassami = enriched.filter(x => x.workshop === 'صيانة البسامي').length;
+        const cZahed = enriched.filter(x => x.workshop === 'صيانة الزاهد').length;
+        const cScania = enriched.filter(x => x.workshop === 'صيانة اسكانيا').length;
+        kpisEl.innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+            <div class="text-[10.5px] font-black text-rose-950">إجمالي الشاحنات بالصيانة</div>
+            <div class="text-xl font-black text-rose-700 mt-0.5">${maintCount}</div>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+            <div class="text-[10.5px] font-black text-emerald-950">صيانة البسامي</div>
+            <div class="text-xl font-black text-[#009e49] mt-0.5">${cBassami}</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+            <div class="text-[10.5px] font-black text-amber-950">صيانة الزاهد</div>
+            <div class="text-xl font-black text-amber-700 mt-0.5">${cZahed}</div>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5">
+            <div class="text-[10.5px] font-black text-blue-950">صيانة اسكانيا</div>
+            <div class="text-xl font-black text-blue-700 mt-0.5">${cScania}</div>
+          </div>
+        `;
+      }
+
+      // 1) جدول العرض المصغر في لوحة المعلومات الرئيسية
+      if (dashBody) {
+        const qDash = normalizeArabicText(document.getElementById('maint-search-input')?.value || '');
+        const fDash = enriched.filter(m =>
+          !qDash ||
+          normalizeArabicText(m.truckCode).includes(qDash) ||
+          normalizeArabicText(m.driverName).includes(qDash) ||
+          normalizeArabicText(m.workshop).includes(qDash) ||
+          normalizeArabicText(m.location).includes(qDash)
+        );
+        dashBody.innerHTML = fDash.map((m, i) => {
+          const safeId = String(m.id).replace(/'/g, "\'");
+          const hasPhone = Boolean(formatSaPhone(m.driverPhone));
+          return `<tr class="hover:bg-rose-50/35 text-[10.5px]">
+            <td class="py-1.5 px-2 font-bold">${i + 1}</td>
+            <td class="py-1.5 px-2 font-black text-red-700 whitespace-nowrap">🔧 ${m.truckCode} ${m.placementLabel ? `<span class="mr-1 px-1.5 py-0.2 rounded bg-slate-200 text-slate-800 text-[9.5px]">${m.placementLabel}</span>` : ''}</td>
+            <td class="py-1.5 px-2 text-center font-bold">${m.truckType}</td>
+            <td class="py-1.5 px-2 font-bold">${m.driverName}</td>
+            <td class="py-1.5 px-2 text-center" dir="ltr">
+              <div class="inline-flex items-center gap-1.5">
+                <span class="font-bold">${m.driverPhone || '-'}</span>
+                ${(hasPhone && canWa) ? `<button type="button" onclick="sendSingleMaintenanceWhatsApp('${safeId}')" class="px-1.5 py-0.5 rounded bg-[#009e49] hover:bg-emerald-700 text-white font-black text-[9.5px]">📲 واتساب</button>` : ''}
+              </div>
+            </td>
+            <td class="py-1.5 px-2 text-center font-black text-red-600">${m.workshop}</td>
+            <td class="py-1.5 px-2 text-center font-extrabold text-slate-800">${m.location}</td>
+            <td class="py-1.5 px-2 text-center font-bold">${m.expectedDateStr}</td>
+            <td class="py-1.5 px-2 text-center font-black text-rose-700 bg-rose-50/50">${m.downtimeLabel}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      // 2) جدول الصفحة المستقلة (شاحنات في الصيانة)
+      if (pageBody) {
+        const qPage = normalizeArabicText(document.getElementById('maint-page-search-input')?.value || '');
+        const wsFilter = document.getElementById('maint-filter-workshop')?.value || 'ALL';
+        const locFilter = document.getElementById('maint-filter-location')?.value || 'ALL';
+
+        const fPage = enriched
+          .filter(m => {
+            if (wsFilter !== 'ALL' && m.workshop !== wsFilter) return false;
+            if (locFilter !== 'ALL' && m.location !== locFilter) return false;
+            if (qPage) {
+              return (
+                normalizeArabicText(m.truckCode).includes(qPage) ||
+                normalizeArabicText(m.driverName).includes(qPage) ||
+                normalizeArabicText(m.driverPhone).includes(qPage) ||
+                normalizeArabicText(m.workshop).includes(qPage) ||
+                normalizeArabicText(m.location).includes(qPage)
+              );
+            }
+            return true;
+          })
+          .sort((a, b) => (b.downtimeHours || 0) - (a.downtimeHours || 0));
+
+        window.__currentFilteredMaintRows = fPage;
+        const masterChk = document.getElementById('maint-master-wa-chk');
+        if (masterChk) masterChk.checked = fPage.length > 0;
+
+        const disAttr = canEditMaint ? '' : 'disabled';
+        const lockCls = canEditMaint ? '' : 'opacity-80 cursor-not-allowed bg-slate-50';
+
+        if (!fPage.length) {
+          pageBody.innerHTML = `<tr><td colspan="11" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مسجلة في الصيانة مطابقة للبحث الحالي</td></tr>`;
+        } else {
+          pageBody.innerHTML = fPage.map((m, i) => {
+            const safeId = String(m.id).replace(/'/g, "\'");
+            const hasPhone = Boolean(formatSaPhone(m.driverPhone));
+            const wsOpts = MAINTENANCE_WORKSHOPS.map(w => `<option value="${w}" ${m.workshop === w ? 'selected' : ''}>${w}</option>`).join('');
+            const locOpts = MAINTENANCE_LOCATIONS.map(l => `<option value="${l}" ${m.location === l ? 'selected' : ''}>${l}</option>`).join('');
+
+            return `<tr class="hover:bg-rose-50/35 text-[10.5px]">
+              <td class="py-1.5 px-2 text-center"><input type="checkbox" data-row-idx="${i}" checked class="maint-wa-chk w-3.5 h-3.5 accent-[#009e49]" /></td>
+              <td class="py-1.5 px-2 font-bold">${i + 1}</td>
+              <td class="py-1 px-1.5">
+                <div class="flex items-center gap-1">
+                  <input type="text" value="${String(m.truckCode || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'truckCode', this.value)" class="w-24 px-2 py-0.5 h-7 rounded-md border border-rose-200 text-[10.5px] font-black text-red-700 bg-white ${lockCls}" />
+                  ${m.placementLabel ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-700 text-[9.5px] font-black whitespace-nowrap">${m.placementLabel}</span>` : ''}
+                </div>
+              </td>
+              <td class="py-1 px-1.5 text-center">
+                <select ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'truckType', this.value)" class="min-w-[92px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold bg-white ${lockCls}">
+                  <option value="نقل سيارات" ${m.truckType !== 'سطحة كبيرة' ? 'selected' : ''}>نقل سيارات</option>
+                  <option value="سطحة كبيرة" ${m.truckType === 'سطحة كبيرة' ? 'selected' : ''}>سطحة كبيرة</option>
+                </select>
+              </td>
+              <td class="py-1 px-1.5">
+                <input type="text" value="${String(m.driverName === '-' ? '' : (m.driverName || '')).replace(/"/g, '&quot;')}" placeholder="اسم السائق..." ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'driverName', this.value)" class="w-full min-w-[120px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-bold text-slate-900 bg-white ${lockCls}" />
+              </td>
+              <td class="py-1 px-1.5 text-center" dir="ltr">
+                <div class="inline-flex items-center gap-1">
+                  <input type="text" value="${String(m.driverPhone || '').replace(/"/g, '&quot;')}" placeholder="05XXXXXXXX" ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'driverPhone', this.value)" class="w-24 px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-bold text-left bg-white ${lockCls}" />
+                  ${canWa ? `<button type="button" onclick="sendSingleMaintenanceWhatsApp('${safeId}')" title="إرسال رسالة واتساب للسائق" class="px-2 py-0.5 h-7 rounded-md ${hasPhone ? 'bg-[#009e49] hover:bg-emerald-700 text-white' : 'bg-slate-200 text-slate-400'} text-[10px] font-black whitespace-nowrap transition">📲 واتساب</button>` : ''}
+                </div>
+              </td>
+              <td class="py-1 px-1.5 text-center">
+                <select ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'workshop', this.value)" class="min-w-[115px] px-1.5 py-0.5 h-7 rounded-md border border-rose-200 text-[10.5px] font-black text-red-700 bg-white ${lockCls}">${wsOpts}</select>
+              </td>
+              <td class="py-1 px-1.5 text-center">
+                <select ${disAttr} onchange="updateMaintenanceTruckField('${safeId}', 'location', this.value)" class="min-w-[95px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold text-slate-900 bg-white ${lockCls}">${locOpts}</select>
+              </td>
+              <td class="py-1.5 px-2 text-center font-bold text-slate-700 whitespace-nowrap">${m.expectedDateStr}</td>
+              <td class="py-1.5 px-2 text-center font-black whitespace-nowrap ${m.downtimeHours > 0 ? 'text-rose-700 bg-rose-50/70' : 'text-slate-600'}">${m.downtimeLabel}</td>
+              <td class="py-1 px-1.5 text-center">
+                ${canEditMaint
+                  ? `<button type="button" onclick="deleteMaintenanceTruckById('${safeId}')" class="px-2 py-0.5 h-7 rounded-md bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[10px] font-black transition" title="حذف وإخراج من الصيانة">🗑️</button>`
+                  : `<span class="text-[9.5px] font-bold text-slate-400">للاطلاع</span>`}
+              </td>
+            </tr>`;
+          }).join('');
+        }
+
+        if (pageFoot) {
+          const totalTrailersMaint = fPage.filter(x => x.truckType !== 'سطحة كبيرة').length;
+          const totalFlatbedsMaint = fPage.filter(x => x.truckType === 'سطحة كبيرة').length;
+          pageFoot.innerHTML = `<tr>
+            <td colspan="3" class="py-2 px-2.5 text-right">الإجمالي المعروض: ${fPage.length} شاحنة</td>
+            <td colspan="3" class="py-2 px-2.5 text-right text-slate-700">نقل سيارات: ${totalTrailersMaint} | سطحة كبيرة: ${totalFlatbedsMaint}</td>
+            <td colspan="5"></td>
+          </tr>`;
+        }
+      }
+    }
+
+    async function addMaintenanceTruck(e) {
+      if (e) e.preventDefault();
+      if (!canCurrentUserEditMaintenance()) {
+        showToast('⚠️ ليس لديك صلاحية إضافة شاحنات في الصيانة', 'error');
+        return false;
+      }
+      const truckCode = cleanCellStr(document.getElementById('new-maint-code')?.value);
+      if (!truckCode || truckCode === '-') {
+        showToast('⚠️ يرجى إدخال رقم الشاحنة', 'error');
+        return false;
+      }
+      const truckType = document.getElementById('new-maint-type')?.value || 'نقل سيارات';
+      let driverName = cleanCellStr(document.getElementById('new-maint-driver')?.value);
+      let driverPhone = cleanCellStr(document.getElementById('new-maint-phone')?.value);
+      const workshop = document.getElementById('new-maint-workshop')?.value || 'صيانة البسامي';
+      const location = document.getElementById('new-maint-location')?.value || 'الرياض';
+
+      const matchedTrip = findMatchedTripForMaintenanceTruck(truckCode);
+      if (!driverName && matchedTrip?.driverName && matchedTrip.driverName !== '-') {
+        driverName = matchedTrip.driverName;
+      }
+      if (!driverPhone && matchedTrip?.driverPhone && matchedTrip.driverPhone !== '-') {
+        driverPhone = matchedTrip.driverPhone;
+      }
+
+      if (!Array.isArray(state.maintenanceTrucks)) state.maintenanceTrucks = [];
+      const key = normalizeCodeOrPlateKey(truckCode);
+      const existingIdx = state.maintenanceTrucks.findIndex(m => normalizeCodeOrPlateKey(m.truckCode) === key);
+
+      const record = {
+        id: existingIdx >= 0 ? state.maintenanceTrucks[existingIdx].id : ('maint_' + Date.now()),
+        truckCode,
+        truckType,
+        driverName: driverName || '-',
+        driverPhone: driverPhone || '',
+        workshop,
+        location,
+        expectedDateSnapshot: matchedTrip?.expectedDate ? matchedTrip.expectedDate.toISOString() : '',
+        addedAt: new Date().toISOString(),
+        addedBy: state.currentUser?.username || 'admin'
+      };
+
+      if (existingIdx >= 0) {
+        state.maintenanceTrucks[existingIdx] = record;
+        showToast(`✅ تم تحديث بيانات صيانة الشاحنة (${truckCode}) — ${workshop} (${location})`);
+      } else {
+        state.maintenanceTrucks.push(record);
+        showToast(`✅ تمت إضافة الشاحنة (${truckCode}) في (${workshop} - ${location})`);
+      }
+
+      document.getElementById('new-maint-code').value = '';
+      document.getElementById('new-maint-driver').value = '';
+      document.getElementById('new-maint-phone').value = '';
+      document.getElementById('new-maint-trip-preview')?.classList.add('hidden');
+
+      renderMaintenanceSection();
+      renderDelayedPage();
+      await persistActiveDataset();
+      return false;
+    }
+
+    async function updateMaintenanceTruckField(id, field, val) {
+      if (!canCurrentUserEditMaintenance()) {
+        showToast('⚠️ ليس لديك صلاحية تعديل شاحنات الصيانة', 'error');
+        renderMaintenanceSection();
+        return;
+      }
+      const target = (state.maintenanceTrucks || []).find(m => String(m.id) === String(id));
+      if (!target) return;
+      const cleaned = cleanCellStr(val);
+      if (field === 'truckCode') {
+        if (!cleaned) {
+          showToast('⚠️ لا يمكن ترك رقم الشاحنة فارغاً', 'error');
+          renderMaintenanceSection();
+          return;
+        }
+        target.truckCode = cleaned;
+        const matchedTrip = findMatchedTripForMaintenanceTruck(cleaned);
+        if (matchedTrip?.expectedDate) {
+          target.expectedDateSnapshot = matchedTrip.expectedDate.toISOString();
+        }
+      } else {
+        target[field] = cleaned;
+      }
+      renderMaintenanceSection();
+      renderDelayedPage();
+      await persistActiveDataset();
+      showToast('✅ تم حفظ التعديل وتحديث ملاحظة الصيانة الحمراء');
+    }
+
+    async function deleteMaintenanceTruckById(id) {
+      if (!canCurrentUserEditMaintenance()) {
+        showToast('⚠️ ليس لديك صلاحية حذف شاحنات الصيانة', 'error');
+        return;
+      }
+      const removed = (state.maintenanceTrucks || []).find(m => String(m.id) === String(id));
+      state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m => String(m.id) !== String(id));
+      renderMaintenanceSection();
+      renderDelayedPage();
+      await persistActiveDataset();
+      showToast(`🗑️ تم إخراج وحذف الشاحنة (${removed?.truckCode || ''}) من قائمة الصيانة`);
+    }
+
+    function exportMaintenanceTrucksExcel() {
+      const list = getEnrichedMaintenanceTrucks();
+      if (!list.length) {
+        showToast('⚠️ لا توجد شاحنات مسجلة في الصيانة للتصدير', 'error');
+        return;
+      }
+      const rows = list.map((m, i) => ({
+        '#': i + 1,
+        'رقم الشاحنة': m.truckCode || '-',
+        'حالة الشاحنة بالرحلات': m.placementLabel || 'غير مدرجة',
+        'نوع الشاحنة': m.truckType || '-',
+        'اسم السائق': m.driverName || '-',
+        'رقم الجوال': m.driverPhone || '-',
+        'ورشة الصيانة': m.workshop || '-',
+        'الموقع': m.location || '-',
+        'تاريخ الوصول المتوقع (من الرحلات)': m.expectedDateStr,
+        'مدة التوقف': m.downtimeLabel
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'شاحنات_في_الصيانة');
+      XLSX.writeFile(wb, `شاحنات_في_الصيانة_${state.refDate}.xlsx`);
+    }
+
     function renderBranchesSection() {
       const tbody = document.getElementById('branches-table-body');
       const tfoot = document.getElementById('branches-table-foot');
@@ -9173,12 +10043,16 @@
         const metricVal = metricField === 'delayHours' && chkClass === 'intl-wa-chk'
           ? `${t.delayDays || 0} يوم (${(t.delayDays || 0) * 24} ساعة)`
           : `${t[metricField] || 0} ساعة`;
+        const maintInfo = getTruckMaintenanceInfo(t);
+        const maintRedCell = renderTruckMaintenanceRedNoteHtml(t) || '<span class="text-slate-300">-</span>';
+        const truckCodeCls = maintInfo ? 'text-red-700' : 'text-blue-800';
+        const truckCodeDisplay = `${t.truckCode || '-'}${maintInfo ? ' <span title="في الصيانة">🔧</span>' : ''}`;
         if (chkClass === 'proof-wa-chk') {
-          return `<tr class="hover:bg-teal-50/40">
+          return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-teal-50/40">
             <td class="py-2 px-3 text-center"><input type="checkbox" data-row-idx="${i}" checked onchange="updateWaSelectionCount('proof-wa-chk', 'proof-arrival-wa-selected-count')" class="${chkClass} w-4 h-4 accent-teal-600" /></td>
             <td class="py-2 px-4 font-bold">${i + 1}</td>
             <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
-            <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
+            <td class="py-2 px-4 font-black ${truckCodeCls}">${truckCodeDisplay}</td>
             <td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}</td>
             <td class="py-2 px-4 text-center">${t.truckCategory || '-'}</td>
             <td class="py-2 px-4 font-bold">${displayDriver}</td>
@@ -9187,14 +10061,15 @@
             <td class="py-2 px-4 text-center">${t.proofArrivalDate ? formatDateTimeStr(t.proofArrivalDate) : (t.proofArrivalText || '-')}</td>
             <td class="py-2 px-4 text-center font-black text-teal-800">${metricVal}</td>
             <td class="py-2 px-4 text-center">${t.status || '-'}</td>
+            <td class="py-2 px-4 text-right">${maintRedCell}</td>
           </tr>`;
         }
         if (chkClass === 'branch-wa-chk') {
-          return `<tr class="hover:bg-purple-50/40">
+          return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-purple-50/40">
             <td class="py-2 px-3 text-center"><input type="checkbox" data-row-idx="${i}" checked onchange="updateWaSelectionCount('branch-wa-chk', 'delayed-branch-wa-selected-count')" class="${chkClass} w-4 h-4 accent-purple-600" /></td>
             <td class="py-2 px-4 font-bold">${i + 1}</td>
             <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
-            <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
+            <td class="py-2 px-4 font-black ${truckCodeCls}">${truckCodeDisplay}</td>
             <td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}</td>
             <td class="py-2 px-4 text-center">${t.truckCategory || '-'}</td>
             <td class="py-2 px-4 font-bold">${displayDriver}</td>
@@ -9204,14 +10079,15 @@
             <td class="py-2 px-4 text-center">${formatDateTimeStr(t.actualDate)}</td>
             <td class="py-2 px-4 text-center font-black text-purple-800">${metricVal}</td>
             <td class="py-2 px-4 text-center">${t.status || '-'}</td>
+            <td class="py-2 px-4 text-right">${maintRedCell}</td>
           </tr>`;
         }
         if (chkClass === 'intl-wa-chk') {
-          return `<tr class="hover:bg-rose-50/40">
+          return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-rose-50/40">
             <td class="py-2 px-3 text-center"><input type="checkbox" data-row-idx="${i}" checked onchange="updateWaSelectionCount('intl-wa-chk', 'delayed-intl-wa-selected-count')" class="${chkClass} w-4 h-4 accent-rose-600" /></td>
             <td class="py-2 px-4 font-bold">${i + 1}</td>
             <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
-            <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
+            <td class="py-2 px-4 font-black ${truckCodeCls}">${truckCodeDisplay}</td>
             <td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}</td>
             <td class="py-2 px-4 text-center">${t.truckCategory || '-'}</td>
             <td class="py-2 px-4 font-bold">${displayDriver}</td>
@@ -9222,13 +10098,14 @@
             <td class="py-2 px-4 text-center">${formatDateYMD(t.entryDate)}</td>
             <td class="py-2 px-4 text-center font-black text-rose-700">${metricVal}</td>
             <td class="py-2 px-4 text-center">${t.status || '-'}</td>
+            <td class="py-2 px-4 text-right">${maintRedCell}</td>
           </tr>`;
         }
-        return `<tr class="hover:bg-amber-50/40">
+        return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-amber-50/40">
           <td class="py-2 px-3 text-center"><input type="checkbox" data-row-idx="${i}" checked onchange="updateWaSelectionCount('road-wa-chk', 'delayed-wa-selected-count')" class="${chkClass} w-4 h-4 accent-amber-600" /></td>
           <td class="py-2 px-4 font-bold">${i + 1}</td>
           <td class="py-2 px-4 font-black">${t.tripNo || '-'}</td>
-          <td class="py-2 px-4 font-black text-blue-800">${t.truckCode || '-'}</td>
+          <td class="py-2 px-4 font-black ${truckCodeCls}">${truckCodeDisplay}</td>
           <td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}</td>
           <td class="py-2 px-4 text-center">${t.truckCategory || '-'}</td>
           <td class="py-2 px-4 font-bold">${displayDriver}</td>
@@ -9238,6 +10115,7 @@
           <td class="py-2 px-4 text-center">${formatDateYMD(t.expectedDate)}</td>
           <td class="py-2 px-4 text-center font-black text-rose-700">${metricVal}</td>
           <td class="py-2 px-4 text-center">${t.status || '-'}</td>
+          <td class="py-2 px-4 text-right">${maintRedCell}</td>
         </tr>`;
       }).join('');
     }
@@ -9392,6 +10270,8 @@
           lastSavedEl.textContent = `✅ البيانات مستعادة ومحفوظة`;
         }
       } else {
+        const dedicatedMaintInit = await dbGet(STORAGE_KEYS.MAINTENANCE_TRUCKS);
+        if (Array.isArray(dedicatedMaintInit)) state.maintenanceTrucks = dedicatedMaintInit;
         updateUrgentInstructionBar();
         applyWhatsAppTemplatesToUI();
         updateUploadStatusLabels();
@@ -9683,6 +10563,7 @@
                   c: carsList.length,
                   i: intlList.length,
                   e: (payload.extRaw?.length || 0) + (payload.extManualRows?.length || 0),
+                  m: JSON.stringify(payload.maintenanceTrucks || []),
                   u: payload.users?.length || 0,
                   n: payload.urgentInstruction || '',
                   lu: payload.fileMeta?.lastUploadMs || 0,
@@ -9721,6 +10602,7 @@
               c: currentCompact.carsRaw?.length || 0,
               i: currentCompact.intlRaw?.length || 0,
               e: (currentCompact.extRaw?.length || 0) + (currentCompact.extManualRows?.length || 0),
+              m: JSON.stringify(currentCompact.maintenanceTrucks || []),
               u: currentCompact.users?.length || 0,
               n: currentCompact.urgentInstruction || '',
               lu: currentCompact.fileMeta?.lastUploadMs || 0,
