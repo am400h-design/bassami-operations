@@ -82,9 +82,15 @@
     }
     body.read-only-mode :where(input:not([type="checkbox"]):not(.allow-user-edit):not(#ref-date-input):not(#intl-search-input):not(#intl-page-group-search):not(#intl-page-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#maint-search-input):not(#maint-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#branches-table-search):not(#intl-registry-search):not(#manual-load-dest-label)),
     body.read-only-mode :where(select:not(.allow-user-edit):not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location):not(#maint-filter-status):not(#intl-page-country-filter):not(#intl-page-type-filter)),
-    body.read-only-mode input[type="file"] {
+    body.read-only-mode:not(.can-upload-files) input[type="file"] {
       pointer-events: none !important;
       opacity: 0.65;
+    }
+    body.read-only-mode.can-upload-files #data-tab-upload input,
+    body.read-only-mode.can-upload-files #data-tab-upload button,
+    body.read-only-mode.can-upload-files #data-tab-upload label {
+      pointer-events: auto !important;
+      opacity: 1 !important;
     }
     body.read-only-mode.can-edit-maintenance #view-maintenance input,
     body.read-only-mode.can-edit-maintenance #view-maintenance select,
@@ -1837,7 +1843,7 @@
             <div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-black">الملف الأول</span><span id="status-trips" class="text-xs font-bold text-slate-500">لم يتم الرفع بعد</span></div>
             <div><h3 class="text-base font-black text-slate-900">تقرير بيان الرحلات</h3><p class="text-xs text-slate-500 mt-1">يقرأ كافة الصيغ (.xlsx / .xls / .csv) ويُحفظ تلقائياً.</p></div>
             <label class="block w-full text-center py-3 px-4 rounded-xl border-2 border-dashed border-blue-300 bg-blue-50/40 hover:bg-blue-50 cursor-pointer text-xs font-extrabold text-blue-800">
-              <span>📂 اختر ملف بيان الرحلات</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onchange="handleExcelUpload(event, 'trips')" class="hidden" />
+              <span>📂 اختر ملف بيان الرحلات</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onclick="this.value=''" onchange="handleExcelUpload(event, 'trips')" class="allow-user-edit hidden" />
             </label>
             <div class="flex gap-2">
               <button type="button" onclick="downloadTemplate('trips')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">⬇️ تحميل القالب</button>
@@ -1849,7 +1855,7 @@
             <div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 text-xs font-black">الملف الثاني</span><span id="status-intl" class="text-xs font-bold text-slate-500">لم يتم الرفع بعد</span></div>
             <div><h3 class="text-base font-black text-slate-900">تقرير الطلبات الدولي</h3><p class="text-xs text-slate-500 mt-1">تُستبعد أكواد شاحناته من المحلي وتُحفظ بياناته.</p></div>
             <label class="block w-full text-center py-3 px-4 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/40 hover:bg-amber-50 cursor-pointer text-xs font-extrabold text-amber-800">
-              <span>📂 اختر ملف الطلبات الدولي</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onchange="handleExcelUpload(event, 'intl')" class="hidden" />
+              <span>📂 اختر ملف الطلبات الدولي</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onclick="this.value=''" onchange="handleExcelUpload(event, 'intl')" class="allow-user-edit hidden" />
             </label>
             <div class="flex gap-2">
               <button type="button" onclick="downloadTemplate('intl')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">⬇️ تحميل القالب</button>
@@ -1861,7 +1867,7 @@
             <div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-black">الملف الثالث</span><span id="status-cars" class="text-xs font-bold text-slate-500">لم يتم الرفع بعد</span></div>
             <div><h3 class="text-base font-black text-slate-900">تقرير سجل مبيعات السيارات</h3><p class="text-xs text-slate-500 mt-1">يشمل فرع التحميل، فرع التنزيل، الموديل والحجم.</p></div>
             <label class="block w-full text-center py-3 px-4 rounded-xl border-2 border-dashed border-indigo-300 bg-indigo-50/40 hover:bg-indigo-50 cursor-pointer text-xs font-extrabold text-indigo-800">
-              <span>📂 اختر ملف سجل السيارات</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onchange="handleExcelUpload(event, 'cars')" class="hidden" />
+              <span>📂 اختر ملف سجل السيارات</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onclick="this.value=''" onchange="handleExcelUpload(event, 'cars')" class="allow-user-edit hidden" />
             </label>
             <div class="flex gap-2">
               <button type="button" onclick="downloadTemplate('cars')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">⬇️ تحميل القالب</button>
@@ -1873,7 +1879,7 @@
             <div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 text-xs font-black">الملف الرابع</span><span id="status-ext" class="text-xs font-bold text-slate-500">لم يتم الرفع بعد</span></div>
             <div><h3 class="text-base font-black text-slate-900">تقرير الطلبات الخارجية</h3><p class="text-xs text-slate-500 mt-1">الأعمدة: اسم العميل، عدد الشاحنات، نوع الشاحنات، الفرع.</p></div>
             <label class="block w-full text-center py-3 px-4 rounded-xl border-2 border-dashed border-teal-300 bg-teal-50/40 hover:bg-teal-50 cursor-pointer text-xs font-extrabold text-teal-800">
-              <span>📂 اختر ملف الطلبات الخارجية</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onchange="handleExcelUpload(event, 'ext')" class="hidden" />
+              <span>📂 اختر ملف الطلبات الخارجية</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onclick="this.value=''" onchange="handleExcelUpload(event, 'ext')" class="allow-user-edit hidden" />
             </label>
             <div class="flex gap-2">
               <button type="button" onclick="downloadTemplate('ext')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">⬇️ تحميل القالب</button>
@@ -2260,14 +2266,36 @@
     </div>
   </div>
 
+  <div id="excel-sheet-picker-modal" class="no-print hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-amber-300 overflow-hidden">
+      <div class="bg-gradient-to-l from-amber-500 to-orange-600 text-white px-5 py-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm md:text-base font-black">📑 اختيار ورقة العمل المطلوبة من ملف الإكسل</h3>
+          <p id="excel-sheet-picker-subtitle" class="text-[11px] text-amber-100 font-semibold mt-0.5">يحتوي الملف على أكثر من ورقة بيانات — اختر الورقة المحدّثة لاعتمادها وحذف ما عداها</p>
+        </div>
+        <button type="button" onclick="cancelExcelSheetPicker()" class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 text-white font-black">✕</button>
+      </div>
+      <div id="excel-sheet-picker-body" class="p-4 space-y-2.5 max-h-[62vh] overflow-y-auto custom-scroll bg-slate-50"></div>
+      <div class="px-5 py-3 bg-white border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="cancelExcelSheetPicker()" class="px-4 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-black">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. نظام التخزين المزدوج الدائم (IndexedDB + localStorage) لضمان بقاء البيانات
     // =========================================================================
     const DB_NAME = 'AlBassamiFleetDB_Persistent_v1';
     const DB_STORE = 'fleet_store';
+    let __resolveLocalStateReady = null;
+    window.__localStateReadyPromise = new Promise((resolve) => {
+      __resolveLocalStateReady = resolve;
+    });
+
     const STORAGE_KEYS = {
       ACTIVE_DATA: 'bassami_active_dataset_v1',
+      KIND_UPLOAD_STAMPS: 'bassami_kind_upload_stamps_v1',
       HISTORY: 'bassami_snapshots_history_v1',
       INTL_EDITS: 'bassami_intl_edits_v1',
       INTL_TRUCK_NOTES: 'bassami_intl_truck_notes_v1',
@@ -2340,6 +2368,21 @@
       }
     }
 
+    function recordSyncKindUploadStamp(kind, ms, count = 0, cleared = false) {
+      try {
+        const curr = safeParseStorage(STORAGE_KEYS.KIND_UPLOAD_STAMPS, {}) || {};
+        curr[kind] = { ms: Number(ms) || Date.now(), count: Number(count) || 0, cleared: Boolean(cleared) };
+        curr._lastMs = Math.max(Number(curr._lastMs) || 0, Number(ms) || 0);
+        localStorage.setItem(STORAGE_KEYS.KIND_UPLOAD_STAMPS, JSON.stringify(curr));
+      } catch (e) {}
+    }
+
+    function getSyncKindUploadStamp(kind) {
+      const curr = safeParseStorage(STORAGE_KEYS.KIND_UPLOAD_STAMPS, {}) || {};
+      if (!kind) return Number(curr._lastMs) || 0;
+      return Number(curr?.[kind]?.ms) || 0;
+    }
+
     async function dbGet(key) {
       try {
         const db = await openFleetDB();
@@ -2369,11 +2412,14 @@
       }
     }
 
-    // مزامنة بين التبويبات المفتوحة في نفس المتصفح
+    // مزامنة بين التبويبات المفتوحة في نفس المتصفح (مع حماية الملفات الأحدث من الاستبدال بنسخة أقدم)
     window.addEventListener('storage', (e) => {
       if (e.key === STORAGE_KEYS.ACTIVE_DATA && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
+          const incomingMs = Number(parsed?.fileMeta?.lastUploadMs) || 0;
+          const currentMs = Number(state.fileMeta?.lastUploadMs) || 0;
+          if (currentMs > 0 && incomingMs > 0 && incomingMs < currentMs) return;
           restorePayloadIntoState(parsed, false);
         } catch (err) {}
       }
@@ -2660,26 +2706,95 @@
       </div>`;
     }
 
-    function parseAnyDate(val) {
+    function normalizeDigitsAndMarks(val) {
+      return String(val ?? '')
+        .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+        .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+        .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+        .trim();
+    }
+
+    function applyAmPmHour(rawHour, ampmToken) {
+      let h = Number(rawHour) || 0;
+      if (!ampmToken) return h;
+      const t = normalizeArabicText(ampmToken).replace(/\./g, '').trim();
+      const isPm = t === 'pm' || t === 'م' || t.startsWith('مسا');
+      const isAm = t === 'am' || t === 'ص' || t.startsWith('صباح');
+      if (isPm && h < 12) h += 12;
+      else if (isAm && h === 12) h = 0;
+      return h;
+    }
+
+    function parseAnyDate(val, preferMDY = false) {
       if (!val && val !== 0) return null;
-      if (val instanceof Date && !isNaN(val.getTime())) return val;
+      if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
       if (typeof val === 'number' && val > 20000 && val < 90000) {
+        if (typeof XLSX !== 'undefined' && XLSX.SSF && typeof XLSX.SSF.parse_date_code === 'function') {
+          const dc = XLSX.SSF.parse_date_code(val);
+          if (dc && dc.y >= 1990 && dc.y <= 2100 && dc.m >= 1 && dc.m <= 12 && dc.d >= 1 && dc.d <= 31) {
+            return new Date(dc.y, dc.m - 1, dc.d, dc.H || 0, dc.M || 0, Math.floor(dc.S || 0));
+          }
+        }
         const utcDays = Math.floor(val - 25569);
         const frac = val - Math.floor(val);
         const ms = utcDays * 86400000 + Math.round(frac * 86400000);
-        const d = new Date(ms);
-        return isNaN(d.getTime()) ? null : d;
+        const u = new Date(ms);
+        if (isNaN(u.getTime())) return null;
+        return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours(), u.getUTCMinutes(), u.getUTCSeconds());
       }
-      const s = String(val).trim();
-      if (!s || s === '-' || s === 'null') return null;
-      const isoMatch = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+      const s = normalizeDigitsAndMarks(val);
+      if (!s || s === '-' || s === 'null' || s === 'undefined') return null;
+
+      // إذا كان النص بصيغة ISO مع منطقة زمنية صريحة (مثل Z الناتجة عن JSON.stringify في الحفظ المحلي/السحابي) نحوله بالتوقيت المحلي الصحيح دون إزاحة اليوم للشهر السابق
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) {
+        const tzDate = new Date(s);
+        return isNaN(tzDate.getTime()) ? null : tzDate;
+      }
+
+      const isoMatch = s.match(/^(\d{4})[-\/\.](\d{1,2})[-\/\.](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?(?:\s*(AM|PM|A\.M\.|P\.M\.|ص|م|صباحا|صباحاً|مساء|مساءً))?)?$/i);
       if (isoMatch) {
-        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), Number(isoMatch[4] || 0), Number(isoMatch[5] || 0), Number(isoMatch[6] || 0));
+        const y = Number(isoMatch[1]);
+        let m = Number(isoMatch[2]);
+        let d = Number(isoMatch[3]);
+        if (m > 12 && d <= 12) { const tmp = m; m = d; d = tmp; }
+        if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+        const hr = applyAmPmHour(isoMatch[4] || 0, isoMatch[7] || '');
+        return new Date(y, m - 1, d, hr, Number(isoMatch[5] || 0), Number(isoMatch[6] || 0));
       }
-      const dmyMatch = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
-      if (dmyMatch) {
-        return new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]), Number(dmyMatch[4] || 0), Number(dmyMatch[5] || 0), Number(dmyMatch[6] || 0));
+
+      const dmyOrMdyMatch = s.match(/^(\d{1,2})[-\/\.](\d{1,2})[-\/\.](\d{2}|\d{4})(?:[T\s,]+(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.\d+)?)?(?:\s*(AM|PM|A\.M\.|P\.M\.|ص|م|صباحا|صباحاً|مساء|مساءً))?)?$/i);
+      if (dmyOrMdyMatch) {
+        const p1 = Number(dmyOrMdyMatch[1]);
+        const p2 = Number(dmyOrMdyMatch[2]);
+        let y = Number(dmyOrMdyMatch[3]);
+        if (y < 100) y = y < 70 ? (2000 + y) : (1900 + y);
+        let d, m;
+        if (p1 > 12 && p2 <= 12) {
+          d = p1; m = p2;
+        } else if (p2 > 12 && p1 <= 12) {
+          m = p1; d = p2;
+        } else if (preferMDY) {
+          m = p1; d = p2;
+        } else {
+          d = p1; m = p2;
+        }
+        if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+        const hr = applyAmPmHour(dmyOrMdyMatch[4] || 0, dmyOrMdyMatch[7] || '');
+        return new Date(y, m - 1, d, hr, Number(dmyOrMdyMatch[5] || 0), Number(dmyOrMdyMatch[6] || 0));
       }
+
+      // دعم التواريخ المتبوعة بنص إضافي بدون منطقة زمنية
+      const isoPrefix = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+      if (isoPrefix) {
+        const y = Number(isoPrefix[1]);
+        let m = Number(isoPrefix[2]);
+        let d = Number(isoPrefix[3]);
+        if (m > 12 && d <= 12) { const tmp = m; m = d; d = tmp; }
+        if (m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+          return new Date(y, m - 1, d, Number(isoPrefix[4] || 0), Number(isoPrefix[5] || 0), Number(isoPrefix[6] || 0));
+        }
+      }
+
       const parsed = new Date(s);
       return isNaN(parsed.getTime()) ? null : parsed;
     }
@@ -2731,7 +2846,7 @@
     function cleanCellStr(val) {
       if (val === null || val === undefined) return '';
       if (typeof val === 'number') return Number.isInteger(val) ? String(val) : String(val).trim();
-      return String(val).replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+      return String(val).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '').trim();
     }
 
     function findColVal(row, candidates) {
@@ -2840,11 +2955,89 @@
       return '-';
     }
 
-    function buildIntlStatementAltKey(country, statement, truckType) {
-      const cNorm = normalizeArabicText(country || 'دولي');
-      const stNorm = normalizeArabicText(statement || country || 'دولي').replace(/\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}/g, '').replace(/\s+/g, ' ').trim();
+    // تطبيع اسم البيان مع الحفاظ على التاريخ المضمّن فيه (وتوحيد صيغته YYYY-MM-DD) لربط الملاحظات باسم البيان بدقة
+    function normalizeIntlStatementNameKey(statement) {
+      let raw = cleanCellStr(statement);
+      if (!raw) return '';
+      raw = raw.replace(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](20\d{2})/g, (_, d, m, y) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+      raw = raw.replace(/(20\d{2})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/g, (_, y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`);
+      return normalizeArabicText(raw);
+    }
+
+    function buildIntlStatementKey(statement) {
+      const stNorm = normalizeIntlStatementNameKey(statement || 'دولي');
+      return stNorm ? `STMT__${stNorm}` : '';
+    }
+
+    function buildIntlStatementTypeKey(statement, truckType) {
+      const stNorm = normalizeIntlStatementNameKey(statement || 'دولي');
       const tpNorm = normalizeArabicText(truckType || 'نقل سيارات');
-      return `ALT__${cNorm}__${stNorm}__${tpNorm}`;
+      return stNorm ? `STMT_TP__${stNorm}__${tpNorm}` : '';
+    }
+
+    function buildIntlStatementAltKey(country, statement, truckType) {
+      return buildIntlStatementTypeKey(statement || country, truckType);
+    }
+
+    function extractStatementKeyFromIntlEditEntry(key, valObj) {
+      if (valObj && typeof valObj === 'object' && valObj.statementName) {
+        return normalizeIntlStatementNameKey(valObj.statementName);
+      }
+      const k = String(key || '');
+      if (!k || k.startsWith('ALT__') || k.startsWith('INTL_ROW_')) return '';
+      if (k.startsWith('STMT_TP__')) {
+        const parts = k.split('__');
+        return parts[1] || '';
+      }
+      if (k.startsWith('STMT__')) {
+        return k.slice(6);
+      }
+      const parts = k.split('__');
+      if (parts.length >= 3) return normalizeIntlStatementNameKey(parts[1]);
+      if (parts.length === 2) return normalizeIntlStatementNameKey(parts[0]);
+      return '';
+    }
+
+    // تنظيف المجموعات والملاحظات القديمة غير المذكورة في الملف المرفوع والاحتفاظ فقط بملاحظات البيانات الموجودة بالملف
+    function pruneIntlNotesForUploadedRows(mappedRows) {
+      const rows = Array.isArray(mappedRows) ? mappedRows : [];
+      const activeStmtKeys = new Set();
+      const activeTruckKeys = new Set();
+
+      rows.forEach(r => {
+        if (!r || typeof r !== 'object') return;
+        const stKey = normalizeIntlStatementNameKey(r.statement || r.country || '');
+        if (stKey) activeStmtKeys.add(stKey);
+        const trkKey = getIntlTruckNoteStorageKey(r);
+        if (trkKey) activeTruckKeys.add(trkKey);
+      });
+
+      const nextEdits = {};
+      if (state.intlEdits && typeof state.intlEdits === 'object') {
+        Object.entries(state.intlEdits).forEach(([k, v]) => {
+          if (!v || typeof v !== 'object') return;
+          if (k.startsWith('ALT__') || k.startsWith('INTL_ROW_')) return;
+          const stKey = extractStatementKeyFromIntlEditEntry(k, v);
+          if (stKey && activeStmtKeys.has(stKey)) {
+            nextEdits[k] = { ...v };
+          }
+        });
+      }
+      state.intlEdits = nextEdits;
+
+      const nextTruckNotes = {};
+      if (state.intlTruckNotes && typeof state.intlTruckNotes === 'object') {
+        Object.entries(state.intlTruckNotes).forEach(([tk, tv]) => {
+          if (!tv || typeof tv !== 'object') return;
+          if (!activeTruckKeys.has(tk)) return;
+          const cleaned = { ...tv };
+          delete cleaned.groupFallbackNote;
+          if ((cleaned.hasCustomNote && cleanCellStr(cleaned.note)) || cleaned.truckCategory) {
+            nextTruckNotes[tk] = cleaned;
+          }
+        });
+      }
+      state.intlTruckNotes = nextTruckNotes;
     }
 
     function getIntlTruckNoteStorageKey(truckOrCode) {
@@ -2878,67 +3071,51 @@
       const c = String(country || 'دولي').trim();
       const st = String(statement || c).trim();
       const tp = truckType || 'نقل سيارات';
+      const stmtKey = buildIntlStatementKey(st);
+      const stmtTpKey = buildIntlStatementTypeKey(st, tp);
       const fullKey = `${c}__${st}__${tp}`;
       const legacyKey = `${st}__${tp}`;
-      const altKey = buildIntlStatementAltKey(c, st, tp);
 
-      if (state.intlEdits?.[fullKey]?.hasExplicitNote) {
-        return String(state.intlEdits[fullKey].note || '').trim();
-      }
-      if (state.intlEdits?.[fullKey]?.note !== undefined && String(state.intlEdits[fullKey].note).trim() !== '') {
-        return String(state.intlEdits[fullKey].note).trim();
-      }
-      if (state.intlEdits?.[legacyKey]?.note !== undefined && String(state.intlEdits[legacyKey].note).trim() !== '') {
-        return String(state.intlEdits[legacyKey].note).trim();
-      }
-      if (altKey && state.intlEdits?.[altKey]?.hasExplicitNote) {
-        return String(state.intlEdits[altKey].note || '').trim();
-      }
-      if (altKey && state.intlEdits?.[altKey]?.note !== undefined && String(state.intlEdits[altKey].note).trim() !== '') {
-        return String(state.intlEdits[altKey].note).trim();
-      }
-
-      const normSt = normalizeArabicText(st);
-      if (normSt && state.intlEdits && typeof state.intlEdits === 'object') {
-        for (const [k, v] of Object.entries(state.intlEdits)) {
-          if (!v || typeof v.note !== 'string' || !v.note.trim()) continue;
-          const parts = k.split('__');
-          if (parts.length >= 3 && normalizeArabicText(parts[1]) === normSt) {
-            return v.note.trim();
+      const candidates = [stmtTpKey, fullKey, stmtKey, legacyKey].filter(Boolean);
+      let bestMatch = null;
+      for (const ck of candidates) {
+        const entry = state.intlEdits?.[ck];
+        if (!entry || typeof entry !== 'object') continue;
+        if (entry.hasExplicitNote || (entry.note !== undefined && String(entry.note).trim() !== '')) {
+          if (!bestMatch || (Number(entry.updatedAt) || 0) >= (Number(bestMatch.updatedAt) || 0)) {
+            bestMatch = entry;
           }
         }
+      }
+      if (bestMatch) {
+        return String(bestMatch.note || '').trim();
+      }
+
+      const normSt = normalizeIntlStatementNameKey(st);
+      if (normSt && state.intlEdits && typeof state.intlEdits === 'object') {
+        let latestMatched = null;
+        for (const [k, v] of Object.entries(state.intlEdits)) {
+          if (!v || typeof v !== 'object' || k.startsWith('ALT__') || k.startsWith('INTL_ROW_')) continue;
+          if (!v.hasExplicitNote && (!v.note || !String(v.note).trim())) continue;
+          const entryStKey = extractStatementKeyFromIntlEditEntry(k, v);
+          if (entryStKey && entryStKey === normSt) {
+            if (!latestMatched || (Number(v.updatedAt) || 0) >= (Number(latestMatched.updatedAt) || 0)) {
+              latestMatched = v;
+            }
+          }
+        }
+        if (latestMatched) return String(latestMatched.note || '').trim();
       }
       return null;
     }
 
     function resolveIntlGroupNote(country, statement, truckType, trucks = []) {
       const explicitSaved = resolveExplicitIntlGroupSavedNote(country, statement, truckType);
-      if (explicitSaved !== null && explicitSaved !== '') {
-        return explicitSaved;
+      if (explicitSaved !== null) {
+        if (explicitSaved !== '') return explicitSaved;
+        // إذا مسح المستخدم ملاحظة البيان يدوياً تبقى فارغة
+        return '';
       }
-
-      // استرجاع الملاحظات المرتبطة بأكواد الشاحنات حتى لو تغير نص البيان عند رفع ملف إكسل جديد
-      const fallbackGroupNotes = [];
-      const perTruckCustomNotes = [];
-      (trucks || []).forEach(tr => {
-        const entry = getSavedIntlTruckNoteEntry(tr);
-        if (!entry) return;
-        if (entry.hasCustomNote && cleanCellStr(entry.note)) {
-          const codeLbl = cleanCellStr(tr?.truckCode);
-          perTruckCustomNotes.push(codeLbl && codeLbl !== '-' ? `${codeLbl}: ${cleanCellStr(entry.note)}` : cleanCellStr(entry.note));
-        } else if (cleanCellStr(entry.groupFallbackNote)) {
-          fallbackGroupNotes.push(cleanCellStr(entry.groupFallbackNote));
-        }
-      });
-
-      const uniqFallback = Array.from(new Set(fallbackGroupNotes));
-      if (uniqFallback.length > 0 && explicitSaved === null) {
-        return uniqFallback.join(' ، ');
-      }
-      if (perTruckCustomNotes.length > 0 && explicitSaved === null) {
-        return Array.from(new Set(perTruckCustomNotes)).slice(0, 4).join(' ، ');
-      }
-      if (explicitSaved === '') return '';
 
       const excelNotes = Array.from(new Set((trucks || []).map(t => cleanCellStr(t?.notes)).filter(v => v && v !== '-')));
       return excelNotes.join(' ، ');
@@ -2946,22 +3123,18 @@
 
     function resolveIntlTruckNote(t) {
       if (!t || typeof t !== 'object') return '';
-      // الأولوية الأولى دائماً للملاحظة المسجلة والمرتبطة بكود الشاحنة حتى لا تختفي عند تحميل ملف جديد
       const savedEntry = getSavedIntlTruckNoteEntry(t);
       if (savedEntry && savedEntry.hasCustomNote) {
         return cleanCellStr(savedEntry.note);
       }
+      const own = cleanCellStr(t.notes);
+      if (own && own !== '-') return own;
       const explicitGrp = (t.isIntlTagged || t.country || t.statement)
         ? resolveExplicitIntlGroupSavedNote(t.country, t.statement, t.truckCategory)
         : null;
       if (explicitGrp !== null && explicitGrp !== '') {
         return explicitGrp;
       }
-      if (savedEntry && cleanCellStr(savedEntry.groupFallbackNote)) {
-        return cleanCellStr(savedEntry.groupFallbackNote);
-      }
-      const own = cleanCellStr(t.notes);
-      if (own && own !== '-') return own;
       const grpNote = cleanCellStr(t.groupNote);
       if (grpNote && grpNote !== '-') return grpNote;
       if (t.isIntlTagged || t.country || t.statement) {
@@ -3011,55 +3184,236 @@
       return false;
     }
 
+    function hasExplicitTruckCodeHeader(row) {
+      if (!row || typeof row !== 'object') return false;
+      const hdrs = Array.isArray(row.__rawHeaders) ? row.__rawHeaders : Object.keys(row);
+      return hdrs.some(h => {
+        const nh = normalizeArabicText(h);
+        return nh === 'كود الشاحنه' || nh === 'رمز الشاحنه' || nh === 'رقم الشاحنه' ||
+               nh === 'كود المركبه' || nh === 'truck code' || nh === 'vehicle code' ||
+               nh === 'truck no' || nh.includes('كود الشاحن') || nh.includes('رمز الشاحن');
+      });
+    }
+
     function findTruckCodeColVal(row) {
       if (!row || typeof row !== 'object') return '';
-      const keys = Object.keys(row).filter(k => k !== '__rowArr' && k !== 'rawRow');
       const explicitVal = cleanCellStr(getExactOrBestCol(
         row,
-        ['كود الشاحنة', 'كود الشاحنه', 'رمز الشاحنة', 'كود المركبة', 'كود المركبه', 'رقم الشاحنة', 'Truck Code', 'Vehicle Code', 'Truck No'],
+        ['كود الشاحنة', 'كود الشاحنه', 'رمز الشاحنة', 'كود المركبة', 'كود المركبه', 'رقم الشاحنة', 'الشاحنة', 'Truck Code', 'Vehicle Code', 'Truck No'],
         ['كود الشاحن', 'رمز الشاحن', 'كود المركب']
       ));
       if (explicitVal && !isSaudiPlatePattern(explicitVal)) return explicitVal;
-      if (Array.isArray(row.__rowArr) && row.__rowArr.length > 0) {
-        const firstCell = cleanCellStr(row.__rowArr[0]);
-        const firstNorm = normalizeArabicText(firstCell);
-        if (firstCell && !isSaudiPlatePattern(firstCell) && !firstNorm.includes('كود الشاحن') && !firstNorm.includes('رقم اللوح') && firstCell.length <= 14) return firstCell;
-      }
+
+      // إذا كان الجدول يحتوي أصلاً على عمود صريح لكود الشاحنة وكانت الخلية فارغة، لا نأخذ الرقم التسلسلي (#) ككود شاحنة!
+      if (hasExplicitTruckCodeHeader(row)) return '';
+
+      const keys = Object.keys(row).filter(k => !k.startsWith('__') && k !== 'rawRow');
       if (keys.length > 0) {
         const firstKeyNorm = normalizeArabicText(keys[0]);
-        if (!firstKeyNorm.includes('لوح') && !firstKeyNorm.includes('plate')) {
+        const isNonCodeCol = ['#', 'م', 'ت', 'مسلسل', 'تسلسل', 'no', 'id', 'seq'].includes(firstKeyNorm) ||
+          firstKeyNorm.startsWith('col_') ||
+          firstKeyNorm.includes('لوح') || firstKeyNorm.includes('plate') ||
+          firstKeyNorm.includes('بيان') || firstKeyNorm.includes('دول') ||
+          firstKeyNorm.includes('تاريخ') || firstKeyNorm.includes('سائق') ||
+          firstKeyNorm.includes('رحل') || firstKeyNorm.includes('ملاحظ');
+        if (!isNonCodeCol) {
           const firstVal = cleanCellStr(row[keys[0]]);
           if (firstVal && !isSaudiPlatePattern(firstVal) && firstVal.length <= 14) return firstVal;
         }
       }
+      if (row.__noHeader && Array.isArray(row.__rowArr) && row.__rowArr.length > 0) {
+        const firstCell = cleanCellStr(row.__rowArr[0]);
+        const firstNorm = normalizeArabicText(firstCell);
+        if (firstCell && !isSaudiPlatePattern(firstCell) && !firstNorm.includes('كود الشاحن') && !firstNorm.includes('رقم اللوح') && firstCell.length <= 14) return firstCell;
+      }
       return '';
     }
 
-    function parseExcelSmartRows(wb) {
+    // استخراج الورقة النشطة (activeTab) والأوراق المخفية والصفوف المخفية أو المفلترة مباشرة من بنية ملف .xlsx (OOXML)
+    async function extractXlsxHiddenRowsAndActiveTab(buf) {
+      const meta = { activeTab: -1, hiddenSheets: new Set(), hiddenRowsBySheetIdx: {} };
+      try {
+        if (!buf || typeof DecompressionStream === 'undefined') return meta;
+        const bytes = new Uint8Array(buf);
+        if (bytes.length < 22 || bytes[0] !== 0x50 || bytes[1] !== 0x4b) return meta;
+        const dv = new DataView(buf);
+        let eocd = -1;
+        const minPos = Math.max(0, bytes.length - 65557);
+        for (let i = bytes.length - 22; i >= minPos; i--) {
+          if (dv.getUint32(i, true) === 0x06054b50) {
+            eocd = i;
+            break;
+          }
+        }
+        if (eocd === -1) return meta;
+
+        const totalEntries = dv.getUint16(eocd + 10, true);
+        let pos = dv.getUint32(eocd + 16, true);
+        const entries = {};
+
+        for (let e = 0; e < totalEntries; e++) {
+          if (pos + 46 > bytes.length || dv.getUint32(pos, true) !== 0x02014b50) break;
+          const comp = dv.getUint16(pos + 10, true);
+          const csize = dv.getUint32(pos + 20, true);
+          const fnLen = dv.getUint16(pos + 28, true);
+          const exLen = dv.getUint16(pos + 30, true);
+          const cmLen = dv.getUint16(pos + 32, true);
+          const lho = dv.getUint32(pos + 42, true);
+          const rawName = new TextDecoder('utf-8').decode(bytes.subarray(pos + 46, pos + 46 + fnLen));
+          const normName = rawName.replace(/^\/+/, '');
+          entries[normName] = { comp, csize, lho };
+          pos += 46 + fnLen + exLen + cmLen;
+        }
+
+        const readZipEntryText = async (entryPath) => {
+          const cleanPath = String(entryPath || '').replace(/^\/+/, '');
+          const info = entries[cleanPath];
+          if (!info || info.lho + 30 > bytes.length) return '';
+          const lFnLen = dv.getUint16(info.lho + 26, true);
+          const lExLen = dv.getUint16(info.lho + 28, true);
+          const start = info.lho + 30 + lFnLen + lExLen;
+          if (start + info.csize > bytes.length) return '';
+          const slice = bytes.subarray(start, start + info.csize);
+          if (info.comp === 0) return new TextDecoder('utf-8').decode(slice);
+          if (info.comp === 8) {
+            const ds = new DecompressionStream('deflate-raw');
+            const writer = ds.writable.getWriter();
+            writer.write(slice);
+            writer.close();
+            const ab = await new Response(ds.readable).arrayBuffer();
+            return new TextDecoder('utf-8').decode(ab);
+          }
+          return '';
+        };
+
+        const wbXml = await readZipEntryText('xl/workbook.xml');
+        const relsXml = await readZipEntryText('xl/_rels/workbook.xml.rels');
+
+        const relTargetById = {};
+        if (relsXml) {
+          const relTags = relsXml.match(/<Relationship\b[^>]*>/gi) || [];
+          relTags.forEach(rt => {
+            const idM = rt.match(/\bId="([^"]+)"/i);
+            const tgM = rt.match(/\bTarget="([^"]+)"/i);
+            if (idM && tgM) {
+              let target = tgM[1].replace(/^\/+/, '');
+              if (!target.startsWith('xl/')) target = 'xl/' + target.replace(/^\.\/+/, '');
+              relTargetById[idM[1]] = target;
+            }
+          });
+        }
+
+        const sheetTargetsByIdx = {};
+        if (wbXml) {
+          const actMatch = wbXml.match(/\bactiveTab="(\d+)"/i);
+          meta.activeTab = actMatch ? Number(actMatch[1]) : 0;
+          const sheetTags = wbXml.match(/<sheet\b[^>]*>/gi) || [];
+          sheetTags.forEach((tag, idx) => {
+            if (/\bstate="(hidden|veryHidden)"/i.test(tag)) {
+              meta.hiddenSheets.add(idx);
+            }
+            const ridM = tag.match(/\br:id="([^"]+)"/i) || tag.match(/\bid="([^"]+)"/i);
+            if (ridM && relTargetById[ridM[1]]) {
+              sheetTargetsByIdx[idx] = relTargetById[ridM[1]];
+            } else {
+              sheetTargetsByIdx[idx] = `xl/worksheets/sheet${idx + 1}.xml`;
+            }
+          });
+        }
+
+        const sheetIndices = Object.keys(sheetTargetsByIdx).map(Number);
+        for (const sIdx of sheetIndices) {
+          const targetXmlPath = sheetTargetsByIdx[sIdx];
+          const xml = await readZipEntryText(targetXmlPath);
+          if (!xml) continue;
+          const hiddenSet = new Set();
+          const rowOpenTags = xml.match(/<row\b[^>]*>/gi) || [];
+          rowOpenTags.forEach(rt => {
+            if (/\bhidden="(1|true)"/i.test(rt) || /\bzeroHeight="(1|true)"/i.test(rt)) {
+              const rMatch = rt.match(/\br="(\d+)"/i);
+              if (rMatch) hiddenSet.add(Number(rMatch[1]));
+            }
+          });
+          meta.hiddenRowsBySheetIdx[sIdx] = hiddenSet;
+        }
+      } catch (err) {
+        console.warn('XLSX XML meta extraction fallback:', err);
+      }
+      return meta;
+    }
+
+    function parseExcelAllCandidateSheets(wb, xlsxMeta = null) {
       const sheetNames = wb.SheetNames || [];
+      if (!sheetNames.length) return { candidates: [], defaultSheet: null };
+
       const headerKeywords = [
         'كود الشاحنه', 'كود الشاحنة', 'رمز الشاحنه', 'رقم الشاحنه', 'رقم المركبه', 'كود المركبه',
         'رقم الرحله', 'رقم الرحلة', 'رقم البيان', 'الرحله',
         'فرع الوصول', 'الي فرع/اسم العرض', 'إلى فرع/اسم العرض', 'الي فرع', 'فرع الانطلاق', 'اسم السائق', 'السائق',
         'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/الحالة', 'حالة المركبة', 'Truck Status', 'Vehicle Status',
         'سجل السياره', 'سجل السيارة', 'رقم السجل', 'فرع التحميل', 'فرع التنزيل', 'موديل السياره', 'حجم السياره', 'اسم العميل',
-        'الدوله', 'الدولة', 'البيان', 'رقم اللوحه', 'عدد الشاحنات',
+        'انشئ في', 'أنشئ في', 'انشي في', 'أنشي في', 'انشي افي', 'تاريخ الانشاء', 'تاريخ الإنشاء',
+        'الدوله', 'الدولة', 'البيان', 'البيان / الوجهه', 'البيان / الوجهة', 'رقم اللوحه', 'عدد الشاحنات',
         'فرع البدايه', 'فرع البداية', 'محطات الوصول', 'مسار المحطات', 'المحطات', 'اسم القاعدة', 'الكبستي'
       ];
 
-      let bestGlobalResult = [];
+      const formatDecodedExcelDateCell = (dc) => {
+        const pad2 = (n) => String(n).padStart(2, '0');
+        const ymd = `${dc.y}-${pad2(dc.m)}-${pad2(dc.d)}`;
+        const sec = Math.floor(dc.S || 0);
+        if ((dc.H || 0) === 0 && (dc.M || 0) === 0 && sec === 0) return ymd;
+        return `${ymd} ${pad2(dc.H || 0)}:${pad2(dc.M || 0)}:${pad2(sec)}`;
+      };
 
-      for (const sName of sheetNames) {
+      const parseOneSheet = (sName, sIdx) => {
         const sheet = wb.Sheets[sName];
-        if (!sheet) continue;
-        // استخدام raw: true أو false مع معالجة التواريخ الرقمية بدقة
+        const isHiddenSheet = Boolean(wb.Workbook?.Sheets?.[sIdx]?.Hidden) || Boolean(xlsxMeta?.hiddenSheets?.has(sIdx));
+        if (!sheet) return null;
+        const decodedRange = (sheet['!ref'] && XLSX.utils?.decode_range) ? XLSX.utils.decode_range(sheet['!ref']) : null;
+        const startRow0 = decodedRange ? decodedRange.s.r : 0;
+        const startCol0 = decodedRange ? decodedRange.s.c : 0;
         const aoa = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
-        if (!aoa || aoa.length < 1) continue;
+        if (!aoa || aoa.length < 1) return null;
+
+        // قراءة خلايا التواريخ الرقمية في الإكسل مباشرة بصيغة YYYY-MM-DD من القيمة الرقمية للخلية لمنع انعكاس اليوم والشهر (MM/DD مقابل DD/MM)
+        if (decodedRange && XLSX.utils?.encode_cell && XLSX.SSF?.parse_date_code) {
+          for (let rIdx = 0; rIdx < aoa.length; rIdx++) {
+            const rowRef = aoa[rIdx];
+            if (!Array.isArray(rowRef)) continue;
+            for (let cIdx = 0; cIdx < rowRef.length; cIdx++) {
+              const addr = XLSX.utils.encode_cell({ r: startRow0 + rIdx, c: startCol0 + cIdx });
+              const rawCell = sheet[addr];
+              if (!rawCell) continue;
+              if (rawCell.t === 'd' && rawCell.v instanceof Date && !isNaN(rawCell.v.getTime())) {
+                rowRef[cIdx] = formatDateTimeStr(rawCell.v);
+              } else if (rawCell.t === 'n' && typeof rawCell.v === 'number' && rawCell.v > 20000 && rawCell.v < 90000) {
+                const wStr = normalizeDigitsAndMarks(rawCell.w || '');
+                const looksFormattedDate = (rawCell.z && XLSX.SSF.is_date && XLSX.SSF.is_date(String(rawCell.z))) ||
+                  (wStr !== '' && /^\d{1,4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,4}/.test(wStr)) ||
+                  (wStr !== '' && /^\d{1,2}[\/\-][A-Za-z\u0621-\u064A]{3,}[\/\-]\d{2,4}/.test(wStr));
+                if (looksFormattedDate) {
+                  const dc = XLSX.SSF.parse_date_code(rawCell.v);
+                  if (dc && dc.y >= 1990 && dc.y <= 2100 && dc.m >= 1 && dc.m <= 12 && dc.d >= 1 && dc.d <= 31) {
+                    rowRef[cIdx] = formatDecodedExcelDateCell(dc);
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        const rowProps = Array.isArray(sheet['!rows']) ? sheet['!rows'] : [];
+        const xmlHidden1Based = xlsxMeta?.hiddenRowsBySheetIdx?.[sIdx] || new Set();
+        const isAoaRowHidden = (aoaIdx) => {
+          const actualRow0 = startRow0 + aoaIdx;
+          return Boolean(rowProps[actualRow0]?.hidden) || xmlHidden1Based.has(actualRow0 + 1);
+        };
 
         let headerIdx = -1;
         let bestScore = 0;
 
         for (let r = 0; r < Math.min(35, aoa.length); r++) {
+          if (isAoaRowHidden(r)) continue;
           const rowCells = (aoa[r] || []).map(c => normalizeArabicText(cleanCellStr(c))).filter(Boolean);
           if (rowCells.length < 2) continue;
           let score = 0;
@@ -3074,9 +3428,9 @@
           }
         }
 
-        // إذا لم يُعثر على ترويسة معروفة، نبحث عن أول صف غير فارغ يحتوي على عمودين أو أكثر
         if (headerIdx === -1) {
           for (let r = 0; r < Math.min(15, aoa.length); r++) {
+            if (isAoaRowHidden(r)) continue;
             const nonEmpty = (aoa[r] || []).filter(c => cleanCellStr(c) !== '');
             if (nonEmpty.length >= 2) {
               headerIdx = r;
@@ -3099,39 +3453,158 @@
           return clean;
         });
 
-        const result = [];
+        const visibleRows = [];
         for (let r = headerIdx + 1; r < aoa.length; r++) {
+          if (isAoaRowHidden(r)) continue; // تجاهل أي صف مخفي أو مستبعد بالفلتر داخل الإكسل
           const rowArr = (aoa[r] || []).map(c => cleanCellStr(c));
-          if (!rowArr.some(c => c !== '')) continue;
-          const obj = { __rowArr: rowArr, __rawHeaders: headers };
+          const nonEmptyCells = rowArr.filter(c => c !== '');
+          if (!nonEmptyCells.length) continue;
+          // تجاهل الصفوف الفارغة التي لا تحتوي إلا على رقم تسلسلي يتيم في خلية واحدة
+          if (nonEmptyCells.length === 1 && /^\d{1,5}$/.test(nonEmptyCells[0])) continue;
+          const obj = { __rowArr: rowArr, __rawHeaders: headers, __sheetName: sName };
           headers.forEach((h, cIdx) => {
             obj[h] = rowArr[cIdx] !== undefined ? rowArr[cIdx] : '';
           });
-          result.push(obj);
+          visibleRows.push(obj);
         }
 
-        // في حال كان الملف (مثل ملف خطوط السير) عبارة عن صفوف بيانات مباشرة بدون صف عنوان علوي
+        let finalRows = visibleRows;
         if (bestScore === 0 && aoa.length >= 1) {
           const directRows = [];
           for (let r = 0; r < aoa.length; r++) {
+            if (isAoaRowHidden(r)) continue;
             const rowArr = (aoa[r] || []).map(c => cleanCellStr(c));
             if (rowArr.filter(c => c !== '').length >= 2) {
-              const obj = { __rowArr: rowArr, __noHeader: true };
+              const obj = { __rowArr: rowArr, __noHeader: true, __sheetName: sName };
               rowArr.forEach((val, idx) => { obj[`COL_${idx}`] = val; });
               directRows.push(obj);
             }
           }
-          if (directRows.length > result.length) {
-            if (directRows.length > bestGlobalResult.length) bestGlobalResult = directRows;
-            continue;
+          if (directRows.length > finalRows.length) {
+            finalRows = directRows;
           }
         }
 
-        if (result.length > bestGlobalResult.length) {
-          bestGlobalResult = result;
+        return {
+          sName,
+          sIdx,
+          isHiddenSheet,
+          bestScore,
+          headers: headers.filter(h => !h.startsWith('COL_')),
+          rows: finalRows
+        };
+      };
+
+      const parsedSheets = sheetNames.map((nm, idx) => parseOneSheet(nm, idx)).filter(x => x && x.rows.length > 0);
+      if (!parsedSheets.length) return { candidates: [], defaultSheet: null };
+
+      const visibleCandidates = parsedSheets.filter(s => !s.isHiddenSheet);
+      const pool = visibleCandidates.length > 0 ? visibleCandidates : parsedSheets;
+
+      const resolvedActiveTab = (xlsxMeta && Number.isInteger(xlsxMeta.activeTab) && xlsxMeta.activeTab >= 0)
+        ? xlsxMeta.activeTab
+        : Number(wb.Workbook?.Views?.[0]?.activeTab);
+
+      let defaultSheet = null;
+      if (Number.isInteger(resolvedActiveTab) && resolvedActiveTab >= 0) {
+        const activeParsed = pool.find(s => s.sIdx === resolvedActiveTab);
+        if (activeParsed && (activeParsed.bestScore > 0 || pool.every(s => s.bestScore === 0))) {
+          defaultSheet = activeParsed;
         }
       }
-      return bestGlobalResult;
+      if (!defaultSheet) {
+        defaultSheet = pool.find(s => s.bestScore > 0) || pool[0];
+      }
+
+      pool.forEach(s => {
+        s.isActiveTab = (defaultSheet && s.sIdx === defaultSheet.sIdx);
+      });
+
+      return { candidates: pool, defaultSheet };
+    }
+
+    function parseExcelSmartRows(wb, xlsxMeta = null) {
+      const { defaultSheet } = parseExcelAllCandidateSheets(wb, xlsxMeta);
+      return defaultSheet ? defaultSheet.rows : [];
+    }
+
+    let __sheetPickerResolver = null;
+    function chooseExcelSheetInteractive(candidates, fileName = '', kind = '') {
+      if (!Array.isArray(candidates) || !candidates.length) return Promise.resolve([]);
+      if (candidates.length === 1) return Promise.resolve(candidates[0].rows);
+
+      // فلترة الأوراق التي تحتوي ترويسة مطابقة إن وجدت
+      const scored = candidates.filter(c => c.bestScore > 0);
+      const effectiveList = scored.length > 0 ? scored : candidates;
+      if (effectiveList.length === 1) return Promise.resolve(effectiveList[0].rows);
+
+      const modal = document.getElementById('excel-sheet-picker-modal');
+      const body = document.getElementById('excel-sheet-picker-body');
+      const sub = document.getElementById('excel-sheet-picker-subtitle');
+      if (!modal || !body) {
+        const def = effectiveList.find(c => c.isActiveTab) || effectiveList[0];
+        return Promise.resolve(def.rows);
+      }
+
+      if (sub) {
+        sub.textContent = `الملف (${fileName || 'Excel'}) يحتوي على (${effectiveList.length}) أوراق عمل — اختر الورقة المحدّثة لاعتمادها:`;
+      }
+
+      // ترتيب الورقة النشطة عند الحفظ أولاً لتسهيل الاختيار بنقرة واحدة
+      const ordered = [...effectiveList].sort((a, b) => (b.isActiveTab ? 1 : 0) - (a.isActiveTab ? 1 : 0) || a.sIdx - b.sIdx);
+      window.__currentSheetPickerCandidates = ordered;
+
+      body.innerHTML = ordered.map((c, idx) => {
+        let previewCount = c.rows.filter(r => !isSummaryTotalRow(r)).length;
+        if (kind === 'intl') {
+          try { previewCount = mapIntlRows(c.rows).length; } catch (e) {}
+        } else if (kind === 'trips') {
+          try { previewCount = mapTripsRows(c.rows).length; } catch (e) {}
+        } else if (kind === 'cars') {
+          try { previewCount = mapCarsRows(c.rows).length; } catch (e) {}
+        }
+        const colsPreview = (c.headers || []).slice(0, 5).join(' ، ');
+        return `
+          <button type="button" onclick="confirmExcelSheetSelection(${idx})" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 transition flex items-center justify-between gap-3 ${c.isActiveTab ? 'bg-amber-50/90 border-amber-500 hover:bg-amber-100/80 shadow-xs' : 'bg-white border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40'}">
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs sm:text-sm font-black text-slate-900">📄 ${c.sName}</span>
+                ${c.isActiveTab ? '<span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-black">⭐ الورقة المفتوحة عند الحفظ</span>' : ''}
+              </div>
+              ${colsPreview ? `<div class="text-[10px] font-bold text-slate-500 mt-1 truncate">الأعمدة: ${colsPreview}</div>` : ''}
+            </div>
+            <div class="shrink-0 text-center px-3 py-1.5 rounded-xl ${c.isActiveTab ? 'bg-amber-600 text-white' : 'bg-slate-800 text-white'}">
+              <div class="text-sm font-black leading-none">${previewCount}</div>
+              <div class="text-[9.5px] font-bold mt-0.5">سجل فعلي</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      modal.classList.remove('hidden');
+      return new Promise((resolve) => {
+        __sheetPickerResolver = resolve;
+      });
+    }
+
+    function confirmExcelSheetSelection(idx) {
+      const list = window.__currentSheetPickerCandidates || [];
+      const chosen = list[idx];
+      document.getElementById('excel-sheet-picker-modal')?.classList.add('hidden');
+      const res = __sheetPickerResolver;
+      __sheetPickerResolver = null;
+      if (typeof res === 'function') {
+        res(chosen ? chosen.rows : []);
+      }
+    }
+
+    function cancelExcelSheetPicker() {
+      document.getElementById('excel-sheet-picker-modal')?.classList.add('hidden');
+      const res = __sheetPickerResolver;
+      __sheetPickerResolver = null;
+      if (typeof res === 'function') {
+        res(null);
+      }
     }
 
     function parseHtmlTableFallback(textStr) {
@@ -3140,12 +3613,16 @@
         const doc = new DOMParser().parseFromString(textStr, 'text/html');
         const tables = Array.from(doc.querySelectorAll('table'));
         if (!tables.length) return null;
-        // اختيار الجدول الأكبر في الملف
         tables.sort((a, b) => b.querySelectorAll('tr').length - a.querySelectorAll('tr').length);
         const targetTable = tables[0];
-        const aoa = Array.from(targetTable.querySelectorAll('tr')).map(tr =>
-          Array.from(tr.querySelectorAll('th, td')).map(td => cleanCellStr(td.textContent))
-        ).filter(r => r.some(c => c !== ''));
+        const aoa = Array.from(targetTable.querySelectorAll('tr'))
+          .filter(tr => {
+            if (tr.hasAttribute('hidden')) return false;
+            const st = (tr.getAttribute('style') || '').toLowerCase().replace(/\s+/g, '');
+            return !st.includes('display:none');
+          })
+          .map(tr => Array.from(tr.querySelectorAll('th, td')).map(td => cleanCellStr(td.textContent)))
+          .filter(r => r.some(c => c !== ''));
         if (!aoa.length) return null;
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         const wb = XLSX.utils.book_new();
@@ -3156,13 +3633,17 @@
       }
     }
 
-    async function readAnySpreadsheetFile(file) {
+    async function readAnySpreadsheetFile(file, kind = '') {
       const buf = await file.arrayBuffer();
+      const xlsxMeta = await extractXlsxHiddenRowsAndActiveTab(buf);
       try {
-        const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+        const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellStyles: true });
         if (wb && wb.SheetNames && wb.SheetNames.length) {
-          const rows = parseExcelSmartRows(wb);
-          if (rows.length) return rows;
+          const { candidates, defaultSheet } = parseExcelAllCandidateSheets(wb, xlsxMeta);
+          if (candidates.length > 1 && kind) {
+            return await chooseExcelSheetInteractive(candidates, file.name, kind);
+          }
+          if (defaultSheet && defaultSheet.rows.length) return defaultSheet.rows;
         }
       } catch (e1) {}
 
@@ -3180,7 +3661,11 @@
 
       try {
         const wbStr = XLSX.read(textStr, { type: 'string', cellDates: false });
-        return parseExcelSmartRows(wbStr);
+        const { candidates, defaultSheet } = parseExcelAllCandidateSheets(wbStr);
+        if (candidates.length > 1 && kind) {
+          return await chooseExcelSheetInteractive(candidates, file.name, kind);
+        }
+        return defaultSheet ? defaultSheet.rows : [];
       } catch (e2) {
         return [];
       }
@@ -3290,8 +3775,23 @@
       }).filter(t => (t.truckCode && t.truckCode !== '-') || (t.destBranch && t.destBranch !== '-'));
     }
 
+    function deduplicateIntlMappedTrucks(mappedList) {
+      if (!Array.isArray(mappedList) || !mappedList.length) return [];
+      // إذا تكرر نفس كود الشاحنة الفعلي مرتين في نفس الورقة نعتمد آخر ظهور له حتى لا تُحسب الشاحنة مرتين في مجموعتين
+      const lastIdxByCode = new Map();
+      mappedList.forEach((item, idx) => {
+        const k = normalizeCodeOrPlateKey(item?.truckCode);
+        if (k && k !== '-') lastIdxByCode.set(k, idx);
+      });
+      return mappedList.filter((item, idx) => {
+        const k = normalizeCodeOrPlateKey(item?.truckCode);
+        if (!k || k === '-') return true;
+        return lastIdxByCode.get(k) === idx;
+      });
+    }
+
     function mapIntlRows(rawList) {
-      return (rawList || []).filter(r => !isSummaryTotalRow(r)).map((r, idx) => {
+      const mapped = (rawList || []).filter(r => !isSummaryTotalRow(r)).map((r, idx) => {
         const src = r.rawRow || r;
         const arr = Array.isArray(src.__rowArr) ? src.__rowArr : [];
 
@@ -3424,13 +3924,20 @@
         const destBranch = isOman ? 'ميناء الدقم ، مسقط' : ((rawDestCol && !isDateOrNumericNoise(rawDestCol)) ? rawDestCol : country);
 
         const plateNo = extractTruckPlateFromRow(src, r, arr);
-        const notes = cleanCellStr(getExactOrBestCol(
+        const rawNotesVal = cleanCellStr(getExactOrBestCol(
           src,
           ['ملاحظات', 'ملاحظة', 'الملاحظات', 'ملاحظه', 'بيان إضافي', 'Notes', 'Note', 'Remarks'],
           ['ملاحظ', 'remark', 'note']
         )) || cleanCellStr(r.notes) || '';
+        const notes = rawNotesVal === '-' ? '' : rawNotesVal;
 
-        return {
+        const summaryCountVal = Number(getExactOrBestCol(
+          src,
+          ['عدد الشاحنات', 'عدد الناقلات', 'العدد', 'Truck Count', 'Count'],
+          ['عدد الشاحن']
+        )) || 0;
+
+        const baseObj = {
           id: rowId,
           rawRow: src,
           tripNo,
@@ -3449,11 +3956,122 @@
           status,
           isIntlTagged: true
         };
-      }).filter(t => (t.truckCode && t.truckCode !== '-') || t.statement || t.country);
+
+        const sheetHasTruckCol = hasExplicitTruckCodeHeader(src);
+        const hasSummaryCountHeader = Array.isArray(src.__rawHeaders) && src.__rawHeaders.some(h => normalizeArabicText(h).includes('عدد الشاحن'));
+
+        // إذا كان الجدول تفصيلياً للشاحنات (يحتوي على عمود كود الشاحنة ولا يعتمد على عمود عدد الشاحنات)، فإن أي صف حُذف منه كود الشاحنة يُستبعد تماماً!
+        if (sheetHasTruckCol && !hasSummaryCountHeader && (!truckCode || truckCode === '-')) {
+          return [];
+        }
+
+        if ((!truckCode || truckCode === '-') && hasSummaryCountHeader) {
+          if (summaryCountVal <= 0) return [];
+          const expanded = [];
+          for (let n = 1; n <= summaryCountVal; n++) {
+            expanded.push({
+              ...baseObj,
+              id: `${rowId}_S${n}`,
+              truckCode: `-`,
+              isSummaryExpanded: true
+            });
+          }
+          return expanded;
+        }
+
+        // استبعاد أي صف وهمي لا يحتوي على كود شاحنة فعلي ولا بيان حقيقي من الملف
+        const rawStmtInFile = cleanCellStr(getExactOrBestCol(src, ['البيان', 'تفصيل البيان', 'البيان / الوجهة', 'Statement', 'Description'], ['البيان'])) || cleanCellStr(r.statement);
+        if ((!truckCode || truckCode === '-') && !rawStmtInFile) {
+          return [];
+        }
+
+        return [baseObj];
+      }).flat().filter(t => (t.truckCode && t.truckCode !== '-') || (t.isSummaryExpanded && t.statement) || (t.statement && t.statement !== 'دولي'));
+      return deduplicateIntlMappedTrucks(mapped);
+    }
+
+    // تطبيع اسم عمود (أنشئ في) لاستيعاب كافة الهجاءات العربية والإنجليزية مع استبعاد أعمدة (أنشئ بواسطة / فرع الإنشاء / الوصول المتوقع)
+    function normalizeCreatedColHeader(str) {
+      return String(str ?? '')
+        .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+        .trim()
+        .replace(/[\u064B-\u065F\u0670]/g, '')
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ؤ/g, 'و')
+        .replace(/[ئى]/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/يء(?=\s|$)/g, 'ي')
+        .replace(/\s+/g, ' ')
+        .toLowerCase();
+    }
+
+    function extractCarCreatedRawFromRow(src, fallbackObj = null) {
+      if (src && typeof src === 'object') {
+        const keys = Object.keys(src).filter(k => !k.startsWith('__') && k !== 'rawRow');
+        const excludedTokens = [
+          'بواسط', 'من قبل', 'مستخدم', 'موظف', 'فرع', 'عميل', 'وصول', 'تنزيل',
+          'تحميل', 'تسليم', 'متوقع', 'تعديل', 'تحديث', 'حاله',
+          'by', 'user', 'uid', 'write', 'update'
+        ];
+        const exactCreatedNames = new Set([
+          'انشي في', 'انشي افي', 'انشا في', 'انشي بتاريخ', 'انشا بتاريخ',
+          'تاريخ الانشاء', 'تاريخ الانشا', 'تاريخ الادخال', 'وقت الانشاء',
+          'created on', 'created at', 'created date', 'create date', 'creation date'
+        ]);
+
+        // 1. مطابقة تامة لعمود (أنشئ في)
+        for (const k of keys) {
+          const nk = normalizeCreatedColHeader(k);
+          if (!nk || excludedTokens.some(tok => nk.includes(tok))) continue;
+          if (exactCreatedNames.has(nk) || nk.endsWith('/انشي في') || nk.endsWith('/انشي افي') || nk.endsWith('/تاريخ الانشاء')) {
+            const v = src[k];
+            if (v !== '' && v !== null && v !== undefined && cleanCellStr(v) !== '-') return v;
+          }
+        }
+
+        // 2. مطابقة جزئية آمنة لعمود (أنشئ في) فقط مع استبعاد (أنشئ بواسطة) وأي عمود غير تاريخي
+        for (const k of keys) {
+          const nk = normalizeCreatedColHeader(k);
+          if (!nk || excludedTokens.some(tok => nk.includes(tok))) continue;
+          if (
+            nk.includes('انشي في') || nk.includes('انشي افي') || nk.includes('انشا في') ||
+            nk.includes('تاريخ الانشا') || nk.includes('تاريخ الادخال') ||
+            nk.includes('created on') || nk.includes('created at') ||
+            nk.includes('create date') || nk.includes('creation date')
+          ) {
+            const v = src[k];
+            if (v !== '' && v !== null && v !== undefined && cleanCellStr(v) !== '-') return v;
+          }
+        }
+      }
+      if (fallbackObj && typeof fallbackObj === 'object') {
+        return fallbackObj.createdAtText || fallbackObj.createdAt || '';
+      }
+      return '';
+    }
+
+    function detectColumnPreferMDY(rawValues) {
+      let dmyHits = 0;
+      let mdyHits = 0;
+      (rawValues || []).forEach(v => {
+        if (!v || v instanceof Date || typeof v === 'number') return;
+        const s = normalizeDigitsAndMarks(v);
+        const m = s.match(/^(\d{1,2})[-\/\.](\d{1,2})[-\/\.](\d{2}|\d{4})(?:\D|$)/);
+        if (!m) return;
+        const p1 = Number(m[1]);
+        const p2 = Number(m[2]);
+        if (p1 > 12 && p2 >= 1 && p2 <= 12) dmyHits++;
+        else if (p2 > 12 && p1 >= 1 && p1 <= 12) mdyHits++;
+      });
+      return mdyHits > dmyHits;
     }
 
     function mapCarsRows(rawList) {
-      return (rawList || []).filter(r => !isSummaryTotalRow(r)).map((r, idx) => {
+      const validRows = (rawList || []).filter(r => !isSummaryTotalRow(r));
+      const createdSamples = validRows.map(r => extractCarCreatedRawFromRow(r.rawRow || r, r));
+      const preferMDYForCreated = detectColumnPreferMDY(createdSamples);
+
+      return validRows.map((r, idx) => {
         const src = r.rawRow || r;
         const arr = Array.isArray(src.__rowArr) ? src.__rowArr : [];
 
@@ -3493,15 +4111,14 @@
         if (!chassisNo) chassisNo = '-';
 
         const expectedDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ الوصول المتوقع للعميل', 'تاريخ الوصول المتوقع', 'تاريخ التسليم', 'Expected Date'], ['الوصول المتوقع', 'تاريخ التسليم']) || r.expectedDate);
-        let createdRaw = getExactOrBestCol(src, ['أنشئ في', 'انشئ في', 'تاريخ الإنشاء', 'تاريخ الانشاء', 'تاريخ الإدخال', 'تاريخ الادخال', 'Created At', 'Created Date', 'Creation Date'], ['انشئ في', 'تاريخ الانشاء', 'تاريخ الادخال', 'created']) || r.createdAt;
-        if (!createdRaw && src) {
-          const matchedKey = Object.keys(src).find(k => {
-            const nk = normalizeArabicText(k);
-            return nk.includes('انش') || nk.includes('ادخال') || nk.includes('creat');
-          });
-          if (matchedKey) createdRaw = src[matchedKey];
-        }
-        const createdAt = parseAnyDate(createdRaw);
+
+        // قراءة تاريخ وشهر الإنشاء حصرياً من عمود (أنشئ في) فقط وحفظ الشهر كنص ثابت YYYY-MM لمنع أي إزاحة زمنية
+        const createdRaw = extractCarCreatedRawFromRow(src, r);
+        const createdAt = parseAnyDate(createdRaw, preferMDYForCreated);
+        const createdAtText = createdAt ? formatDateTimeStr(createdAt) : '';
+        const createdYm = createdAt
+          ? `${createdAt.getFullYear()}-${String(createdAt.getMonth() + 1).padStart(2, '0')}`
+          : '';
 
         return {
           rawRow: src,
@@ -3516,6 +4133,8 @@
           chassisNo,
           expectedDate,
           createdAt,
+          createdAtText,
+          createdYm,
           qty: 1
         };
       }).filter(c => (c.loadBranch && c.loadBranch !== '-') || (c.destBranch && c.destBranch !== '-') || (c.model && c.model !== '-'));
@@ -3572,6 +4191,7 @@
         protectExternalMaint: state.protectExternalMaint !== false,
         fileMeta: state.fileMeta,
         intlEdits: state.intlEdits || {},
+        intlEditsResetMs: Number(state.intlEditsResetMs) || 0,
         intlTruckNotes: state.intlTruckNotes || {},
         branchDirectory: state.branchDirectory,
         capacityRules: state.capacityRules,
@@ -3590,7 +4210,7 @@
     window.buildFullPersistentPayload = buildFullPersistentPayload;
 
     async function persistActiveDataset(syncCloud = true) {
-      const localPayload = buildFullPersistentPayload(false);
+      const localPayload = buildFullPersistentPayload(true);
       await dbSet(STORAGE_KEYS.ACTIVE_DATA, localPayload);
       await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, state.intlTruckRegistry || []);
       await dbSet(STORAGE_KEYS.INTL_EDITS, state.intlEdits || {});
@@ -3607,10 +4227,14 @@
       }
     }
 
-    // الحفظ الفوري عند إغلاق التطبيق أو تحديث المتصفح
+    // الحفظ الفوري عند إغلاق التطبيق أو تحديث المتصفح (دون الكتابة فوق تبويب آخر رفع ملفاً أحدث)
     function forceSaveOnExit() {
       try {
-        const payload = buildFullPersistentPayload();
+        const existingRaw = safeParseStorage(STORAGE_KEYS.ACTIVE_DATA, null);
+        const existingMs = Number(existingRaw?.fileMeta?.lastUploadMs) || 0;
+        const currentMs = Number(state.fileMeta?.lastUploadMs) || 0;
+        if (existingMs > currentMs && currentMs > 0) return;
+        const payload = buildFullPersistentPayload(true);
         payload.closedAt = new Date().toISOString();
         localStorage.setItem(STORAGE_KEYS.ACTIVE_DATA, JSON.stringify(payload));
         localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_REGISTRY, JSON.stringify(state.intlTruckRegistry || []));
@@ -3645,25 +4269,36 @@
         ).filter(Boolean);
       }
       if (Array.isArray(data.intlRaw)) {
-        if (data.intlRaw.length > 0 || !state.intlRaw || state.intlRaw.length === 0) {
-          state.intlRaw = data.intlRaw.map(r => {
-            if (!r || typeof r !== 'object') return null;
-            if (r.rawRow) return mapIntlRows([r])[0];
-            return {
-              ...r,
-              country: r.country || 'دولي',
-              statement: r.statement || r.country || 'دولي',
-              entryDate: parseAnyDate(r.entryDate),
-              isIntlTagged: true
-            };
-          }).filter(Boolean);
-        }
+        state.intlRaw = data.intlRaw.map(r => {
+          if (!r || typeof r !== 'object') return null;
+          if (r.rawRow) return mapIntlRows([r])[0];
+          return {
+            ...r,
+            country: r.country || 'دولي',
+            statement: r.statement || r.country || 'دولي',
+            entryDate: parseAnyDate(r.entryDate),
+            isIntlTagged: true
+          };
+        }).filter(Boolean);
       }
       if (Array.isArray(data.carsRaw)) {
-        state.carsRaw = data.carsRaw.map(r => (r && r.recordNo && r.loadBranch && !r.rawRow)
-          ? { ...r, expectedDate: parseAnyDate(r.expectedDate), createdAt: parseAnyDate(r.createdAt), qty: 1 }
-          : mapCarsRows([r])[0]
-        ).filter(Boolean);
+        state.carsRaw = data.carsRaw.map(r => {
+          if (r && r.recordNo && r.loadBranch && !r.rawRow) {
+            const restoredCreated = parseAnyDate(r.createdAtText || r.createdAt);
+            const validStoredYm = (r.createdYm && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(r.createdYm).trim()))
+              ? String(r.createdYm).trim()
+              : (restoredCreated ? `${restoredCreated.getFullYear()}-${String(restoredCreated.getMonth() + 1).padStart(2, '0')}` : '');
+            return {
+              ...r,
+              expectedDate: parseAnyDate(r.expectedDate),
+              createdAt: restoredCreated,
+              createdAtText: cleanCellStr(r.createdAtText) || (restoredCreated ? formatDateTimeStr(restoredCreated) : ''),
+              createdYm: validStoredYm,
+              qty: 1
+            };
+          }
+          return mapCarsRows([r])[0];
+        }).filter(Boolean);
       }
       if (Array.isArray(data.extRaw)) {
         state.extRaw = data.extRaw.map(r => (r && r.clientName && !r.rawRow) ? { ...r } : mapExtRows([r])[0]).filter(Boolean);
@@ -3688,12 +4323,16 @@
         if (typeof dedicatedProt === 'boolean') state.protectExternalMaint = dedicatedProt;
       }
       if (data.fileMeta) state.fileMeta = data.fileMeta;
+      const incomingResetMs = Number(data.intlEditsResetMs) || 0;
+      const localResetMs = Number(state.intlEditsResetMs) || 0;
+      state.intlEditsResetMs = Math.max(incomingResetMs, localResetMs);
+
       const dedicatedIntlEdits = await dbGet(STORAGE_KEYS.INTL_EDITS);
       const mergedIntlEdits = {};
       [dedicatedIntlEdits, state.intlEdits, data.intlEdits].forEach(srcObj => {
         if (!srcObj || typeof srcObj !== 'object') return;
         Object.entries(srcObj).forEach(([k, v]) => {
-          if (!v || typeof v !== 'object') return;
+          if (!v || typeof v !== 'object' || k.startsWith('ALT__') || k.startsWith('INTL_ROW_')) return;
           const prev = mergedIntlEdits[k];
           if (!prev || (Number(v.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
             mergedIntlEdits[k] = { ...(prev || {}), ...v };
@@ -3708,13 +4347,23 @@
         if (!srcObj || typeof srcObj !== 'object') return;
         Object.entries(srcObj).forEach(([k, v]) => {
           if (!v || typeof v !== 'object') return;
+          const cleaned = { ...v };
+          delete cleaned.groupFallbackNote;
           const prev = mergedIntlTruckNotes[k];
-          if (!prev || (Number(v.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
-            mergedIntlTruckNotes[k] = { ...(prev || {}), ...v };
+          if (!prev || (Number(cleaned.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
+            mergedIntlTruckNotes[k] = { ...(prev || {}), ...cleaned };
           }
         });
       });
       state.intlTruckNotes = mergedIntlTruckNotes;
+
+      // إبقاء الملاحظات الخاصة بالبيانات المذكورة فقط في ملف الدولي الحالي وحذف أي بقايا لمجموعات قديمة محذوفة
+      if (Array.isArray(state.intlRaw) && state.intlRaw.length > 0) {
+        pruneIntlNotesForUploadedRows(state.intlRaw);
+      } else if (Array.isArray(data.intlRaw) && data.intlRaw.length === 0 && !state.fileMeta?.intl) {
+        state.intlEdits = {};
+        state.intlTruckNotes = {};
+      }
       if (Array.isArray(data.branchDirectory) && data.branchDirectory.length) state.branchDirectory = data.branchDirectory;
       if (Array.isArray(data.capacityRules) && data.capacityRules.length) state.capacityRules = data.capacityRules;
       if (Array.isArray(data.routeRules)) state.routeRules = data.routeRules;
@@ -3821,9 +4470,13 @@
         return;
       }
       try {
-        const rows = await readAnySpreadsheetFile(file);
+        const rows = await readAnySpreadsheetFile(file, kind);
+        if (rows === null) {
+          // ألغى المستخدم نافذة اختيار ورقة العمل
+          return;
+        }
         if (!rows.length) {
-          showToast('⚠️ لم يتم العثور على صفوف بيانات صالحة في الملف (تأكد من وجود بيانات في الورقة الأولى)', 'error');
+          showToast('⚠️ لم يتم العثور على صفوف بيانات ظاهرة وصالحة في الورقة المختارة', 'error');
           return;
         }
         const nowUp = new Date();
@@ -3855,16 +4508,26 @@
           state.fileMeta = { trips: null, intl: null, cars: null, ext: null };
         }
 
+        if (!window.__localKindUploadMs) window.__localKindUploadMs = {};
+        window.__localKindUploadMs[kind] = nowMs;
+        recordSyncKindUploadStamp(kind, nowMs, mappedCount, false);
+
         let autoMaintAddedCount = 0;
         if (kind === 'trips') {
           state.tripsRaw = nextMapped;
           state.fileMeta.trips = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
           autoMaintAddedCount = syncAutoMaintenanceTrucksFromTrips(true);
         } else if (kind === 'intl') {
+          // استبدال بيانات الدولي بالكامل بالملف الجديد وحذف أي مجموعات غير مذكورة في الملف المرفوع مع ربط الملاحظات باسم البيان
           state.intlRaw = nextMapped;
+          state.intlEditsResetMs = nowMs;
+          pruneIntlNotesForUploadedRows(nextMapped);
+          await dbSet(STORAGE_KEYS.INTL_EDITS, state.intlEdits);
+          await dbSet(STORAGE_KEYS.INTL_TRUCK_NOTES, state.intlTruckNotes);
           state.fileMeta.intl = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
         } else if (kind === 'cars') {
           state.carsRaw = nextMapped;
+          state.createdMonthFilter = '';
           state.fileMeta.cars = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
         } else if (kind === 'ext') {
           state.extRaw = nextMapped;
@@ -3873,15 +4536,33 @@
 
         state.fileMeta.lastUploadStamp = stamp;
         state.fileMeta.lastUploadMs = nowMs;
+        window.__localLastUploadMs = nowMs;
+
+        if (kind === 'intl') {
+          state.intlPageDetailFilter = { mode: 'NONE', key: '' };
+          const gSearch = document.getElementById('intl-page-group-search');
+          if (gSearch) gSearch.value = '';
+          const dSearch = document.getElementById('intl-search-input');
+          if (dSearch) dSearch.value = '';
+        }
 
         updateUploadStatusLabels();
         processAllData();
         renderFleetReportPage();
-        await persistActiveDataset();
-        await saveCurrentSnapshot(`رفع ملف: ${file.name}`);
+        if (typeof renderDeficitPage === 'function') renderDeficitPage();
+        if (typeof renderSurplusPage === 'function') renderSurplusPage();
+        if (typeof renderDelayedPage === 'function') renderDelayedPage();
+        if (typeof renderIntlRegistryPage === 'function') renderIntlRegistryPage();
+
+        await persistActiveDataset(true);
+        try {
+          await saveCurrentSnapshot(`رفع ملف: ${file.name}`);
+        } catch (snapErr) {
+          console.warn('Snapshot save warning:', snapErr);
+        }
         showToast(autoMaintAddedCount > 0
           ? `✅ تم رفع (${file.name}) — ${mappedCount} سجل، وإدراج (${autoMaintAddedCount}) شاحنة تلقائياً تحت صيانة البسامي`
-          : `✅ تم رفع وحفظ ملف (${file.name}) — ${mappedCount} سجل بنجاح`);
+          : `✅ تم رفع وتحديث البيانات من (${file.name}) — ${mappedCount} سجل بنجاح`);
       } catch (err) {
         console.error(err);
         showToast('❌ تعذر قراءة ملف الإكسل', 'error');
@@ -3948,10 +4629,24 @@
           Boolean(m.isManualMaint) || !m.autoFromTripStatus || (m.workshop && m.workshop !== 'صيانة البسامي')
         );
       }
-      else if (kind === 'intl') state.intlRaw = [];
+      else if (kind === 'intl') {
+        state.intlRaw = [];
+        state.intlPageDetailFilter = { mode: 'NONE', key: '' };
+      }
       else if (kind === 'cars') state.carsRaw = [];
       else if (kind === 'ext') state.extRaw = [];
-      if (state.fileMeta) state.fileMeta[kind] = null;
+      const clearMs = Date.now();
+      if (!window.__localKindUploadMs) window.__localKindUploadMs = {};
+      window.__localKindUploadMs[kind] = clearMs;
+      window.__localLastUploadMs = clearMs;
+      recordSyncKindUploadStamp(kind, clearMs, 0, true);
+      if (kind === 'intl') {
+        state.intlEdits = {};
+        state.intlTruckNotes = {};
+        await dbSet(STORAGE_KEYS.INTL_EDITS, {});
+        await dbSet(STORAGE_KEYS.INTL_TRUCK_NOTES, {});
+      }
+      if (state.fileMeta) state.fileMeta[kind] = { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearMs, cleared: true };
       recomputeLatestExcelUploadStamp();
       updateUploadStatusLabels();
       processAllData();
@@ -3973,7 +4668,20 @@
       state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m =>
         Boolean(m.isManualMaint) || !m.autoFromTripStatus || (m.workshop && m.workshop !== 'صيانة البسامي')
       );
-      state.fileMeta = { trips: null, intl: null, cars: null, ext: null, lastUploadStamp: '', lastUploadMs: 0 };
+      const clearAllMs = Date.now();
+      ['trips', 'intl', 'cars', 'ext'].forEach(k => recordSyncKindUploadStamp(k, clearAllMs, 0, true));
+      state.intlEdits = {};
+      state.intlTruckNotes = {};
+      await dbSet(STORAGE_KEYS.INTL_EDITS, {});
+      await dbSet(STORAGE_KEYS.INTL_TRUCK_NOTES, {});
+      state.fileMeta = {
+        trips: { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearAllMs, cleared: true },
+        intl: { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearAllMs, cleared: true },
+        cars: { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearAllMs, cleared: true },
+        ext: { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearAllMs, cleared: true },
+        lastUploadStamp: '',
+        lastUploadMs: clearAllMs
+      };
       closeConfirmModal();
       updateUploadStatusLabels();
       processAllData();
@@ -4018,6 +4726,7 @@
           'نوع الشحن': i === 1 ? 'نقل سريع' : 'عادي',
           'فرع التحميل': i <= 16 ? 'الرياض القادسية' : 'الشفا القديم 31',
           'فرع التنزيل': i <= 16 ? 'جدة شمال' : 'الدمام',
+          'أنشئ في': today,
           'تاريخ الوصول المتوقع للعميل': i <= 2 ? yesterdayDate : (i <= 5 ? tomorrowDate : afterDate),
           'رقم اللوحة': `أ ب ج ${1000 + i}`,
           'رقم الهيكل': `VIN9876543210${i}`
@@ -4032,6 +4741,7 @@
           'نوع الشحن': 'عادي',
           'فرع التحميل': 'جدة شمال',
           'فرع التنزيل': 'الرياض القادسية',
+          'أنشئ في': today,
           'تاريخ الوصول المتوقع للعميل': tomorrowDate,
           'رقم اللوحة': `د هـ و ${2000 + j}`,
           'رقم الهيكل': `VIN1234567890${j}`
@@ -4069,7 +4779,7 @@
       let headers = [];
       if (kind === 'trips') headers = [['كود الشاحنة', 'رقم الرحلة', 'نوع الشاحنة', 'كود السائق', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'آخر محطة', 'تاريخ آخر محطة وصول', 'تاريخ الوصول المتوقع', 'حالة الرحلة', 'حالة الشاحنة']];
       else if (kind === 'intl') headers = [['كود الشاحنة', 'رقم اللوحة', 'رقم الرحلة', 'الدولة', 'البيان', 'نوع الشاحنة', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'تاريخ الدخول', 'الحالة', 'ملاحظات']];
-      else if (kind === 'cars') headers = [['سجل السيارة', 'اسم العميل', 'موديل السيارة', 'حجم السيارة', 'نوع الشحن', 'فرع التحميل', 'فرع التنزيل', 'تاريخ الوصول المتوقع', 'رقم اللوحة', 'رقم الهيكل']];
+      else if (kind === 'cars') headers = [['سجل السيارة', 'اسم العميل', 'موديل السيارة', 'حجم السيارة', 'نوع الشحن', 'فرع التحميل', 'فرع التنزيل', 'أنشئ في', 'تاريخ الوصول المتوقع', 'رقم اللوحة', 'رقم الهيكل']];
       else if (kind === 'ext') headers = [['اسم العميل', 'عدد الشاحنات', 'نوع الشاحنات', 'الفرع', 'ملاحظات']];
       const ws = XLSX.utils.aoa_to_sheet(headers);
       const wb = XLSX.utils.book_new();
@@ -4738,17 +5448,22 @@
       const refDt = parseAnyDate(state.refDate) || new Date();
       const refStart = new Date(refDt.getFullYear(), refDt.getMonth(), refDt.getDate());
       const allUniqueCarsRaw = deduplicateCarsByRecordNo(state.carsRaw || []);
+      // قراءة الشهر حصرياً من عمود (أنشئ في) فقط دون أخذ أي تاريخ أو أرقام من عمود سجل السيارة
       const getCarYearMonth = (c) => {
         if (!c || typeof c !== 'object') return '';
-        let dt = c.createdAt ? (c.createdAt instanceof Date ? c.createdAt : parseAnyDate(c.createdAt)) : null;
-        if (!dt && c.rawRow) {
-          const rawC = getExactOrBestCol(c.rawRow, ['أنشئ في', 'انشئ في', 'تاريخ الإنشاء', 'تاريخ الانشاء', 'تاريخ الإدخال', 'تاريخ الادخال', 'Created At', 'Created Date', 'Creation Date'], ['انشئ في', 'تاريخ الانشاء', 'تاريخ الادخال', 'created']);
-          dt = parseAnyDate(rawC);
+        if (c.createdYm && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(c.createdYm).trim())) {
+          return String(c.createdYm).trim();
         }
-        if (!dt) {
-          const recStr = String(c.recordNo || '').trim();
-          const m = recStr.match(/(?:^|\D)(20\d{2})[-/]?(0[1-9]|1[0-2])(?:\D|$)/);
-          if (m) return `${m[1]}-${m[2]}`;
+        let dt = null;
+        if (c.createdAtText) {
+          dt = parseAnyDate(c.createdAtText);
+        }
+        if (!dt && c.createdAt) {
+          dt = c.createdAt instanceof Date ? c.createdAt : parseAnyDate(c.createdAt);
+        }
+        if (!dt && c.rawRow) {
+          const rawC = extractCarCreatedRawFromRow(c.rawRow, c);
+          dt = parseAnyDate(rawC);
         }
         if (!dt || isNaN(dt.getTime())) return '';
         return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
@@ -4762,6 +5477,9 @@
       const availableYms = Object.keys(monthCountsMap).sort().reverse();
       const targetMonthYm = (monthCountsMap[defaultRefYm] ? defaultRefYm : (availableYms[0] || defaultRefYm));
       const createdInMonthCount = monthCountsMap[targetMonthYm] || 0;
+      if (state.createdMonthFilter && !monthCountsMap[state.createdMonthFilter]) {
+        state.createdMonthFilter = '';
+      }
       const activeMonthFilter = state.createdMonthFilter || '';
       const uniqueCarsRaw = activeMonthFilter
         ? allUniqueCarsRaw.filter(c => getCarYearMonth(c) === activeMonthFilter)
@@ -4843,10 +5561,11 @@
         }
       });
 
-      // ضمان ظهور شاحنات ملف الطلبات الدولي حتى في حال عدم تطابق كودها مع بيان الرحلات أو رفع ملف الدولي منفرداً
+      // ضمان ظهور شاحنات ملف الطلبات الدولي الحالية فقط دون أي تكرار
       (state.intlRaw || []).forEach((it, idx) => {
         const k = normalizeCodeOrPlateKey(it.truckCode);
-        if (k && matchedIntlCodes.has(k)) return;
+        if (k && k !== '-' && matchedIntlCodes.has(k)) return;
+        if (k && k !== '-') matchedIntlCodes.add(k);
         const entryDt = it.entryDate || refStart;
         const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
         const byPhone = it.driverPhone ? tripByPhoneMap.get(formatSaPhone(it.driverPhone)) : null;
@@ -6090,7 +6809,7 @@
                     <th class="py-2.5 px-3">#</th><th class="py-2.5 px-3">رقم السجل</th><th class="py-2.5 px-3">اسم العميل</th>
                     <th class="py-2.5 px-3">الموديل</th><th class="py-2.5 px-3 text-center">الحجم</th>
                     <th class="py-2.5 px-3 text-center">رقم اللوحة</th><th class="py-2.5 px-3 text-center">رقم الهيكل</th>
-                    <th class="py-2.5 px-3">فرع التحميل</th><th class="py-2.5 px-3">فرع الوصول</th><th class="py-2.5 px-3 text-center">الوصول المتوقع</th>
+                    <th class="py-2.5 px-3">فرع التحميل</th><th class="py-2.5 px-3">فرع الوصول</th><th class="py-2.5 px-3 text-center">أنشئ في</th><th class="py-2.5 px-3 text-center">الوصول المتوقع</th>
                   </tr></thead>
                   <tbody class="divide-y divide-slate-200">${sortedCars.map((c, i) => `
                     <tr class="hover:bg-slate-50">
@@ -6103,6 +6822,7 @@
                       <td class="py-2 px-3 text-center font-mono font-bold text-slate-800" dir="ltr">${c.chassisNo || '-'}</td>
                       <td class="py-2 px-3 font-bold">${c.loadBranch || '-'}</td>
                       <td class="py-2 px-3 font-bold text-blue-900">${c.destBranch || '-'}</td>
+                      <td class="py-2 px-3 text-center font-bold text-emerald-800" dir="ltr">${c.createdAtText || formatDateYMD(c.createdAt)}</td>
                       <td class="py-2 px-3 text-center font-bold">${formatDateYMD(c.expectedDate)}</td>
                     </tr>`).join('')}</tbody>
                 </table>
@@ -6897,9 +7617,9 @@
           cars: state.carsRaw.length,
           ext: state.extRaw.length + state.extManualRows.length
         },
-        payload: buildFullPersistentPayload()
+        payload: buildFullPersistentPayload(true)
       });
-      await dbSet(STORAGE_KEYS.HISTORY, hist.slice(0, 15));
+      await dbSet(STORAGE_KEYS.HISTORY, hist.slice(0, 10));
       renderHistoryTable();
     }
 
@@ -7672,6 +8392,7 @@
           'perm-page-intl',
           'perm-page-intlregistry',
           'perm-page-delayed',
+          'perm-page-upload',
           'perm-act-edit_intl',
           'perm-act-whatsapp',
           'perm-act-excel',
@@ -7766,9 +8487,10 @@
     function canCurrentUserUploadFiles() {
       const u = state.currentUser;
       if (!u) return true;
-      if (u.role === 'admin') return true;
+      if (u.role === 'admin' || u.access === 'edit') return true;
       const allowedActions = Array.isArray(u.actions) ? u.actions : [];
-      return allowedActions.includes('upload_files') || u.access === 'edit';
+      const allowedPages = Array.isArray(u.pages) ? u.pages : [];
+      return allowedActions.includes('upload_files') || allowedPages.includes('upload');
     }
 
     function canCurrentUserEditExternalOrders() {
@@ -7811,8 +8533,10 @@
         badge.textContent = u.role === 'admin' ? 'أدمن • تعديل' : (hasAnyCustomEdit ? 'مستخدم • تعديل مخصص' : 'مستخدم • قراءة');
         badge.className = `px-2 py-0.5 rounded text-white text-[10px] font-black ${(u.role === 'admin' || hasAnyCustomEdit) ? 'bg-[#009e49]' : 'bg-slate-600'}`;
       }
+      const canUpload = canCurrentUserUploadFiles();
       const isReadOnly = u.role !== 'admin' && u.access !== 'edit';
       document.body.classList.toggle('read-only-mode', isReadOnly);
+      document.body.classList.toggle('can-upload-files', canUpload);
       document.body.classList.toggle('can-edit-intl', canEditIntl);
       document.body.classList.toggle('can-edit-external', canEditExt);
       document.body.classList.toggle('can-edit-maintenance', canEditMaint);
@@ -9511,46 +10235,39 @@
       renderInternationalSection();
     }
 
-    // السماح لجميع المستخدمين (الأدمن ومسؤول الدولي واليوزر العادي) بتحرير وتسجيل الملاحظات في الإجمالي والتفصيلي
+    // السماح لجميع المستخدمين (الأدمن ومسؤول الدولي واليوزر العادي) بتحرير وتسجيل الملاحظات وربطها باسم البيان
     function updateIntlGroupNoteLive(groupKey, val) {
       if (!state.intlEdits || typeof state.intlEdits !== 'object') state.intlEdits = {};
-      if (!state.intlTruckNotes || typeof state.intlTruckNotes !== 'object') state.intlTruckNotes = {};
       const cleanVal = String(val ?? '').trim();
       const nowMs = Date.now();
       const author = state.currentUser?.fullName || state.currentUser?.username || 'user';
-
-      if (!state.intlEdits[groupKey]) state.intlEdits[groupKey] = {};
-      state.intlEdits[groupKey].note = cleanVal;
-      state.intlEdits[groupKey].hasExplicitNote = true;
-      state.intlEdits[groupKey].updatedBy = author;
-      state.intlEdits[groupKey].updatedAt = nowMs;
-
       const grp = window.__intlGroupTrucksMap?.[groupKey];
-      if (grp) {
-        const altKey = buildIntlStatementAltKey(grp.country, grp.statement, grp.truckType);
-        state.intlEdits[altKey] = {
-          ...(state.intlEdits[altKey] || {}),
-          note: cleanVal,
-          hasExplicitNote: true,
-          updatedBy: author,
-          updatedAt: nowMs
-        };
-        // ربط ملاحظة البيان بأكواد شاحنات المجموعة كاحتياط دائم حتى لا تضيع عند تحميل ملف إكسل جديد
-        (grp.trucks || []).forEach(tr => {
-          const tKey = getIntlTruckNoteStorageKey(tr);
-          if (!tKey) return;
-          const prev = state.intlTruckNotes[tKey] || {};
-          state.intlTruckNotes[tKey] = {
-            ...prev,
-            truckCode: cleanCellStr(tr?.truckCode) || prev.truckCode || '',
-            groupFallbackNote: cleanVal,
-            updatedAt: nowMs
-          };
-        });
+      const parts = String(groupKey || '').split('__');
+      const statementName = cleanCellStr(grp?.statement || parts[1] || parts[0] || '');
+      const truckType = cleanCellStr(grp?.truckType || parts[2] || 'نقل سيارات');
+
+      const notePayload = {
+        note: cleanVal,
+        statementName,
+        truckType,
+        hasExplicitNote: true,
+        updatedBy: author,
+        updatedAt: nowMs
+      };
+
+      state.intlEdits[groupKey] = { ...(state.intlEdits[groupKey] || {}), ...notePayload };
+
+      const stmtTpKey = buildIntlStatementTypeKey(statementName, truckType);
+      if (stmtTpKey) {
+        state.intlEdits[stmtTpKey] = { ...(state.intlEdits[stmtTpKey] || {}), ...notePayload };
       }
+      const stmtKey = buildIntlStatementKey(statementName);
+      if (stmtKey) {
+        state.intlEdits[stmtKey] = { ...(state.intlEdits[stmtKey] || {}), ...notePayload };
+      }
+
       try {
         localStorage.setItem(STORAGE_KEYS.INTL_EDITS, JSON.stringify(state.intlEdits));
-        localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_NOTES, JSON.stringify(state.intlTruckNotes));
       } catch (e) {}
     }
 
@@ -9559,13 +10276,12 @@
       updateIntlGroupNoteLive(groupKey, val);
       window.__userNotePendingSync = true;
       await dbSet(STORAGE_KEYS.INTL_EDITS, state.intlEdits);
-      await dbSet(STORAGE_KEYS.INTL_TRUCK_NOTES, state.intlTruckNotes);
       renderInternationalSection();
       await persistActiveDataset(true);
       const now = Date.now();
       if (now - __lastIntlNoteToastStamp > 400) {
         __lastIntlNoteToastStamp = now;
-        showToast('✅ تم تسجيل وحفظ ملاحظة البيان وربطها بأكواد الشاحنات');
+        showToast('✅ تم تسجيل وحفظ الملاحظة وربطها باسم البيان');
       }
     }
 
@@ -11840,6 +12556,9 @@
         processAllData();
         renderFleetReportPage();
       }
+      if (typeof __resolveLocalStateReady === 'function') {
+        __resolveLocalStateReady(true);
+      }
     });
   </script>
 
@@ -11959,38 +12678,87 @@
         const user = auth.currentUser;
         if (user) {
           const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'master_snapshot');
+          const sharedTripsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'trips_snapshot_0');
           const sharedCarsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'cars_snapshot');
           const sharedIntlDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'intl_snapshot');
           let lastAppliedIso = '';
           let isPublishing = false;
           let isPulling = false;
           let latestMainDoc = null;
+          let latestTripsDoc = null;
           let latestCarsDoc = null;
           let latestIntlDoc = null;
           let hasPendingLocalChanges = false;
+          let queuedPublishPayload = null;
           let lastPublishedSignature = '';
 
           const applyCombinedCloudSnapshot = async () => {
             if (!latestMainDoc || !latestMainDoc.payloadJson) return;
-            if (latestMainDoc.updatedAt && latestMainDoc.updatedAt === lastAppliedIso) return;
+            if (isPublishing || hasPendingLocalChanges || queuedPublishPayload) return;
+            if (latestMainDoc.updatedAt && lastAppliedIso && latestMainDoc.updatedAt <= lastAppliedIso) return;
             try {
               const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
+              if (latestTripsDoc && latestTripsDoc.tripsJson && (!parsedPayload.tripsRaw || parsedPayload.tripsRaw.length === 0)) {
+                parsedPayload.tripsRaw = JSON.parse(latestTripsDoc.tripsJson);
+              }
               if (latestCarsDoc && latestCarsDoc.carsJson) {
                 parsedPayload.carsRaw = JSON.parse(latestCarsDoc.carsJson);
               }
               if (latestIntlDoc && latestIntlDoc.intlJson) {
                 parsedPayload.intlRaw = JSON.parse(latestIntlDoc.intlJson);
               }
-              if ((!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0) && Array.isArray(state.intlRaw) && state.intlRaw.length > 0) {
+
+              // حماية كل ملف مرفوع محلياً (trips, intl, cars, ext) بشكل مستقل (بما في ذلك الطابع المحفوظ فورياً في localStorage) من الاستبدال بنسخة سحابية أقدم منه
+              let anyLocalNewer = false;
+              ['trips', 'intl', 'cars', 'ext'].forEach(kind => {
+                const syncKindMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp(kind) : 0;
+                const localKindMs = Math.max(
+                  Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0,
+                  Number(window.__localKindUploadMs?.[kind]) || 0,
+                  syncKindMs
+                );
+                const cloudKindMs = Number(parsedPayload.fileMeta?.[kind]?.uploadedAtMs) || 0;
+                if (localKindMs > 0 && localKindMs > cloudKindMs) {
+                  anyLocalNewer = true;
+                } else if (cloudKindMs > localKindMs && typeof recordSyncKindUploadStamp === 'function') {
+                  recordSyncKindUploadStamp(
+                    kind,
+                    cloudKindMs,
+                    parsedPayload[`${kind}Raw`]?.length || 0,
+                    Boolean(parsedPayload.fileMeta?.[kind]?.cleared)
+                  );
+                }
+              });
+
+              const syncGlobalMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp('') : 0;
+              const localUploadMs = Math.max(
+                Number(state.fileMeta?.lastUploadMs) || 0,
+                Number(window.__localLastUploadMs) || 0,
+                syncGlobalMs
+              );
+              const cloudUploadMs = Number(parsedPayload.fileMeta?.lastUploadMs) || 0;
+              if (anyLocalNewer || (localUploadMs > 0 && (cloudUploadMs === 0 || localUploadMs > cloudUploadMs))) {
+                hasPendingLocalChanges = true;
+                if (window.cloudSyncApi?.publish && typeof window.buildFullPersistentPayload === 'function') {
+                  setTimeout(() => {
+                    if (!isPublishing) window.cloudSyncApi.publish(window.buildFullPersistentPayload(true), false);
+                  }, 300);
+                }
+                return;
+              }
+
+              // إذا لم يُحذف ملف الدولي صراحة وكانت نسخة السحابة بلا دولي بينما المحلي يحتوي دولي بدون طابع حذف
+              if ((!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0) && !parsedPayload.fileMeta?.intl?.cleared && Array.isArray(state.intlRaw) && state.intlRaw.length > 0 && !parsedPayload.fileMeta?.intl) {
                 parsedPayload.intlRaw = stripRawRowsForCloud(state.intlRaw);
               }
+
               const incomingHasData = (parsedPayload.tripsRaw?.length || 0) > 0 || (parsedPayload.carsRaw?.length || 0) > 0 || (parsedPayload.intlRaw?.length || 0) > 0 || (parsedPayload.extRaw?.length || 0) > 0 || (parsedPayload.maintenanceTrucks?.length || 0) > 0;
               const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0 || (state.maintenanceTrucks?.length || 0) > 0;
               if (!incomingHasData && localHasData) return;
 
               lastAppliedIso = latestMainDoc.updatedAt || '';
               await restorePayloadIntoState(parsedPayload, false);
-              await dbSet(STORAGE_KEYS.ACTIVE_DATA, parsedPayload);
+              await dbSet(STORAGE_KEYS.ACTIVE_DATA, buildFullPersistentPayload(true));
               updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
               showToast('☁️ تم تحديث البيانات والصلاحيات تلقائياً من النشر السحابي');
             } catch (e) {
@@ -12006,11 +12774,15 @@
             }
             isPulling = true;
             try {
-              const [mainSnap, carsSnap, intlSnap] = await Promise.all([
+              const [mainSnap, trips0Snap, carsSnap, intlSnap] = await Promise.all([
                 getDoc(sharedDocRef),
+                getDoc(sharedTripsDocRef),
                 getDoc(sharedCarsDocRef),
                 getDoc(sharedIntlDocRef)
               ]);
+              if (trips0Snap && trips0Snap.exists()) {
+                latestTripsDoc = trips0Snap.data();
+              }
               if (carsSnap && carsSnap.exists()) {
                 const cData = carsSnap.data();
                 if (cData.chunksCount && cData.chunksCount > 1) {
@@ -12026,23 +12798,37 @@
                   latestCarsDoc = cData;
                 }
               }
-              if (intlSnap && intlSnap.exists()) latestIntlDoc = intlSnap.data();
+              if (intlSnap && intlSnap.exists()) {
+                const rawIData = intlSnap.data();
+                if (rawIData.chunksCount && rawIData.chunksCount > 1) {
+                  let combinedIntl = JSON.parse(rawIData.intlJson || '[]');
+                  for (let ii = 1; ii < rawIData.chunksCount; ii++) {
+                    const iSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`));
+                    if (iSnap && iSnap.exists() && iSnap.data().intlJson) {
+                      combinedIntl = combinedIntl.concat(JSON.parse(iSnap.data().intlJson));
+                    }
+                  }
+                  latestIntlDoc = { ...rawIData, intlJson: JSON.stringify(combinedIntl) };
+                } else {
+                  latestIntlDoc = rawIData;
+                }
+              }
               if (mainSnap && mainSnap.exists()) {
                 const mData = mainSnap.data();
+                const parsedM = JSON.parse(mData.payloadJson || '{}');
+                let combinedTrips = Array.isArray(parsedM.tripsRaw) && parsedM.tripsRaw.length > 0
+                  ? parsedM.tripsRaw
+                  : (latestTripsDoc?.tripsJson ? JSON.parse(latestTripsDoc.tripsJson) : []);
                 if (mData.tripsChunksCount && mData.tripsChunksCount > 1) {
-                  const parsedM = JSON.parse(mData.payloadJson || '{}');
-                  let combinedTrips = Array.isArray(parsedM.tripsRaw) ? parsedM.tripsRaw : [];
                   for (let ti = 1; ti < mData.tripsChunksCount; ti++) {
                     const trSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`));
                     if (trSnap && trSnap.exists() && trSnap.data().tripsJson) {
                       combinedTrips = combinedTrips.concat(JSON.parse(trSnap.data().tripsJson));
                     }
                   }
-                  parsedM.tripsRaw = combinedTrips;
-                  latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
-                } else {
-                  latestMainDoc = mData;
                 }
+                parsedM.tripsRaw = combinedTrips;
+                latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
               }
               await applyCombinedCloudSnapshot();
               updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
@@ -12067,23 +12853,40 @@
             return chunks;
           };
 
+          // دعم تقسيم ملف الدولي أيضاً إلى دفعات عند كبر حجمه حتى لا يتجاوز حد وثيقة Firestore (1MB)
+          const pullIntlChunksIfNeeded = async (iData) => {
+            if (!iData) return null;
+            if (iData.chunksCount && iData.chunksCount > 1) {
+              let combinedIntl = JSON.parse(iData.intlJson || '[]');
+              for (let ii = 1; ii < iData.chunksCount; ii++) {
+                const iSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`));
+                if (iSnap && iSnap.exists() && iSnap.data().intlJson) {
+                  combinedIntl = combinedIntl.concat(JSON.parse(iSnap.data().intlJson));
+                }
+              }
+              return { ...iData, intlJson: JSON.stringify(combinedIntl) };
+            }
+            return iData;
+          };
+
           window.cloudSyncApi = {
             publish: async (payload, manualTrigger = false) => {
               if (!auth.currentUser || isPublishing) {
                 hasPendingLocalChanges = true;
+                queuedPublishPayload = payload;
                 return;
               }
               isPublishing = true;
               try {
                 const stampIso = new Date().toISOString();
-                lastAppliedIso = stampIso;
 
                 const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
                 const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
                 const tripsList = Array.isArray(payload.tripsRaw) ? payload.tripsRaw : [];
 
-                const carChunks = splitArrayIntoChunks(carsList, 1500);
-                const tripChunks = splitArrayIntoChunks(tripsList, 1500);
+                const carChunks = splitArrayIntoChunks(carsList, 300);
+                const intlChunks = splitArrayIntoChunks(intlList, 300);
+                const tripChunks = splitArrayIntoChunks(tripsList, 300);
 
                 await setDoc(sharedCarsDocRef, {
                   updatedAt: stampIso,
@@ -12099,9 +12902,21 @@
 
                 await setDoc(sharedIntlDocRef, {
                   updatedAt: stampIso,
-                  intlJson: JSON.stringify(intlList)
+                  chunksCount: intlChunks.length,
+                  intlJson: JSON.stringify(intlChunks[0] || [])
                 });
+                for (let ii = 1; ii < intlChunks.length; ii++) {
+                  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`), {
+                    updatedAt: stampIso,
+                    intlJson: JSON.stringify(intlChunks[ii])
+                  });
+                }
 
+                await setDoc(sharedTripsDocRef, {
+                  updatedAt: stampIso,
+                  chunksCount: tripChunks.length,
+                  tripsJson: JSON.stringify(tripChunks[0] || [])
+                });
                 for (let ti = 1; ti < tripChunks.length; ti++) {
                   await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`), {
                     updatedAt: stampIso,
@@ -12109,7 +12924,7 @@
                   });
                 }
 
-                const mainPayload = { ...payload, tripsRaw: tripChunks[0] || [], carsRaw: [], intlRaw: [] };
+                const mainPayload = { ...payload, tripsRaw: [], carsRaw: [], intlRaw: [] };
                 await setDoc(sharedDocRef, {
                   updatedAt: stampIso,
                   updatedBy: state.currentUser?.username || 'system',
@@ -12117,7 +12932,8 @@
                   payloadJson: JSON.stringify(mainPayload)
                 });
 
-                hasPendingLocalChanges = false;
+                lastAppliedIso = stampIso;
+                hasPendingLocalChanges = Boolean(queuedPublishPayload);
                 window.__userNotePendingSync = false;
                 lastPublishedSignature = JSON.stringify({
                   t: tripsList.length,
@@ -12138,17 +12954,28 @@
                 updateCloudBadge(`☁️ مزامنة تلقائية كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
                 if (manualTrigger) showToast('☁️ تم نشر البيانات وحسابات المستخدمين على السحابة لجميع الزملاء بنجاح');
               } catch (err) {
+                hasPendingLocalChanges = true;
                 console.warn('Cloud publish warning:', err);
                 const reason = err?.code || err?.message || 'غير معروف';
                 updateCloudBadge(`⚠️ تعذر النشر السحابي (${reason})`, 'bg-rose-100 text-rose-900 border-rose-300');
                 if (manualTrigger) showToast(`❌ تعذر النشر السحابي (${reason}): تأكد من تفعيل القواعد في Firestore Rules`, 'error');
               } finally {
                 isPublishing = false;
+                if (queuedPublishPayload) {
+                  const nextPayload = queuedPublishPayload;
+                  queuedPublishPayload = null;
+                  setTimeout(() => {
+                    if (window.cloudSyncApi?.publish) window.cloudSyncApi.publish(nextPayload, false);
+                  }, 250);
+                }
               }
             }
           };
 
-          // سحب فوري عند فتح اللوحة ثم مزامنة سحابية تلقائية مستقرة كل 30 ثانية
+          // انتظار اكتمال استعادة البيانات المحلية من IndexedDB أولاً لمنع السحابة من الكتابة فوق التحديثات المحلية الأحدث
+          if (window.__localStateReadyPromise) {
+            try { await window.__localStateReadyPromise; } catch (e) {}
+          }
           await pullLatestFromCloud();
 
           setInterval(async () => {
@@ -12177,7 +13004,7 @@
               lu: currentCompact.fileMeta?.lastUploadMs || 0,
               cl: JSON.stringify(currentCompact.branchClusters || [])
             });
-            const canEdit = !state.currentUser || state.currentUser.role === 'admin' || state.currentUser.access === 'edit' || Boolean(window.__userNotePendingSync) || (typeof canCurrentUserEditIntl === 'function' && canCurrentUserEditIntl()) || (typeof canCurrentUserEditMaintenance === 'function' && canCurrentUserEditMaintenance()) || (typeof canCurrentUserEditExternalOrders === 'function' && canCurrentUserEditExternalOrders());
+            const canEdit = !state.currentUser || state.currentUser.role === 'admin' || state.currentUser.access === 'edit' || Boolean(window.__userNotePendingSync) || (typeof canCurrentUserUploadFiles === 'function' && canCurrentUserUploadFiles()) || (typeof canCurrentUserEditIntl === 'function' && canCurrentUserEditIntl()) || (typeof canCurrentUserEditMaintenance === 'function' && canCurrentUserEditMaintenance()) || (typeof canCurrentUserEditExternalOrders === 'function' && canCurrentUserEditExternalOrders());
 
             if (canEdit && (hasPendingLocalChanges || (lastPublishedSignature && currentSig !== lastPublishedSignature))) {
               await window.cloudSyncApi.publish(currentCompact, false);
