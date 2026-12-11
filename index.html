@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="albassami-build-id" content="v56-20261211" />
   <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';"></script>
@@ -81,7 +82,7 @@
       animation-play-state: paused;
     }
     body.read-only-mode :where(input:not([type="checkbox"]):not(.allow-user-edit):not(#ref-date-input):not(#intl-search-input):not(#intl-page-group-search):not(#intl-page-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#maint-search-input):not(#maint-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#branches-table-search):not(#intl-registry-search):not(#manual-load-dest-label)),
-    body.read-only-mode :where(select:not(.allow-user-edit):not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location):not(#maint-filter-status):not(#intl-page-country-filter):not(#intl-page-type-filter)),
+    body.read-only-mode :where(select:not(.allow-user-edit):not(#modal-origin-filter):not(#modal-load-filter):not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location):not(#maint-filter-status):not(#intl-page-country-filter):not(#intl-page-type-filter)),
     body.read-only-mode:not(.can-upload-files) input[type="file"] {
       pointer-events: none !important;
       opacity: 0.65;
@@ -467,8 +468,8 @@
             <span class="text-[11px] font-black text-slate-600">📅 التاريخ المرجعي:</span>
             <input type="date" id="ref-date-input" onchange="onRefDateChanged(this.value)" class="bg-transparent text-xs font-black text-slate-900 focus:outline-none cursor-pointer" />
           </div>
-          <button type="button" onclick="refreshDashboardCalculations()" id="btn-refresh-data" title="تحديث وحفظ البيانات" class="w-8 h-8 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center shadow-xs transition active:scale-95">
-            <span>🔄</span>
+          <button type="button" onclick="refreshDashboardCalculations()" id="btn-refresh-data" title="تحديث شامل للوحة والبيانات والنشر والجلب السحابي وتحديث رابط اللوحة" class="allow-user-edit w-8 h-8 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center shadow-xs transition active:scale-95">
+            <span id="btn-refresh-icon" class="inline-block transition-transform">🔄</span>
           </button>
           <button type="button" id="hdr-btn-cloud-publish" onclick="publishFleetDataToCloud(true)" title="نشر ومشاركة البيانات سحابياً لجميع المستخدمين" class="edit-only-action px-2.5 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1 shadow-xs transition active:scale-95">
             <span>☁️</span><span class="hidden md:inline">نشر سحابي</span>
@@ -603,6 +604,7 @@
             </div>
             <div id="kpi-total-fleet" class="text-xl lg:text-[21px] font-black text-slate-950 mt-1">0</div>
             <div id="kpi-total-fleet-sub" class="text-[10px] font-bold text-slate-500 mt-0.5 leading-snug">نقل سيارات: 0 | سطحات كبيرة: 0</div>
+            <div id="kpi-total-fleet-load" class="mt-1.5 flex flex-wrap items-center gap-1 text-[9.5px] font-black"></div>
           </div>
 
           <div onclick="showDrilldown('all_trailers')" class="cursor-pointer bg-white hover:bg-blue-50/40 rounded-2xl p-3 lg:p-3.5 border border-blue-200 border-t-4 border-t-blue-600 shadow-xs transition">
@@ -612,6 +614,7 @@
             </div>
             <div id="kpi-total-trailers" class="text-xl lg:text-[21px] font-black text-blue-700 mt-1">0</div>
             <div id="kpi-total-trailers-sub" class="text-[10px] font-bold text-blue-800/80 mt-0.5 leading-snug">محلي: 0 | دولي: 0</div>
+            <div id="kpi-total-trailers-load" class="mt-1.5 flex flex-wrap items-center gap-1 text-[9.5px] font-black"></div>
           </div>
 
           <div onclick="showDrilldown('all_flatbeds')" class="cursor-pointer bg-white hover:bg-amber-50/40 rounded-2xl p-3 lg:p-3.5 border border-amber-200 border-t-4 border-t-amber-600 shadow-xs transition">
@@ -621,6 +624,7 @@
             </div>
             <div id="kpi-total-flatbeds" class="text-xl lg:text-[21px] font-black text-amber-700 mt-1">0</div>
             <div id="kpi-total-flatbeds-sub" class="text-[10px] font-bold text-amber-800/80 mt-0.5 leading-snug">محلي: 0 | دولي: 0</div>
+            <div id="kpi-total-flatbeds-load" class="mt-1.5 flex flex-wrap items-center gap-1 text-[9.5px] font-black"></div>
           </div>
 
           <div onclick="showDrilldown('intl_all')" class="cursor-pointer bg-white hover:bg-orange-50/40 rounded-2xl p-3 lg:p-3.5 border border-orange-200 border-t-4 border-t-orange-600 shadow-xs transition">
@@ -630,6 +634,7 @@
             </div>
             <div id="kpi-intl-fleet" class="text-xl lg:text-[21px] font-black text-orange-700 mt-1">0</div>
             <div id="kpi-intl-fleet-sub" class="text-[10px] font-bold text-orange-900/80 mt-0.5 leading-snug">نقل سيارات: 0 | سطحات كبيرة: 0</div>
+            <div id="kpi-intl-fleet-load" class="mt-1.5 flex flex-wrap items-center gap-1 text-[9.5px] font-black"></div>
           </div>
 
           <div onclick="showDrilldown('local_all')" class="col-span-2 sm:col-span-1 cursor-pointer bg-white hover:bg-emerald-50/40 rounded-2xl p-3 lg:p-3.5 border border-emerald-200 border-t-4 border-t-[#009e49] shadow-xs transition">
@@ -639,6 +644,7 @@
             </div>
             <div id="kpi-local-fleet" class="text-xl lg:text-[21px] font-black text-[#009e49] mt-1">0</div>
             <div id="kpi-local-fleet-sub" class="text-[10px] font-bold text-emerald-900/80 mt-0.5 leading-snug">نقل سيارات: 0 | سطحات كبيرة: 0</div>
+            <div id="kpi-local-fleet-load" class="mt-1.5 flex flex-wrap items-center gap-1 text-[9.5px] font-black"></div>
           </div>
         </div>
 
@@ -697,6 +703,16 @@
         </div>
         <div class="p-4 space-y-4">
           <div id="analytics-summary-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 lg:gap-3"></div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            <div id="analytics-load-breakdown-panel" class="lg:col-span-7 bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col justify-between gap-3"></div>
+            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="text-xs font-black text-slate-800">📊 الرسم البياني للمحمل والفارغ (الشاحنات والسطحات)</div>
+                <span class="text-[10px] font-bold text-slate-500">اضغط على أي عمود للتفاصيل</span>
+              </div>
+              <div class="h-56"><canvas id="fleetLoadStatusChart"></canvas></div>
+            </div>
+          </div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
             <div class="lg:col-span-4 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
               <div class="text-xs font-black text-slate-800 mb-2">توزيع حالة الأسطول الكلي</div>
@@ -2227,10 +2243,21 @@
 
   <div id="drilldown-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 md:p-4">
     <div class="bg-white rounded-2xl max-w-[96vw] w-full max-h-[93vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="bg-slate-100 text-slate-900 border-b border-slate-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div><h3 id="modal-title" class="text-base font-black">تفاصيل السجلات</h3><p id="modal-subtitle" class="text-xs text-slate-500"></p></div>
+      <div class="bg-slate-100 text-slate-900 border-b border-slate-200 px-4 sm:px-5 py-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div><h3 id="modal-title" class="text-base font-black">تفاصيل السجلات</h3><p id="modal-subtitle" class="text-xs text-slate-500 font-bold mt-0.5"></p></div>
         <div class="flex flex-wrap items-center gap-2">
-          <input type="text" id="modal-search" oninput="filterModalRows()" placeholder="بحث سريع..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] text-slate-900 focus:outline-none flex-1 sm:flex-initial min-w-[130px]" />
+          <div id="modal-truck-filters-wrap" class="hidden flex flex-wrap items-center gap-1.5">
+            <select id="modal-origin-filter" onchange="filterModalRows()" title="فلتر حسب فرع الانطلاق" class="allow-user-edit bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-slate-900 focus:outline-none focus:border-[#009e49] cursor-pointer max-w-[215px]">
+              <option value="ALL">📍 فرع الانطلاق: الكل</option>
+            </select>
+            <select id="modal-load-filter" onchange="filterModalRows()" title="فلتر حسب الحمولة (محمل أو فارغ)" class="allow-user-edit bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-slate-900 focus:outline-none focus:border-[#009e49] cursor-pointer">
+              <option value="ALL">📦 الحمولة: الكل</option>
+              <option value="LOADED">🟢 محمل</option>
+              <option value="EMPTY">🔴 فارغ</option>
+            </select>
+            <button type="button" id="modal-reset-filters-btn" onclick="resetModalTruckFilters()" class="allow-user-edit hidden px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[10.5px] font-black transition whitespace-nowrap" title="إلغاء الفلاتر وعرض جميع الشاحنات">↺ عرض الكل</button>
+          </div>
+          <input type="text" id="modal-search" oninput="filterModalRows()" placeholder="بحث سريع..." class="allow-user-edit bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] text-slate-900 focus:outline-none flex-1 sm:flex-initial min-w-[130px]" />
           <button type="button" onclick="exportDrilldownModalExcel()" class="px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow-xs transition">📤 إكسل</button>
           <button type="button" onclick="exportDrilldownModalPdf()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-xs transition">📄 PDF</button>
           <button type="button" onclick="closeDrilldownModal()" class="w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
@@ -3781,7 +3808,7 @@
       }
       const cKey = normalizeCodeOrPlateKey(t.truckCode);
       const tNo = cleanCellStr(t.tripNo);
-      const tripsPool = state.computed?.allFleetFromTrips || state.tripsRaw || [];
+      const tripsPool = (Array.isArray(state.tripsRaw) && state.tripsRaw.length) ? state.tripsRaw : (state.computed?.allFleetFromTrips || []);
       let matched = null;
       if (tNo && tNo !== '-') {
         matched = tripsPool.find(tr => cleanCellStr(tr.tripNo) === tNo && (!cKey || cKey === '-' || normalizeCodeOrPlateKey(tr.truckCode) === cKey));
@@ -4494,7 +4521,7 @@
       // إبقاء الملاحظات الخاصة بالبيانات المذكورة فقط في ملف الدولي الحالي وحذف أي بقايا لمجموعات قديمة محذوفة
       if (Array.isArray(state.intlRaw) && state.intlRaw.length > 0) {
         pruneIntlNotesForUploadedRows(state.intlRaw);
-      } else if (Array.isArray(data.intlRaw) && data.intlRaw.length === 0 && !state.fileMeta?.intl) {
+      } else if (Array.isArray(data.intlRaw) && data.intlRaw.length === 0 && (!state.fileMeta?.intl || state.fileMeta?.intl?.cleared)) {
         state.intlEdits = {};
         state.intlTruckNotes = {};
       }
@@ -5730,13 +5757,24 @@
         }
       });
 
-      const makeArrRow = (key, label, list) => ({
-        key,
-        label,
-        all: list,
-        trailers: list.filter(x => x.truckCategory !== 'سطحة كبيرة'),
-        flatbeds: list.filter(x => x.truckCategory === 'سطحة كبيرة')
-      });
+      const isTrkLoadedFn = (tr) => resolveTruckTripLoadInfo(tr).isLoaded;
+      const makeArrRow = (key, label, list) => {
+        const trailers = list.filter(x => x.truckCategory !== 'سطحة كبيرة');
+        const flatbeds = list.filter(x => x.truckCategory === 'سطحة كبيرة');
+        return {
+          key,
+          label,
+          all: list,
+          loadedAll: list.filter(isTrkLoadedFn),
+          emptyAll: list.filter(x => !isTrkLoadedFn(x)),
+          trailers,
+          loadedTrailers: trailers.filter(isTrkLoadedFn),
+          emptyTrailers: trailers.filter(x => !isTrkLoadedFn(x)),
+          flatbeds,
+          loadedFlatbeds: flatbeds.filter(isTrkLoadedFn),
+          emptyFlatbeds: flatbeds.filter(x => !isTrkLoadedFn(x))
+        };
+      };
 
       const arrivalRows = [
         makeArrRow('arr_branch', 'متواجدة بالفرع الآن', arrBranch),
@@ -5969,16 +6007,41 @@
       const totalDeficit = branchRows.reduce((s, b) => s + Math.max(0, -b.netTrailers) + Math.max(0, -b.netFlatbeds), 0) + unassignedExtTrailers + unassignedExtFlatbeds;
       const totalSurplus = branchRows.reduce((s, b) => s + Math.max(0, b.netTrailers) + Math.max(0, b.netFlatbeds), 0);
 
+      const allTrailersList = allFleetFromTrips.filter(t => t.truckCategory !== 'سطحة كبيرة');
+      const allFlatbedsList = allFleetFromTrips.filter(t => t.truckCategory === 'سطحة كبيرة');
+      const localTrailersList = allLocalTrucks.filter(t => t.truckCategory !== 'سطحة كبيرة');
+      const localFlatbedsList = allLocalTrucks.filter(t => t.truckCategory === 'سطحة كبيرة');
+      const intlTrailersList = allIntlTrucks.filter(t => t.truckCategory !== 'سطحة كبيرة');
+      const intlFlatbedsList = allIntlTrucks.filter(t => t.truckCategory === 'سطحة كبيرة');
+
       const summary = {
         totalUnique: allFleetFromTrips.length,
-        totalTrailers: allFleetFromTrips.filter(t => t.truckCategory !== 'سطحة كبيرة').length,
-        totalFlatbeds: allFleetFromTrips.filter(t => t.truckCategory === 'سطحة كبيرة').length,
+        loadedUnique: allFleetFromTrips.filter(isTrkLoadedFn).length,
+        emptyUnique: allFleetFromTrips.filter(t => !isTrkLoadedFn(t)).length,
+        totalTrailers: allTrailersList.length,
+        loadedTrailers: allTrailersList.filter(isTrkLoadedFn).length,
+        emptyTrailers: allTrailersList.filter(t => !isTrkLoadedFn(t)).length,
+        totalFlatbeds: allFlatbedsList.length,
+        loadedFlatbeds: allFlatbedsList.filter(isTrkLoadedFn).length,
+        emptyFlatbeds: allFlatbedsList.filter(t => !isTrkLoadedFn(t)).length,
         intlCount: allIntlTrucks.length,
+        intlLoadedAll: allIntlTrucks.filter(isTrkLoadedFn).length,
+        intlEmptyAll: allIntlTrucks.filter(t => !isTrkLoadedFn(t)).length,
         localCount: allLocalTrucks.length,
-        localTrailers: allLocalTrucks.filter(t => t.truckCategory !== 'سطحة كبيرة').length,
-        localFlatbeds: allLocalTrucks.filter(t => t.truckCategory === 'سطحة كبيرة').length,
-        intlTrailers: allIntlTrucks.filter(t => t.truckCategory !== 'سطحة كبيرة').length,
-        intlFlatbeds: allIntlTrucks.filter(t => t.truckCategory === 'سطحة كبيرة').length,
+        localLoadedAll: allLocalTrucks.filter(isTrkLoadedFn).length,
+        localEmptyAll: allLocalTrucks.filter(t => !isTrkLoadedFn(t)).length,
+        localTrailers: localTrailersList.length,
+        localLoadedTrailers: localTrailersList.filter(isTrkLoadedFn).length,
+        localEmptyTrailers: localTrailersList.filter(t => !isTrkLoadedFn(t)).length,
+        localFlatbeds: localFlatbedsList.length,
+        localLoadedFlatbeds: localFlatbedsList.filter(isTrkLoadedFn).length,
+        localEmptyFlatbeds: localFlatbedsList.filter(t => !isTrkLoadedFn(t)).length,
+        intlTrailers: intlTrailersList.length,
+        intlLoadedTrailers: intlTrailersList.filter(isTrkLoadedFn).length,
+        intlEmptyTrailers: intlTrailersList.filter(t => !isTrkLoadedFn(t)).length,
+        intlFlatbeds: intlFlatbedsList.length,
+        intlLoadedFlatbeds: intlFlatbedsList.filter(isTrkLoadedFn).length,
+        intlEmptyFlatbeds: intlFlatbedsList.filter(t => !isTrkLoadedFn(t)).length,
         totalCars: uniqueCarsRaw.length,
         totalDeficit,
         totalSurplus,
@@ -6037,16 +6100,34 @@
         if (el) el.textContent = val;
       };
 
+      const buildKpiLoadBadges = (loadedCnt, emptyCnt, loadedMode, emptyMode) => `
+        <span onclick="event.stopPropagation(); showDrilldown('${loadedMode}')" title="اضغط لعرض المحمل فقط" class="px-1.5 py-0.5 rounded bg-emerald-100 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-300 transition cursor-pointer">محمل: ${loadedCnt || 0}</span>
+        <span onclick="event.stopPropagation(); showDrilldown('${emptyMode}')" title="اضغط لعرض الفارغ فقط" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-600 text-red-700 hover:text-white border border-rose-300 transition cursor-pointer">فارغ: ${emptyCnt || 0}</span>
+      `;
+      const setHtml = (id, htmlStr) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = htmlStr;
+      };
+
       setTxt('kpi-total-fleet', summary.totalUnique || 0);
       setTxt('kpi-total-fleet-sub', `نقل سيارات: ${summary.totalTrailers || 0} | سطحات كبيرة: ${summary.totalFlatbeds || 0}`);
+      setHtml('kpi-total-fleet-load', buildKpiLoadBadges(summary.loadedUnique, summary.emptyUnique, 'loaded_all', 'empty_all'));
+
       setTxt('kpi-total-trailers', summary.totalTrailers || 0);
       setTxt('kpi-total-trailers-sub', `محلي: ${summary.localTrailers || 0} | دولي: ${summary.intlTrailers || 0}`);
+      setHtml('kpi-total-trailers-load', buildKpiLoadBadges(summary.loadedTrailers, summary.emptyTrailers, 'trailers_loaded', 'trailers_empty'));
+
       setTxt('kpi-total-flatbeds', summary.totalFlatbeds || 0);
       setTxt('kpi-total-flatbeds-sub', `محلي: ${summary.localFlatbeds || 0} | دولي: ${summary.intlFlatbeds || 0}`);
+      setHtml('kpi-total-flatbeds-load', buildKpiLoadBadges(summary.loadedFlatbeds, summary.emptyFlatbeds, 'flatbeds_loaded', 'flatbeds_empty'));
+
       setTxt('kpi-intl-fleet', summary.intlCount || 0);
       setTxt('kpi-intl-fleet-sub', `نقل سيارات: ${summary.intlTrailers || 0} | سطحات كبيرة: ${summary.intlFlatbeds || 0}`);
+      setHtml('kpi-intl-fleet-load', buildKpiLoadBadges(summary.intlLoadedAll, summary.intlEmptyAll, 'intl_loaded', 'intl_empty'));
+
       setTxt('kpi-local-fleet', summary.localCount || 0);
       setTxt('kpi-local-fleet-sub', `نقل سيارات: ${summary.localTrailers || 0} | سطحات كبيرة: ${summary.localFlatbeds || 0}`);
+      setHtml('kpi-local-fleet-load', buildKpiLoadBadges(summary.localLoadedAll, summary.localEmptyAll, 'local_loaded', 'local_empty'));
 
       setTxt('card-in-branch', arrivalRows?.[0]?.all?.length || 0);
       setTxt('card-arr-today', arrivalRows?.[1]?.all?.length || 0);
@@ -6176,28 +6257,56 @@
       const tbody = document.getElementById('arrival-table-body');
       const tfoot = document.getElementById('arrival-table-foot');
       const rows = state.computed.arrivalRows || [];
-      let sumT = 0, sumF = 0, sumAll = 0;
+      let sumT = 0, sumTL = 0, sumTE = 0;
+      let sumF = 0, sumFL = 0, sumFE = 0;
+      let sumAll = 0, sumAllL = 0, sumAllE = 0;
 
       if (tbody) {
         tbody.innerHTML = rows.map(r => {
           const tc = r.trailers.length;
+          const tl = (r.loadedTrailers || []).length;
+          const te = (r.emptyTrailers || []).length;
           const fc = r.flatbeds.length;
+          const fl = (r.loadedFlatbeds || []).length;
+          const fe = (r.emptyFlatbeds || []).length;
           const ac = r.all.length;
-          sumT += tc; sumF += fc; sumAll += ac;
+          const al = (r.loadedAll || []).length;
+          const ae = (r.emptyAll || []).length;
+          sumT += tc; sumTL += tl; sumTE += te;
+          sumF += fc; sumFL += fl; sumFE += fe;
+          sumAll += ac; sumAllL += al; sumAllE += ae;
           return `<tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3 font-black text-slate-900">${r.label}</td>
-            <td class="py-2 px-3 text-center"><span onclick="showDrilldown('${r.key}_trailers')" class="num-pill bg-blue-100 text-blue-900">${tc}</span></td>
-            <td class="py-2 px-3 text-center"><span onclick="showDrilldown('${r.key}_flatbeds')" class="num-pill bg-amber-100 text-amber-900">${fc}</span></td>
-            <td class="py-2 px-3 text-center bg-slate-100/70"><span onclick="showDrilldown('${r.key}')" class="num-pill bg-slate-800 text-white">${ac}</span></td>
+            <td class="py-2 px-3 text-center">
+              <span onclick="showDrilldown('${r.key}_trailers')" class="num-pill bg-blue-100 text-blue-900">${tc}</span>
+              ${tc > 0 ? `<div class="mt-0.5 flex items-center justify-center gap-1 text-[9px] font-extrabold"><span onclick="showDrilldown('${r.key}_trailers_loaded')" class="cursor-pointer text-emerald-700 hover:underline">محمل:${tl}</span><span class="text-slate-300">|</span><span onclick="showDrilldown('${r.key}_trailers_empty')" class="cursor-pointer text-red-600 hover:underline">فارغ:${te}</span></div>` : ''}
+            </td>
+            <td class="py-2 px-3 text-center">
+              <span onclick="showDrilldown('${r.key}_flatbeds')" class="num-pill bg-amber-100 text-amber-900">${fc}</span>
+              ${fc > 0 ? `<div class="mt-0.5 flex items-center justify-center gap-1 text-[9px] font-extrabold"><span onclick="showDrilldown('${r.key}_flatbeds_loaded')" class="cursor-pointer text-emerald-700 hover:underline">محمل:${fl}</span><span class="text-slate-300">|</span><span onclick="showDrilldown('${r.key}_flatbeds_empty')" class="cursor-pointer text-red-600 hover:underline">فارغ:${fe}</span></div>` : ''}
+            </td>
+            <td class="py-2 px-3 text-center bg-slate-100/70">
+              <span onclick="showDrilldown('${r.key}')" class="num-pill bg-slate-800 text-white">${ac}</span>
+              ${ac > 0 ? `<div class="mt-0.5 flex items-center justify-center gap-1 text-[9px] font-extrabold"><span onclick="showDrilldown('${r.key}_loaded')" class="cursor-pointer text-emerald-700 hover:underline">محمل:${al}</span><span class="text-slate-300">|</span><span onclick="showDrilldown('${r.key}_empty')" class="cursor-pointer text-red-600 hover:underline">فارغ:${ae}</span></div>` : ''}
+            </td>
           </tr>`;
         }).join('');
       }
       if (tfoot) {
         tfoot.innerHTML = `<tr>
           <td class="py-2.5 px-3 text-right">الإجمالي المحلي</td>
-          <td class="py-2.5 px-3 text-center text-blue-900">${sumT}</td>
-          <td class="py-2.5 px-3 text-center text-amber-900">${sumF}</td>
-          <td class="py-2.5 px-3 text-center text-slate-950">${sumAll}</td>
+          <td class="py-2 px-3 text-center text-blue-900">
+            <div>${sumT}</div>
+            <div class="text-[9.5px] font-extrabold"><span class="text-emerald-700">محمل:${sumTL}</span> | <span class="text-red-600">فارغ:${sumTE}</span></div>
+          </td>
+          <td class="py-2 px-3 text-center text-amber-900">
+            <div>${sumF}</div>
+            <div class="text-[9.5px] font-extrabold"><span class="text-emerald-700">محمل:${sumFL}</span> | <span class="text-red-600">فارغ:${sumFE}</span></div>
+          </td>
+          <td class="py-2 px-3 text-center text-slate-950">
+            <div>${sumAll}</div>
+            <div class="text-[9.5px] font-extrabold"><span class="text-emerald-700">محمل:${sumAllL}</span> | <span class="text-red-600">فارغ:${sumAllE}</span></div>
+          </td>
         </tr>`;
       }
 
@@ -6607,10 +6716,127 @@
         `;
       }
 
+      const loadPanelEl = document.getElementById('analytics-load-breakdown-panel');
+      if (loadPanelEl) {
+        const calcPct = (part, tot) => tot > 0 ? Math.round((part / tot) * 100) : 0;
+        const tTot = summary.totalTrailers || 0;
+        const tLoaded = summary.loadedTrailers || 0;
+        const tEmpty = summary.emptyTrailers || 0;
+        const fTot = summary.totalFlatbeds || 0;
+        const fLoaded = summary.loadedFlatbeds || 0;
+        const fEmpty = summary.emptyFlatbeds || 0;
+        const allTot = summary.totalUnique || 0;
+        const allLoaded = summary.loadedUnique || 0;
+        const allEmpty = summary.emptyUnique || 0;
+
+        loadPanelEl.innerHTML = `
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+              <div class="text-xs font-black text-slate-900">🚛 تفصيل المحمل والفارغ من الشاحنات (نقل سيارات) والسطحات الكبيرة</div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-black">
+                <span onclick="showDrilldown('loaded_all')" class="cursor-pointer px-2.5 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white transition">إجمالي المحمل: ${allLoaded} (${calcPct(allLoaded, allTot)}%)</span>
+                <span onclick="showDrilldown('empty_all')" class="cursor-pointer px-2.5 py-0.5 rounded-full bg-red-600 hover:bg-red-700 text-white transition">إجمالي الفارغ: ${allEmpty} (${calcPct(allEmpty, allTot)}%)</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div onclick="showDrilldown('trailers_loaded')" class="cursor-pointer bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 rounded-xl p-2.5 transition">
+                <div class="text-[10.5px] font-black text-emerald-950">شاحنات نقل — محمل</div>
+                <div class="text-lg font-black text-[#009e49] mt-0.5">${tLoaded}</div>
+                <div class="text-[9.5px] font-bold text-emerald-800">${calcPct(tLoaded, tTot)}% من نقل السيارات</div>
+              </div>
+              <div onclick="showDrilldown('trailers_empty')" class="cursor-pointer bg-rose-50 hover:bg-rose-100/80 border border-rose-200 rounded-xl p-2.5 transition">
+                <div class="text-[10.5px] font-black text-rose-950">شاحنات نقل — فارغ</div>
+                <div class="text-lg font-black text-red-600 mt-0.5">${tEmpty}</div>
+                <div class="text-[9.5px] font-bold text-rose-800">${calcPct(tEmpty, tTot)}% من نقل السيارات</div>
+              </div>
+              <div onclick="showDrilldown('flatbeds_loaded')" class="cursor-pointer bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 rounded-xl p-2.5 transition">
+                <div class="text-[10.5px] font-black text-emerald-950">سطحات كبيرة — محمل</div>
+                <div class="text-lg font-black text-[#009e49] mt-0.5">${fLoaded}</div>
+                <div class="text-[9.5px] font-bold text-emerald-800">${calcPct(fLoaded, fTot)}% من السطحات</div>
+              </div>
+              <div onclick="showDrilldown('flatbeds_empty')" class="cursor-pointer bg-rose-50 hover:bg-rose-100/80 border border-rose-200 rounded-xl p-2.5 transition">
+                <div class="text-[10.5px] font-black text-rose-950">سطحات كبيرة — فارغ</div>
+                <div class="text-lg font-black text-red-600 mt-0.5">${fEmpty}</div>
+                <div class="text-[9.5px] font-bold text-rose-800">${calcPct(fEmpty, fTot)}% من السطحات</div>
+              </div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11px] border-collapse bg-white rounded-xl overflow-hidden border border-slate-200 text-center">
+              <thead>
+                <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 font-black">
+                  <th class="py-2 px-2.5 text-right">فئة الأسطول</th>
+                  <th class="py-2 px-2 bg-emerald-50 text-emerald-900">محمل</th>
+                  <th class="py-2 px-2 bg-rose-50 text-red-700">فارغ</th>
+                  <th class="py-2 px-2">الإجمالي</th>
+                  <th class="py-2 px-2">نسبة التحميل</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 font-bold">
+                <tr class="hover:bg-slate-50">
+                  <td class="py-1.5 px-2.5 text-right font-black text-blue-900">🚚 شاحنات نقل سيارات</td>
+                  <td class="py-1.5 px-2"><span onclick="showDrilldown('trailers_loaded')" class="num-pill bg-emerald-100 text-emerald-900">${tLoaded}</span></td>
+                  <td class="py-1.5 px-2"><span onclick="showDrilldown('trailers_empty')" class="num-pill bg-rose-100 text-red-700">${tEmpty}</span></td>
+                  <td class="py-1.5 px-2"><span onclick="showDrilldown('all_trailers')" class="num-pill bg-blue-100 text-blue-900">${tTot}</span></td>
+                  <td class="py-1.5 px-2 font-black text-emerald-700">${calcPct(tLoaded, tTot)}%</td>
+                </tr>
+                <tr class="hover:bg-slate-50">
+                  <td class="py-1.5 px-2.5 text-right font-black text-amber-900">🛻 السطحات الكبيرة</td>
+                  <td class="py-1.5 px-2"><span onclick="showDrilldown('flatbeds_loaded')" class="num-pill bg-emerald-100 text-emerald-900">${fLoaded}</span></td>
+                  <td class="py-1.5 px-2"><span onclick="showDrilldown('flatbeds_empty')" class="num-pill bg-rose-100 text-red-700">${fEmpty}</span></td>
+                  <td class="py-1.5 px-2"><span onclick="showDrilldown('all_flatbeds')" class="num-pill bg-amber-100 text-amber-900">${fTot}</span></td>
+                  <td class="py-1.5 px-2 font-black text-emerald-700">${calcPct(fLoaded, fTot)}%</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr class="bg-slate-100 border-t-2 border-slate-300 font-black">
+                  <td class="py-1.5 px-2.5 text-right">الإجمالي الكلي للأسطول</td>
+                  <td class="py-1.5 px-2 text-emerald-800"><span onclick="showDrilldown('loaded_all')" class="num-pill bg-emerald-600 text-white">${allLoaded}</span></td>
+                  <td class="py-1.5 px-2 text-red-600"><span onclick="showDrilldown('empty_all')" class="num-pill bg-red-600 text-white">${allEmpty}</span></td>
+                  <td class="py-1.5 px-2 text-slate-950"><span onclick="showDrilldown('all_unique')" class="num-pill bg-slate-800 text-white">${allTot}</span></td>
+                  <td class="py-1.5 px-2 text-emerald-800">${calcPct(allLoaded, allTot)}%</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        `;
+      }
+
+      const loadCanvas = document.getElementById('fleetLoadStatusChart');
+      if (loadCanvas && window.Chart) {
+        if (state.charts.loadStatus) state.charts.loadStatus.destroy();
+        const loadDrillModes = [
+          ['trailers_loaded', 'flatbeds_loaded', 'loaded_all'],
+          ['trailers_empty', 'flatbeds_empty', 'empty_all']
+        ];
+        state.charts.loadStatus = new Chart(loadCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: ['نقل سيارات (الشاحنات)', 'السطحات الكبيرة', 'إجمالي الأسطول'],
+            datasets: [
+              { label: 'محمل', data: [summary.loadedTrailers || 0, summary.loadedFlatbeds || 0, summary.loadedUnique || 0], backgroundColor: '#009e49', borderRadius: 6 },
+              { label: 'فارغ', data: [summary.emptyTrailers || 0, summary.emptyFlatbeds || 0, summary.emptyUnique || 0], backgroundColor: '#dc2626', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: (evt, elements) => {
+              if (!elements || !elements.length) return;
+              const { datasetIndex, index } = elements[0];
+              const mode = loadDrillModes[datasetIndex]?.[index];
+              if (mode) showDrilldown(mode);
+            },
+            plugins: { legend: { position: 'bottom', labels: { font: { size: 11, weight: 'bold' } } } },
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+          }
+        });
+      }
+
       if (briefEl) {
         briefEl.innerHTML = `<div class="text-xs leading-relaxed">
           <span class="font-black text-amber-400">📌 الملخص التنفيذي الفوري:</span>
-          إجمالي الأسطول الكلي <strong>${summary.totalUnique}</strong> شاحنة (محلي: <strong>${summary.localCount}</strong> | دولي: <strong>${summary.intlCount}</strong>)، وعدد السيارات المجدولة <strong>${summary.totalCars}</strong> سيارة، وصافي العجز المطلوب تغطيته <strong>${summary.totalDeficit}</strong> شاحنة.
+          إجمالي الأسطول الكلي <strong>${summary.totalUnique}</strong> شاحنة (محمل: <strong class="text-emerald-400">${summary.loadedUnique || 0}</strong> | فارغ: <strong class="text-rose-400">${summary.emptyUnique || 0}</strong> — منها نقل سيارات محمل <strong class="text-emerald-300">${summary.loadedTrailers || 0}</strong> وفارغ <strong class="text-rose-300">${summary.emptyTrailers || 0}</strong>، وسطحات كبيرة محمل <strong class="text-emerald-300">${summary.loadedFlatbeds || 0}</strong> وفارغ <strong class="text-rose-300">${summary.emptyFlatbeds || 0}</strong>)، موزعاً بين محلي <strong>${summary.localCount}</strong> ودولي <strong>${summary.intlCount}</strong>، وعدد السيارات المجدولة <strong>${summary.totalCars}</strong> سيارة، وصافي العجز المطلوب تغطيته <strong>${summary.totalDeficit}</strong> شاحنة.
         </div>`;
       }
 
@@ -6732,7 +6958,9 @@
     function openIncomingBranchesSummaryModal(deficitBranch) {
       const incoming = getIncomingCarsForDeficitBranch(deficitBranch);
       const allIncomingCars = incoming.flatMap(x => x.cars);
+      hideModalTruckFiltersUI();
       state.modalRows = allIncomingCars;
+      state.modalFilteredRows = allIncomingCars;
       state.modalOpts = {};
       document.getElementById('modal-title').textContent = `الفروع المتجهة بسيارات إلى (${deficitBranch})`;
       document.getElementById('modal-subtitle').textContent = `إجمالي الفروع المرسلة: ${incoming.length} | إجمالي السيارات: ${allIncomingCars.length}`;
@@ -6851,21 +7079,181 @@
       }
     }
 
+    function getModalTruckOriginInfo(t) {
+      const raw = cleanCellStr(t?.originBranch);
+      if (!raw || raw === '-' || isDateOrNumericNoise(raw)) {
+        return { key: '__UNSPECIFIED__', label: 'غير محدد' };
+      }
+      const key = normalizeBranchCanonicalKey(raw) || normalizeArabicText(raw);
+      return { key, label: raw };
+    }
+
+    function hideModalTruckFiltersUI() {
+      state.isTruckDrilldownModal = false;
+      const wrap = document.getElementById('modal-truck-filters-wrap');
+      if (wrap) wrap.classList.add('hidden');
+      const originSel = document.getElementById('modal-origin-filter');
+      if (originSel) originSel.value = 'ALL';
+      const loadSel = document.getElementById('modal-load-filter');
+      if (loadSel) loadSel.value = 'ALL';
+      const resetBtn = document.getElementById('modal-reset-filters-btn');
+      if (resetBtn) resetBtn.classList.add('hidden');
+    }
+
+    function populateModalTruckFilterOptions(allRows, selectedOrigin = 'ALL', selectedLoad = 'ALL', searchQueryNorm = '', searchCompact = '') {
+      const originSel = document.getElementById('modal-origin-filter');
+      const loadSel = document.getElementById('modal-load-filter');
+      if (!originSel || !loadSel) return;
+
+      const matchesSearchOnly = (r) => {
+        if (!searchQueryNorm) return true;
+        const plate = resolveTruckPlateNo(r);
+        const noteTxt = resolveIntlTruckNote(r);
+        const maintTxt = getTruckMaintenanceRedNoteText(r);
+        const loadLbl = (r && (r.truckCode || r.tripNo)) ? resolveTruckTripLoadInfo(r).label : '';
+        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt} ${loadLbl}`;
+        return (
+          normalizeArabicText(combined).includes(searchQueryNorm) ||
+          (searchCompact && (
+            normalizeCodeOrPlateKey(r.truckCode).includes(searchCompact) ||
+            normalizeCodeOrPlateKey(plate).includes(searchCompact) ||
+            normalizeCodeOrPlateKey(combined).includes(searchCompact)
+          ))
+        );
+      };
+
+      const searchFilteredPool = (allRows || []).filter(matchesSearchOnly);
+
+      const originMap = new Map();
+      (allRows || []).forEach(r => {
+        const info = getModalTruckOriginInfo(r);
+        if (!originMap.has(info.key)) {
+          originMap.set(info.key, { key: info.key, label: info.label, count: 0, totalCount: 0 });
+        }
+        originMap.get(info.key).totalCount++;
+      });
+
+      let totalMatchingLoadAndSearch = 0;
+      searchFilteredPool.forEach(r => {
+        const isL = resolveTruckTripLoadInfo(r).isLoaded;
+        if (selectedLoad === 'LOADED' && !isL) return;
+        if (selectedLoad === 'EMPTY' && isL) return;
+        totalMatchingLoadAndSearch++;
+        const info = getModalTruckOriginInfo(r);
+        if (originMap.has(info.key)) {
+          originMap.get(info.key).count++;
+        }
+      });
+
+      const sortedOrigins = Array.from(originMap.values())
+        .filter(o => o.count > 0 || o.key === selectedOrigin)
+        .sort((a, b) => {
+          if (a.key === '__UNSPECIFIED__') return 1;
+          if (b.key === '__UNSPECIFIED__') return -1;
+          return b.count - a.count || b.totalCount - a.totalCount || a.label.localeCompare(b.label, 'ar');
+        });
+
+      const safeCurrOrigin = (selectedOrigin === 'ALL' || originMap.has(selectedOrigin)) ? selectedOrigin : 'ALL';
+      originSel.innerHTML = [
+        `<option value="ALL">📍 فرع الانطلاق: الكل (${totalMatchingLoadAndSearch})</option>`,
+        ...sortedOrigins.map(o => `<option value="${o.key.replace(/"/g, '&quot;')}">📍 ${o.label} (${o.count})</option>`)
+      ].join('');
+      originSel.value = safeCurrOrigin;
+
+      let cntLoaded = 0, cntEmpty = 0;
+      searchFilteredPool.forEach(r => {
+        if (safeCurrOrigin !== 'ALL' && getModalTruckOriginInfo(r).key !== safeCurrOrigin) return;
+        if (resolveTruckTripLoadInfo(r).isLoaded) cntLoaded++;
+        else cntEmpty++;
+      });
+      const cntBoth = cntLoaded + cntEmpty;
+      const safeCurrLoad = ['ALL', 'LOADED', 'EMPTY'].includes(selectedLoad) ? selectedLoad : 'ALL';
+      loadSel.innerHTML = `
+        <option value="ALL">📦 الحمولة: الكل (${cntBoth})</option>
+        <option value="LOADED">🟢 محمل (${cntLoaded})</option>
+        <option value="EMPTY">🔴 فارغ (${cntEmpty})</option>
+      `;
+      loadSel.value = safeCurrLoad;
+    }
+
+    function updateModalTruckSubtitleAndResetBtn(filteredRows) {
+      const subEl = document.getElementById('modal-subtitle');
+      const resetBtn = document.getElementById('modal-reset-filters-btn');
+      const originVal = document.getElementById('modal-origin-filter')?.value || 'ALL';
+      const loadVal = document.getElementById('modal-load-filter')?.value || 'ALL';
+      const rawQ = (document.getElementById('modal-search')?.value || '').trim();
+      const hasAnyFilter = originVal !== 'ALL' || loadVal !== 'ALL' || rawQ !== '';
+
+      if (resetBtn) {
+        resetBtn.classList.toggle('hidden', !hasAnyFilter);
+      }
+      if (!subEl) return;
+
+      if (!state.isTruckDrilldownModal) {
+        subEl.textContent = hasAnyFilter
+          ? `المعروض: ${(filteredRows || []).length} من أصل ${(state.modalRows || []).length}`
+          : `إجمالي السجلات: ${(state.modalRows || []).length}`;
+        return;
+      }
+
+      const list = filteredRows || [];
+      let loadedCnt = 0, emptyCnt = 0;
+      list.forEach(t => {
+        if (resolveTruckTripLoadInfo(t).isLoaded) loadedCnt++;
+        else emptyCnt++;
+      });
+      const totalAll = (state.modalRows || []).length;
+      const countPart = hasAnyFilter
+        ? `المعروض: <strong class="text-slate-900">${list.length}</strong> من أصل <strong>${totalAll}</strong> شاحنة`
+        : `إجمالي السجلات: <strong class="text-slate-900">${totalAll}</strong> شاحنة`;
+
+      subEl.innerHTML = `${countPart} <span class="mx-1.5 text-slate-300">|</span> <span class="text-emerald-700 font-black">🟢 محمل: ${loadedCnt}</span> <span class="mx-1 text-slate-300">|</span> <span class="text-red-600 font-black">🔴 فارغ: ${emptyCnt}</span>`;
+    }
+
+    function resetModalTruckFilters() {
+      const originSel = document.getElementById('modal-origin-filter');
+      if (originSel) originSel.value = 'ALL';
+      const loadSel = document.getElementById('modal-load-filter');
+      if (loadSel) loadSel.value = 'ALL';
+      const searchEl = document.getElementById('modal-search');
+      if (searchEl) searchEl.value = '';
+      filterModalRows();
+    }
+
     function openDrilldownWithData(title, rows, opts = {}) {
       state.isIndividualBuilderModal = false;
       state.modalRows = Array.isArray(rows) ? rows : [];
       state.modalFilteredRows = state.modalRows;
-      state.modalOpts = opts;
+      state.modalOpts = opts || {};
       document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-subtitle').textContent = `إجمالي السجلات: ${state.modalRows.length}`;
+
+      const isCarList = Boolean(opts?.isCarsModal) ||
+        (state.modalRows.length > 0 && Boolean(state.modalRows[0]?.recordNo || state.modalRows[0]?.model)) ||
+        (state.modalRows.length === 0 && /^(\s*)(سيارات|جميع السيارات|إجمالي السيارات)/.test(String(title || '')));
+
+      state.isTruckDrilldownModal = !isCarList;
+
       const searchEl = document.getElementById('modal-search');
       if (searchEl) {
         searchEl.value = '';
-        searchEl.placeholder = (opts?.isIntlDetails || state.modalRows.some(r => r?.isIntlTagged))
-          ? 'بحث بكود الشاحنة أو رقم اللوحة أو السائق...'
+        searchEl.placeholder = !isCarList
+          ? ((opts?.isIntlDetails || state.modalRows.some(r => r?.isIntlTagged))
+              ? 'بحث بكود الشاحنة أو اللوحة أو السائق...'
+              : 'بحث بالشاحنة أو الرحلة أو السائق أو الفرع...')
           : 'بحث سريع...';
       }
-      renderDrilldownTable(state.modalRows);
+
+      const wrap = document.getElementById('modal-truck-filters-wrap');
+      if (state.isTruckDrilldownModal) {
+        if (wrap) wrap.classList.remove('hidden');
+        const initOrigin = opts?.initialOriginFilter || 'ALL';
+        const initLoad = opts?.initialLoadFilter || 'ALL';
+        populateModalTruckFilterOptions(state.modalRows, initOrigin, initLoad, '', '');
+      } else {
+        hideModalTruckFiltersUI();
+      }
+
+      filterModalRows();
       document.getElementById('drilldown-modal')?.classList.remove('hidden');
     }
 
@@ -6877,14 +7265,30 @@
     function filterModalRows() {
       const rawQ = document.getElementById('modal-search')?.value || '';
       const q = normalizeArabicText(rawQ);
-      if (!q) {
-        state.modalFilteredRows = state.modalRows || [];
-        return state.isIndividualBuilderModal
-          ? renderIndividualCarsBuilderTable(state.modalFilteredRows)
-          : renderDrilldownTable(state.modalFilteredRows);
-      }
       const qCompact = normalizeCodeOrPlateKey(rawQ);
+      const originVal = state.isTruckDrilldownModal ? (document.getElementById('modal-origin-filter')?.value || 'ALL') : 'ALL';
+      const loadVal = state.isTruckDrilldownModal ? (document.getElementById('modal-load-filter')?.value || 'ALL') : 'ALL';
+
+      if (state.isTruckDrilldownModal && !state.isIndividualBuilderModal) {
+        populateModalTruckFilterOptions(state.modalRows || [], originVal, loadVal, q, qCompact);
+      }
+
+      const activeOriginVal = state.isTruckDrilldownModal ? (document.getElementById('modal-origin-filter')?.value || 'ALL') : 'ALL';
+      const activeLoadVal = state.isTruckDrilldownModal ? (document.getElementById('modal-load-filter')?.value || 'ALL') : 'ALL';
+
       const filtered = (state.modalRows || []).filter(r => {
+        if (state.isTruckDrilldownModal && !state.isIndividualBuilderModal) {
+          if (activeOriginVal !== 'ALL') {
+            const origKey = getModalTruckOriginInfo(r).key;
+            if (origKey !== activeOriginVal) return false;
+          }
+          if (activeLoadVal !== 'ALL') {
+            const isLoaded = resolveTruckTripLoadInfo(r).isLoaded;
+            if (activeLoadVal === 'LOADED' && !isLoaded) return false;
+            if (activeLoadVal === 'EMPTY' && isLoaded) return false;
+          }
+        }
+        if (!q) return true;
         const plate = resolveTruckPlateNo(r);
         const noteTxt = resolveIntlTruckNote(r);
         const maintTxt = getTruckMaintenanceRedNoteText(r);
@@ -6899,7 +7303,11 @@
           ))
         );
       });
+
       state.modalFilteredRows = filtered;
+      if (!state.isIndividualBuilderModal) {
+        updateModalTruckSubtitleAndResetBtn(filtered);
+      }
       if (state.isIndividualBuilderModal) {
         renderIndividualCarsBuilderTable(filtered);
       } else {
@@ -6910,8 +7318,9 @@
     function renderDrilldownTable(rows) {
       const body = document.getElementById('modal-body');
       if (!body) return;
+      const posHeaderHtml = state.modalOpts?.positionHeaderHtml || '';
       if (!rows || !rows.length) {
-        body.innerHTML = `<div class="py-10 text-center text-xs font-bold text-slate-400">لا توجد سجلات للعرض</div>`;
+        body.innerHTML = `${posHeaderHtml}<div class="py-10 text-center text-xs font-bold text-slate-400">لا توجد سجلات مطابقة للعرض</div>`;
         return;
       }
       const sortAscByExpectedDate = (list) => [...list].sort((a, b) => {
@@ -6975,7 +7384,7 @@
       const bulkBar = showLocWa ? `
         <div class="mb-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="font-black text-emerald-950">📲 إرسال طلب إفادة بالموقع الحالي للسائقين عبر واتساب:</span>
-          <button type="button" onclick="openWaQueueWithItems(state.modalRows, ${isIntlModal ? 'state.waTemplates.intl' : 'state.waTemplates.location'})" class="px-3.5 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white font-black shadow-2xs">فتح واتساب ويب للجميع</button>
+          <button type="button" onclick="openWaQueueWithItems(state.modalFilteredRows || state.modalRows, ${isIntlModal ? 'state.waTemplates.intl' : 'state.waTemplates.location'})" class="px-3.5 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white font-black shadow-2xs">فتح واتساب ويب للمعروض (${rows.length})</button>
         </div>` : '';
 
       const byTruckBranch = {};
@@ -7011,7 +7420,7 @@
           📝 ملاحظات البيان: <span class="font-bold text-slate-900">${groupBannerNote}</span>
         </div>` : '';
 
-      body.innerHTML = `${bulkBar}${noteBannerHtml}<div class="space-y-4">${Object.entries(byTruckBranch).map(([bName, bTrucks]) => {
+      body.innerHTML = `${posHeaderHtml}${bulkBar}${noteBannerHtml}<div class="space-y-4">${Object.entries(byTruckBranch).map(([bName, bTrucks]) => {
         const sortedTrucks = sortAscByExpectedDate(bTrucks);
         return `
           <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white shadow-2xs">
@@ -7082,6 +7491,7 @@
     function showBranchCompletedLoadsDrilldown(branchName, kind) {
       const b = state.computed.branchRows.find(x => x.name === branchName);
       if (!b) return;
+      hideModalTruckFiltersUI();
       const loads = kind === 'flatbed' ? (b.flatbedLoadsList || []) : (b.trailerLoadsList || []);
       const body = document.getElementById('modal-body');
       document.getElementById('modal-title').textContent = `الحمولات المكتملة (${kind === 'flatbed' ? 'سطحات كبيرة' : 'نقل سيارات'}) — ${branchName}`;
@@ -7202,6 +7612,7 @@
     function showBranchExternalDrilldown(branchName) {
       const b = state.computed.branchRows.find(x => x.name === branchName);
       if (!b) return;
+      hideModalTruckFiltersUI();
       const body = document.getElementById('modal-body');
       document.getElementById('modal-title').textContent = `الطلبات الخارجية المخصصة — ${branchName}`;
       document.getElementById('modal-subtitle').textContent = `عدد الطلبات: ${(b.bExt || []).length}`;
@@ -7219,6 +7630,7 @@
       if (!b) return;
       const loads = kind === 'flatbed' ? (b.flatbedLoadsList || []) : (b.trailerLoadsList || []);
       const exts = (b.bExt || []).filter(e => kind === 'flatbed' ? e.truckType === 'سطحات كبيرة' : e.truckType !== 'سطحات كبيرة');
+      hideModalTruckFiltersUI();
       const body = document.getElementById('modal-body');
       document.getElementById('modal-title').textContent = `تفصيل الحمولات والطلبات المطلوبة (${kind === 'flatbed' ? 'سطحات كبيرة' : 'نقل سيارات'}) — ${branchName}`;
       document.getElementById('modal-subtitle').textContent = `حمولات المبيعات: ${loads.length} | طلبات خارجية: ${exts.reduce((s, x) => s + x.truckCount, 0)}`;
@@ -7245,17 +7657,13 @@
       const net = isFlat ? b.netFlatbeds : b.netTrailers;
       const trucks = isFlat ? [...b.fBranch, ...b.fToday, ...b.fTomorrow, ...b.fAfter] : [...b.tBranch, ...b.tToday, ...b.tTomorrow, ...b.tAfter];
 
-      openDrilldownWithData(`الموقف التشغيلي (${isFlat ? 'سطحات كبيرة' : 'نقل سيارات'}) — ${branchName}`, trucks);
-      const body = document.getElementById('modal-body');
-      if (body) {
-        const headerCards = `<div class="grid grid-cols-4 gap-2.5 mb-3 text-center text-xs">
-          <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-black">متاح بالفرع: ${inBr}</div>
-          <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 font-black">قادم بالطريق: ${inRoad}</div>
-          <div class="p-2.5 rounded-xl bg-violet-50 border border-violet-200 font-black">المطلوب: ${req}</div>
-          <div class="p-2.5 rounded-xl ${net < 0 ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-teal-50 border-teal-200 text-teal-800'} font-black">الصافي: ${net > 0 ? '+' + net : net}</div>
-        </div>`;
-        body.innerHTML = headerCards + body.innerHTML;
-      }
+      const headerCards = `<div class="grid grid-cols-4 gap-2.5 mb-3 text-center text-xs">
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-black">متاح بالفرع: ${inBr}</div>
+        <div class="p-2.5 rounded-xl bg-blue-50 border border-blue-200 font-black">قادم بالطريق: ${inRoad}</div>
+        <div class="p-2.5 rounded-xl bg-violet-50 border border-violet-200 font-black">المطلوب: ${req}</div>
+        <div class="p-2.5 rounded-xl ${net < 0 ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-teal-50 border-teal-200 text-teal-800'} font-black">الصافي: ${net > 0 ? '+' + net : net}</div>
+      </div>`;
+      openDrilldownWithData(`الموقف التشغيلي (${isFlat ? 'سطحات كبيرة' : 'نقل سيارات'}) — ${branchName}`, trucks, { positionHeaderHtml: headerCards });
     }
 
     function renderIndividualCarsBuilderTable(cars) {
@@ -7920,9 +8328,15 @@
       const rows = (state.computed.arrivalRows || []).map((r, i) => ({
         '#': i + 1,
         'حالة التواجد / الوصول': r.label,
-        'نقل سيارات': r.trailers?.length || 0,
-        'سطحة كبيرة': r.flatbeds?.length || 0,
-        'الإجمالي': r.all?.length || 0
+        'نقل سيارات (إجمالي)': r.trailers?.length || 0,
+        'نقل سيارات (محمل)': r.loadedTrailers?.length || 0,
+        'نقل سيارات (فارغ)': r.emptyTrailers?.length || 0,
+        'سطحة كبيرة (إجمالي)': r.flatbeds?.length || 0,
+        'سطحة كبيرة (محمل)': r.loadedFlatbeds?.length || 0,
+        'سطحة كبيرة (فارغ)': r.emptyFlatbeds?.length || 0,
+        'الإجمالي العام': r.all?.length || 0,
+        'إجمالي محمل': r.loadedAll?.length || 0,
+        'إجمالي فارغ': r.emptyAll?.length || 0
       }));
       if (!rows.length) return showToast('⚠️ لا توجد بيانات للتصدير', 'error');
       const ws = XLSX.utils.json_to_sheet(rows);
@@ -8315,7 +8729,15 @@
         <body>
           <div class="hdr">
             <h2>${titleText}</h2>
-            <span>التاريخ: ${state.refDate} | الإجمالي: ${list.length}</span>
+            <span>التاريخ: ${state.refDate} | الإجمالي: ${list.length}${(() => {
+              if (!state.isTruckDrilldownModal) return '';
+              const oSel = document.getElementById('modal-origin-filter');
+              const lSel = document.getElementById('modal-load-filter');
+              const parts = [];
+              if (oSel && oSel.value !== 'ALL') parts.push('فرع الانطلاق: ' + (oSel.options[oSel.selectedIndex]?.text?.replace(/^📍\s*|\s*\(\d+\)$/g, '') || oSel.value));
+              if (lSel && lSel.value !== 'ALL') parts.push('الحمولة: ' + (lSel.value === 'LOADED' ? 'محمل' : 'فارغ'));
+              return parts.length ? ' | ' + parts.join(' | ') : '';
+            })()}</span>
           </div>
           <table>
             <thead><tr>${tableHeaders}</tr></thead>
@@ -8757,6 +9179,14 @@
         viewKey = 'data';
         dataTabKey = 'intlregistry';
       }
+      state.activeViewKey = viewKey || 'dashboard';
+      state.activeDataTabKey = dataTabKey || 'intlregistry';
+      try {
+        sessionStorage.setItem('bassami_active_view_v1', JSON.stringify({
+          viewKey: state.activeViewKey,
+          dataTabKey: state.activeDataTabKey
+        }));
+      } catch (e) {}
       const isStandaloneUpload = viewKey === 'upload';
       const targetViewId = isStandaloneUpload ? 'data' : viewKey;
       const views = ['dashboard', 'fleetreport', 'intl', 'external', 'maintenance', 'deficit', 'surplus', 'delayed', 'data'];
@@ -8813,6 +9243,13 @@
     }
 
     function switchDataTab(tabKey) {
+      state.activeDataTabKey = tabKey || state.activeDataTabKey || 'intlregistry';
+      try {
+        sessionStorage.setItem('bassami_active_view_v1', JSON.stringify({
+          viewKey: state.activeViewKey || 'data',
+          dataTabKey: state.activeDataTabKey
+        }));
+      } catch (e) {}
       const u = state.currentUser;
       if (u && u.role !== 'admin') {
         const allowedPages = Array.isArray(u.pages) ? u.pages : ['dashboard'];
@@ -8875,6 +9312,7 @@
           if (state.charts?.arrival && typeof state.charts.arrival.resize === 'function') state.charts.arrival.resize();
           if (state.charts?.donut && typeof state.charts.donut.resize === 'function') state.charts.donut.resize();
           if (state.charts?.branchesBar && typeof state.charts.branchesBar.resize === 'function') state.charts.branchesBar.resize();
+          if (state.charts?.loadStatus && typeof state.charts.loadStatus.resize === 'function') state.charts.loadStatus.resize();
         }, 80);
         return;
       }
@@ -8904,6 +9342,7 @@
         if (state.charts?.arrival && typeof state.charts.arrival.resize === 'function') state.charts.arrival.resize();
         if (state.charts?.donut && typeof state.charts.donut.resize === 'function') state.charts.donut.resize();
         if (state.charts?.branchesBar && typeof state.charts.branchesBar.resize === 'function') state.charts.branchesBar.resize();
+          if (state.charts?.loadStatus && typeof state.charts.loadStatus.resize === 'function') state.charts.loadStatus.resize();
         document.getElementById(scrollTargetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 60);
     }
@@ -8924,12 +9363,214 @@
       renderFleetReportPage();
     }
 
-    async function refreshDashboardCalculations() {
+    function encodeCloudTokenBase64(cfgObj) {
+      const jsonStr = JSON.stringify(cfgObj);
+      try {
+        return btoa(jsonStr);
+      } catch (e) {
+        return btoa(unescape(encodeURIComponent(jsonStr)));
+      }
+    }
+
+    function decodeCloudTokenBase64(rawToken) {
+      const clean = decodeURIComponent(String(rawToken || '').trim());
+      try {
+        return JSON.parse(atob(clean));
+      } catch (e) {
+        return JSON.parse(decodeURIComponent(escape(atob(clean))));
+      }
+    }
+    window.encodeCloudTokenBase64 = encodeCloudTokenBase64;
+    window.decodeCloudTokenBase64 = decodeCloudTokenBase64;
+
+    function renderAllDashboardViews() {
+      updateUploadStatusLabels();
+      updateExcelTimestampDisplays();
+      updateUrgentInstructionBar();
+      applyWhatsAppTemplatesToUI();
       processAllData();
       renderFleetReportPage();
-      renderIntlRegistryPage();
-      await persistActiveDataset();
-      showToast('🔄 تم تحديث وحفظ كافة البيانات والحسابات');
+      if (typeof renderDeficitPage === 'function') renderDeficitPage();
+      if (typeof renderSurplusPage === 'function') renderSurplusPage();
+      if (typeof renderDelayedPage === 'function') renderDelayedPage();
+      if (typeof renderIntlRegistryPage === 'function') renderIntlRegistryPage();
+      if (typeof renderDirectoryTable === 'function') renderDirectoryTable();
+      if (typeof renderRulesSettings === 'function') renderRulesSettings();
+      if (typeof renderHistoryTable === 'function') renderHistoryTable();
+      if (typeof renderUsersSettings === 'function') renderUsersSettings();
+      if (typeof applyUserPermissionsUI === 'function') applyUserPermissionsUI();
+    }
+
+    function buildUpdatedDashboardUrl(includeSyncStamp = true) {
+      try {
+        const loc = window.location;
+        if (!loc || loc.protocol === 'blob:' || loc.protocol === 'about:' || loc.protocol === 'data:') {
+          return '';
+        }
+        const urlObj = new URL(loc.href);
+
+        // تحديث رمز الربط السحابي (?cloud=...) في رابط اللوحة من الإعدادات المحفوظة أو المدخلة
+        const inpApiKey = (document.getElementById('ext-fb-apikey')?.value || '').trim();
+        const inpProjectId = (document.getElementById('ext-fb-projectid')?.value || '').trim();
+        const inpAppId = (document.getElementById('ext-fb-appid')?.value || '').trim();
+        const inpRoom = (document.getElementById('ext-fb-room')?.value || '').trim();
+
+        let extCfg = null;
+        try {
+          extCfg = JSON.parse(localStorage.getItem('bassami_github_cloud_cfg_v1') || 'null');
+        } catch (e) {}
+
+        if (inpApiKey && inpProjectId) {
+          extCfg = {
+            apiKey: inpApiKey,
+            authDomain: `${inpProjectId}.firebaseapp.com`,
+            projectId: inpProjectId,
+            appId: inpAppId || extCfg?.appId || '1:1000000000:web:albassami',
+            roomCode: inpRoom || extCfg?.roomCode || 'albassami-team-2026'
+          };
+          try {
+            localStorage.setItem('bassami_github_cloud_cfg_v1', JSON.stringify(extCfg));
+          } catch (e) {}
+        }
+
+        if (extCfg && extCfg.apiKey && extCfg.projectId && !extCfg.isBuiltIn) {
+          const token = encodeCloudTokenBase64({
+            apiKey: extCfg.apiKey,
+            authDomain: extCfg.authDomain || `${extCfg.projectId}.firebaseapp.com`,
+            projectId: extCfg.projectId,
+            appId: extCfg.appId || '',
+            roomCode: extCfg.roomCode || 'albassami-team-2026'
+          });
+          urlObj.searchParams.set('cloud', token);
+        }
+
+        if (state.activeViewKey && state.activeViewKey !== 'dashboard') {
+          urlObj.searchParams.set('view', state.activeViewKey);
+        } else {
+          urlObj.searchParams.delete('view');
+        }
+
+        if (includeSyncStamp) {
+          const now = new Date();
+          const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+          urlObj.searchParams.set('sync', stamp);
+        }
+        return urlObj.toString();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    async function refreshDashboardUrlAndCache() {
+      const updatedUrl = buildUpdatedDashboardUrl(true);
+      if (updatedUrl) {
+        try {
+          window.history.replaceState(null, '', updatedUrl);
+        } catch (e) {}
+      }
+
+      // تحديث ذاكرة التخزين المؤقت لرابط اللوحة على الويب (GitHub Pages / HTTPS) والتحقق من وجود إصدار أحدث منشور على الرابط
+      try {
+        const loc = window.location;
+        if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:') && navigator.onLine !== false) {
+          const cleanBase = loc.origin + loc.pathname;
+          const resp = await fetch(`${cleanBase}?_refresh=${Date.now()}`, {
+            method: 'GET',
+            cache: 'reload',
+            credentials: 'same-origin'
+          });
+          if (resp && resp.ok) {
+            const htmlText = await resp.text();
+            const currentBuildId = document.querySelector('meta[name="albassami-build-id"]')?.getAttribute('content') || '';
+            const remoteBuildMatch = htmlText.match(/<meta\s+name=["']albassami-build-id["']\s+content=["']([^"']+)["']/i);
+            const remoteBuildId = remoteBuildMatch ? remoteBuildMatch[1] : '';
+            if (remoteBuildId && currentBuildId && remoteBuildId !== currentBuildId && window.self === window.top) {
+              try {
+                sessionStorage.setItem('bassami_post_reload_toast_v1', '🔄☁️ تم تحديث اللوحة والبيانات والسحابة وتحميل أحدث إصدار لرابط اللوحة');
+              } catch (e) {}
+              window.location.replace(updatedUrl || loc.href);
+              return { reloaded: true, urlUpdated: true };
+            }
+          }
+        }
+      } catch (cacheErr) {}
+
+      return { reloaded: false, urlUpdated: Boolean(updatedUrl) };
+    }
+
+    async function refreshDashboardCalculations() {
+      if (window.__isDashboardRefreshing) return;
+      window.__isDashboardRefreshing = true;
+
+      const btn = document.getElementById('btn-refresh-data');
+      const icon = document.getElementById('btn-refresh-icon') || btn?.querySelector('span');
+      if (btn) btn.classList.add('opacity-80', 'pointer-events-none');
+      if (icon) icon.classList.add('animate-spin');
+
+      try {
+        // 1) مزامنة تاريخ اليوم والتأكد من أحدث نسخة محفوظة في قاعدة البيانات المحلية (في حال التعديل من تبويب آخر)
+        state.refDate = getDeviceTodayYMD();
+        const refInp = document.getElementById('ref-date-input');
+        if (refInp) refInp.value = state.refDate;
+        const dateDisp = document.getElementById('header-date-display');
+        if (dateDisp) dateDisp.textContent = `التاريخ المرجعي (تاريخ اليوم): ${state.refDate}`;
+
+        try {
+          const latestLocalDb = await dbGet(STORAGE_KEYS.ACTIVE_DATA);
+          const dbUploadMs = Number(latestLocalDb?.fileMeta?.lastUploadMs) || 0;
+          const memUploadMs = Number(state.fileMeta?.lastUploadMs) || 0;
+          if (latestLocalDb && dbUploadMs > memUploadMs) {
+            await restorePayloadIntoState(latestLocalDb, false);
+          }
+        } catch (dbErr) {}
+
+        // 2) تحديث وحفظ الحسابات المحلية قبل المزامنة السحابية
+        processAllData();
+        await persistActiveDataset(false);
+
+        // 3) تفعيل الربط السحابي (إن أُدخلت إعداداته حديثاً) ثم تنفيذ الجلب السحابي + النشر السحابي الكامل
+        if (!window.cloudSyncApi && typeof window.initOrReconnectCloudSync === 'function') {
+          try { await window.initOrReconnectCloudSync(); } catch (e) {}
+        }
+
+        let cloudResult = { pulled: false, published: false, connected: false };
+        if (window.cloudSyncApi?.syncNow) {
+          cloudResult = await window.cloudSyncApi.syncNow(true);
+        } else if (window.cloudSyncApi?.publish) {
+          await window.cloudSyncApi.publish(buildFullPersistentPayload(true), false);
+          cloudResult = { pulled: false, published: true, connected: true };
+        }
+
+        // 4) إعادة بناء ورسم كافة جداول وتقارير ومؤشرات اللوحة بالكامل وحفظها محلياً
+        renderAllDashboardViews();
+        await persistActiveDataset(false);
+
+        // 5) تحديث وتنشيط رابط اللوحة في المتصفح وذاكرة الكاش
+        const linkRes = await refreshDashboardUrlAndCache();
+        if (linkRes?.reloaded) return;
+
+        if (cloudResult.connected) {
+          if (cloudResult.published && cloudResult.pulled) {
+            showToast('🔄☁️ تم تحديث اللوحة بالكامل (جلب ونشر سحابي + تحديث البيانات ورابط اللوحة)');
+          } else if (cloudResult.pulled) {
+            showToast('🔄☁️ تم تحديث اللوحة بالكامل وجلب أحدث البيانات السحابية وتحديث الرابط');
+          } else if (cloudResult.published) {
+            showToast('🔄☁️ تم تحديث اللوحة ونشر البيانات سحابياً وتحديث رابط اللوحة');
+          } else {
+            showToast('🔄 تم تحديث كافة بيانات اللوحة وتحديث الرابط (بانتظار الاتصال السحابي)');
+          }
+        } else {
+          showToast('🔄 تم تحديث وحفظ كافة بيانات اللوحة وتحديث رابط اللوحة بنجاح');
+        }
+      } catch (err) {
+        console.error('Refresh error:', err);
+        renderAllDashboardViews();
+        showToast('⚠️ تم تحديث بيانات اللوحة محلياً مع تعذر الاتصال المؤقت بالسحابة', 'error');
+      } finally {
+        if (btn) btn.classList.remove('opacity-80', 'pointer-events-none');
+        if (icon) icon.classList.remove('animate-spin');
+        window.__isDashboardRefreshing = false;
+      }
     }
 
     function renderIntlRegistryPage() {
@@ -10707,17 +11348,42 @@
 
     function showDrilldown(mode) {
       const { allFleetFromTrips, allLocalTrucks, allIntlTrucks, arrivalRows, allCars } = state.computed;
-      if (mode === 'all_unique') return openDrilldownWithData('إجمالي الأسطول الكلي', allFleetFromTrips);
-      if (mode === 'all_trailers') return openDrilldownWithData('إجمالي نقل السيارات', allFleetFromTrips.filter(t => t.truckCategory !== 'سطحة كبيرة'));
-      if (mode === 'all_flatbeds') return openDrilldownWithData('إجمالي السطحات الكبيرة', allFleetFromTrips.filter(t => t.truckCategory === 'سطحة كبيرة'));
-      if (mode === 'intl_all') return openDrilldownWithData('الأسطول الدولي (خارج المملكة)', (allIntlTrucks || []).map(t => ({ ...t, plateNo: resolveTruckPlateNo(t) })), { enableLocationWa: true, isIntlDetails: true });
-      if (mode === 'local_all') return openDrilldownWithData('الأسطول المحلي (بالفروع والطريق)', allLocalTrucks);
-      if (mode === 'cars_all') return openDrilldownWithData('إجمالي السيارات المطلوب شحنها', allCars);
+      const allTrailers = (allFleetFromTrips || []).filter(t => t.truckCategory !== 'سطحة كبيرة');
+      const allFlatbeds = (allFleetFromTrips || []).filter(t => t.truckCategory === 'سطحة كبيرة');
+      const enrichedIntl = (allIntlTrucks || []).map(t => ({ ...t, plateNo: resolveTruckPlateNo(t) }));
 
-      const rowMatch = arrivalRows.find(r => mode.startsWith(r.key));
+      if (mode === 'all_unique') return openDrilldownWithData('إجمالي الأسطول الكلي', allFleetFromTrips);
+      if (mode === 'loaded_all') return openDrilldownWithData('إجمالي الأسطول الكلي', allFleetFromTrips, { initialLoadFilter: 'LOADED' });
+      if (mode === 'empty_all') return openDrilldownWithData('إجمالي الأسطول الكلي', allFleetFromTrips, { initialLoadFilter: 'EMPTY' });
+
+      if (mode === 'all_trailers') return openDrilldownWithData('إجمالي نقل السيارات', allTrailers);
+      if (mode === 'trailers_loaded') return openDrilldownWithData('إجمالي نقل السيارات', allTrailers, { initialLoadFilter: 'LOADED' });
+      if (mode === 'trailers_empty') return openDrilldownWithData('إجمالي نقل السيارات', allTrailers, { initialLoadFilter: 'EMPTY' });
+
+      if (mode === 'all_flatbeds') return openDrilldownWithData('إجمالي السطحات الكبيرة', allFlatbeds);
+      if (mode === 'flatbeds_loaded') return openDrilldownWithData('إجمالي السطحات الكبيرة', allFlatbeds, { initialLoadFilter: 'LOADED' });
+      if (mode === 'flatbeds_empty') return openDrilldownWithData('إجمالي السطحات الكبيرة', allFlatbeds, { initialLoadFilter: 'EMPTY' });
+
+      if (mode === 'intl_all') return openDrilldownWithData('الأسطول الدولي (خارج المملكة)', enrichedIntl, { enableLocationWa: true, isIntlDetails: true });
+      if (mode === 'intl_loaded') return openDrilldownWithData('الأسطول الدولي (خارج المملكة)', enrichedIntl, { enableLocationWa: true, isIntlDetails: true, initialLoadFilter: 'LOADED' });
+      if (mode === 'intl_empty') return openDrilldownWithData('الأسطول الدولي (خارج المملكة)', enrichedIntl, { enableLocationWa: true, isIntlDetails: true, initialLoadFilter: 'EMPTY' });
+
+      if (mode === 'local_all') return openDrilldownWithData('الأسطول المحلي (بالفروع والطريق)', allLocalTrucks);
+      if (mode === 'local_loaded') return openDrilldownWithData('الأسطول المحلي (بالفروع والطريق)', allLocalTrucks, { initialLoadFilter: 'LOADED' });
+      if (mode === 'local_empty') return openDrilldownWithData('الأسطول المحلي (بالفروع والطريق)', allLocalTrucks, { initialLoadFilter: 'EMPTY' });
+
+      if (mode === 'cars_all') return openDrilldownWithData('إجمالي السيارات المطلوب شحنها', allCars, { isCarsModal: true });
+
+      const rowMatch = (arrivalRows || []).find(r => mode === r.key || mode.startsWith(`${r.key}_`));
       if (rowMatch) {
-        if (mode.endsWith('_trailers')) return openDrilldownWithData(`${rowMatch.label} — نقل سيارات`, rowMatch.trailers);
-        if (mode.endsWith('_flatbeds')) return openDrilldownWithData(`${rowMatch.label} — سطحات كبيرة`, rowMatch.flatbeds);
+        if (mode === `${rowMatch.key}_trailers`) return openDrilldownWithData(`${rowMatch.label} — نقل سيارات`, rowMatch.trailers);
+        if (mode === `${rowMatch.key}_trailers_loaded`) return openDrilldownWithData(`${rowMatch.label} — نقل سيارات`, rowMatch.trailers, { initialLoadFilter: 'LOADED' });
+        if (mode === `${rowMatch.key}_trailers_empty`) return openDrilldownWithData(`${rowMatch.label} — نقل سيارات`, rowMatch.trailers, { initialLoadFilter: 'EMPTY' });
+        if (mode === `${rowMatch.key}_flatbeds`) return openDrilldownWithData(`${rowMatch.label} — سطحات كبيرة`, rowMatch.flatbeds);
+        if (mode === `${rowMatch.key}_flatbeds_loaded`) return openDrilldownWithData(`${rowMatch.label} — سطحات كبيرة`, rowMatch.flatbeds, { initialLoadFilter: 'LOADED' });
+        if (mode === `${rowMatch.key}_flatbeds_empty`) return openDrilldownWithData(`${rowMatch.label} — سطحات كبيرة`, rowMatch.flatbeds, { initialLoadFilter: 'EMPTY' });
+        if (mode === `${rowMatch.key}_loaded`) return openDrilldownWithData(rowMatch.label, rowMatch.all, { initialLoadFilter: 'LOADED' });
+        if (mode === `${rowMatch.key}_empty`) return openDrilldownWithData(rowMatch.label, rowMatch.all, { initialLoadFilter: 'EMPTY' });
         return openDrilldownWithData(rowMatch.label, rowMatch.all);
       }
     }
@@ -10737,6 +11403,7 @@
     function showBranchIndividualCarsDrilldown(branchName) {
       const b = state.computed.branchRows.find(x => x.name === branchName);
       if (!b) return;
+      hideModalTruckFiltersUI();
       state.isIndividualBuilderModal = true;
       state.activeIndividualBranch = branchName;
       state.manualBuilderSelectedDests = [];
@@ -12690,8 +13357,21 @@
         document.getElementById('login-overlay')?.classList.add('hidden');
         applyUserPermissionsUI();
         const allowedPages = Array.isArray(sessionUser.pages) ? sessionUser.pages : (sessionUser.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard']);
-        const firstView = allowedPages.includes('dashboard') ? 'dashboard' : (allowedPages[0] || 'dashboard');
-        switchMainView(firstView);
+        let preferredView = '';
+        let preferredDataTab = 'intlregistry';
+        try {
+          const urlParams = new URLSearchParams(window.location.search);
+          const urlView = urlParams.get('view');
+          const savedViewObj = JSON.parse(sessionStorage.getItem('bassami_active_view_v1') || 'null');
+          if (urlView && allowedPages.includes(urlView)) {
+            preferredView = urlView;
+          } else if (savedViewObj?.viewKey && allowedPages.includes(savedViewObj.viewKey)) {
+            preferredView = savedViewObj.viewKey;
+            preferredDataTab = savedViewObj.dataTabKey || 'intlregistry';
+          }
+        } catch (e) {}
+        const firstView = preferredView || (allowedPages.includes('dashboard') ? 'dashboard' : (allowedPages[0] || 'dashboard'));
+        switchMainView(firstView, preferredDataTab);
       }
 
       // استعادة كافة البيانات والإعدادات والملفات المحفوظة قبل إغلاق التطبيق
@@ -12724,16 +13404,35 @@
       if (typeof __resolveLocalStateReady === 'function') {
         __resolveLocalStateReady(true);
       }
+      try {
+        const postReloadMsg = sessionStorage.getItem('bassami_post_reload_toast_v1');
+        if (postReloadMsg) {
+          sessionStorage.removeItem('bassami_post_reload_toast_v1');
+          setTimeout(() => showToast(postReloadMsg), 350);
+        }
+      } catch (e) {}
     });
   </script>
 
   <!-- محرك التخزين السحابي والمزامنة الفورية بين جميع المستخدمين -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { initializeFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { initializeFirestore, getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const EXT_CLOUD_KEY = 'bassami_github_cloud_cfg_v1';
+
+    const encodeCfgToken = (obj) => {
+      if (typeof window.encodeCloudTokenBase64 === 'function') return window.encodeCloudTokenBase64(obj);
+      const s = JSON.stringify(obj);
+      try { return btoa(s); } catch (e) { return btoa(unescape(encodeURIComponent(s))); }
+    };
+
+    const decodeCfgToken = (tok) => {
+      if (typeof window.decodeCloudTokenBase64 === 'function') return window.decodeCloudTokenBase64(tok);
+      const c = decodeURIComponent(String(tok || '').trim());
+      try { return JSON.parse(atob(c)); } catch (e) { return JSON.parse(decodeURIComponent(escape(atob(c)))); }
+    };
 
     const updateCloudBadge = (text, cls) => {
       const badge = document.getElementById('cloud-sync-status-badge');
@@ -12749,7 +13448,7 @@
         const params = new URLSearchParams(window.location.search);
         const cloudParam = params.get('cloud');
         if (cloudParam) {
-          const decoded = JSON.parse(atob(decodeURIComponent(cloudParam)));
+          const decoded = decodeCfgToken(cloudParam);
           if (decoded && decoded.apiKey && decoded.projectId) {
             localStorage.setItem(EXT_CLOUD_KEY, JSON.stringify(decoded));
             return decoded;
@@ -12788,8 +13487,18 @@
         roomCode
       };
       localStorage.setItem(EXT_CLOUD_KEY, JSON.stringify(cfg));
-      showToast('✅ تم حفظ إعدادات الربط السحابي — جاري التفعيل...');
-      setTimeout(() => window.location.reload(), 600);
+
+      // تحديث رابط المتصفح بمعلمة (?cloud=...) الجديدة قبل إعادة التحميل حتى لا تعود الإعدادات القديمة من الرابط
+      try {
+        if (window.location.protocol !== 'blob:' && window.location.protocol !== 'about:') {
+          const urlObj = new URL(window.location.href);
+          urlObj.searchParams.set('cloud', encodeCfgToken(cfg));
+          window.history.replaceState(null, '', urlObj.toString());
+        }
+      } catch (e) {}
+
+      showToast('✅ تم حفظ إعدادات الربط السحابي وتحديث الرابط — جاري التفعيل...');
+      setTimeout(() => window.location.reload(), 500);
     };
 
     window.copyShareableCloudLink = function () {
@@ -12797,14 +13506,19 @@
       const baseUrl = window.location.origin + window.location.pathname;
       let shareUrl = baseUrl;
       if (cfg && cfg.apiKey && cfg.projectId && !cfg.isBuiltIn) {
-        const token = encodeURIComponent(btoa(JSON.stringify({
+        const token = encodeURIComponent(encodeCfgToken({
           apiKey: cfg.apiKey,
           authDomain: cfg.authDomain || `${cfg.projectId}.firebaseapp.com`,
           projectId: cfg.projectId,
           appId: cfg.appId || '',
           roomCode: cfg.roomCode || 'albassami-team-2026'
-        })));
+        }));
         shareUrl = `${baseUrl}?cloud=${token}`;
+        try {
+          if (window.location.protocol !== 'blob:' && window.location.protocol !== 'about:') {
+            window.history.replaceState(null, '', shareUrl);
+          }
+        } catch (e) {}
       }
       const ta = document.createElement('textarea');
       ta.value = shareUrl;
@@ -12812,376 +13526,496 @@
       ta.select();
       document.execCommand('copy');
       ta.remove();
-      showToast('🔗 تم نسخ رابط المشاركة الجاهز لإرساله للزملاء');
+      showToast('🔗 تم تحديث ونسخ رابط المشاركة الجاهز لإرساله للزملاء');
     };
 
-    try {
-      const resolvedCfg = getResolvedCloudConfig();
-      if (resolvedCfg && !resolvedCfg.isBuiltIn) {
-        const setInp = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-        setInp('ext-fb-apikey', resolvedCfg.apiKey);
-        setInp('ext-fb-projectid', resolvedCfg.projectId);
-        setInp('ext-fb-appid', resolvedCfg.appId);
-        setInp('ext-fb-room', resolvedCfg.roomCode || 'albassami-team-2026');
-      }
+    let __cloudSyncIntervalId = null;
 
-      if (resolvedCfg) {
+    async function setupCloudSyncConnection() {
+      try {
+        const resolvedCfg = getResolvedCloudConfig();
+        if (resolvedCfg && !resolvedCfg.isBuiltIn) {
+          const setInp = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+          setInp('ext-fb-apikey', resolvedCfg.apiKey);
+          setInp('ext-fb-projectid', resolvedCfg.projectId);
+          setInp('ext-fb-appid', resolvedCfg.appId);
+          setInp('ext-fb-room', resolvedCfg.roomCode || 'albassami-team-2026');
+        }
+
+        if (!resolvedCfg) return false;
+
         const appId = resolvedCfg.roomCode || (typeof __app_id !== 'undefined' ? __app_id : 'default-app-id');
-        const app = initializeApp(resolvedCfg);
+        const existingApp = getApps().find(a => a.name === 'albassami-cloud-app');
+        const app = existingApp || initializeApp(resolvedCfg, 'albassami-cloud-app');
         const auth = getAuth(app);
-        const db = initializeFirestore(app, {
-          experimentalForceLongPolling: true,
-          useFetchStreams: false
-        });
+        let db;
+        try {
+          db = initializeFirestore(app, {
+            experimentalForceLongPolling: true,
+            useFetchStreams: false
+          });
+        } catch (dbInitErr) {
+          db = getFirestore(app);
+        }
 
-        if (resolvedCfg.isBuiltIn && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
+        if (!auth.currentUser) {
+          if (resolvedCfg.isBuiltIn && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            await signInAnonymously(auth);
+          }
         }
 
         const user = auth.currentUser;
-        if (user) {
-          const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'master_snapshot');
-          const sharedTripsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'trips_snapshot_0');
-          const sharedCarsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'cars_snapshot');
-          const sharedIntlDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'intl_snapshot');
-          let lastAppliedIso = '';
-          let isPublishing = false;
-          let isPulling = false;
-          let latestMainDoc = null;
-          let latestTripsDoc = null;
-          let latestCarsDoc = null;
-          let latestIntlDoc = null;
-          let hasPendingLocalChanges = false;
-          let queuedPublishPayload = null;
-          let lastPublishedSignature = '';
+        if (!user) return false;
 
-          const applyCombinedCloudSnapshot = async () => {
-            if (!latestMainDoc || !latestMainDoc.payloadJson) return;
-            if (isPublishing || hasPendingLocalChanges || queuedPublishPayload) return;
-            if (latestMainDoc.updatedAt && lastAppliedIso && latestMainDoc.updatedAt <= lastAppliedIso) return;
-            try {
-              const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
-              if (latestTripsDoc && latestTripsDoc.tripsJson && (!parsedPayload.tripsRaw || parsedPayload.tripsRaw.length === 0)) {
-                parsedPayload.tripsRaw = JSON.parse(latestTripsDoc.tripsJson);
-              }
-              if (latestCarsDoc && latestCarsDoc.carsJson) {
-                parsedPayload.carsRaw = JSON.parse(latestCarsDoc.carsJson);
-              }
-              if (latestIntlDoc && latestIntlDoc.intlJson) {
-                parsedPayload.intlRaw = JSON.parse(latestIntlDoc.intlJson);
-              }
+        const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'master_snapshot');
+        const sharedTripsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'trips_snapshot_0');
+        const sharedCarsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'cars_snapshot');
+        const sharedIntlDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'intl_snapshot');
 
-              // حماية كل ملف مرفوع محلياً (trips, intl, cars, ext) بشكل مستقل (بما في ذلك الطابع المحفوظ فورياً في localStorage) من الاستبدال بنسخة سحابية أقدم منه
-              let anyLocalNewer = false;
-              ['trips', 'intl', 'cars', 'ext'].forEach(kind => {
-                const syncKindMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp(kind) : 0;
-                const localKindMs = Math.max(
-                  Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0,
-                  Number(window.__localKindUploadMs?.[kind]) || 0,
-                  syncKindMs
-                );
-                const cloudKindMs = Number(parsedPayload.fileMeta?.[kind]?.uploadedAtMs) || 0;
-                if (localKindMs > 0 && localKindMs > cloudKindMs) {
-                  anyLocalNewer = true;
-                } else if (cloudKindMs > localKindMs && typeof recordSyncKindUploadStamp === 'function') {
-                  recordSyncKindUploadStamp(
-                    kind,
-                    cloudKindMs,
-                    parsedPayload[`${kind}Raw`]?.length || 0,
-                    Boolean(parsedPayload.fileMeta?.[kind]?.cleared)
-                  );
+        let lastAppliedIso = '';
+        let isPublishing = false;
+        let isPulling = false;
+        let latestMainDoc = null;
+        let latestTripsDoc = null;
+        let latestCarsDoc = null;
+        let latestIntlDoc = null;
+        let hasPendingLocalChanges = false;
+        let queuedPublishPayload = null;
+        let lastPublishedSignature = '';
+
+        const computePayloadSig = (p) => JSON.stringify({
+          t: p.tripsRaw?.length || 0,
+          c: p.carsRaw?.length || 0,
+          i: p.intlRaw?.length || 0,
+          e: (p.extRaw?.length || 0) + (p.extManualRows?.length || 0),
+          m: JSON.stringify(p.maintenanceTrucks || []),
+          dm: JSON.stringify(p.dismissedTripMaintCodes || []),
+          pe: p.protectExternalMaint !== false,
+          ie: JSON.stringify(p.intlEdits || {}),
+          itn: JSON.stringify(p.intlTruckNotes || {}),
+          u: p.users?.length || 0,
+          n: p.urgentInstruction || '',
+          lu: p.fileMeta?.lastUploadMs || 0,
+          cl: JSON.stringify(p.branchClusters || [])
+        });
+
+        const canCurrentUserPublishCloud = () => {
+          return !state.currentUser ||
+            state.currentUser.role === 'admin' ||
+            state.currentUser.access === 'edit' ||
+            Boolean(window.__userNotePendingSync) ||
+            (typeof canCurrentUserUploadFiles === 'function' && canCurrentUserUploadFiles()) ||
+            (typeof canCurrentUserEditIntl === 'function' && canCurrentUserEditIntl()) ||
+            (typeof canCurrentUserEditMaintenance === 'function' && canCurrentUserEditMaintenance()) ||
+            (typeof canCurrentUserEditExternalOrders === 'function' && canCurrentUserEditExternalOrders());
+        };
+
+        const splitArrayIntoChunks = (arr, chunkSize) => {
+          if (!Array.isArray(arr) || !arr.length) return [[]];
+          const chunks = [];
+          for (let i = 0; i < arr.length; i += chunkSize) {
+            chunks.push(arr.slice(i, i + chunkSize));
+          }
+          return chunks;
+        };
+
+        // قراءة كافة وثائق ودفعات السحابة على التوازي بأقصى سرعة
+        const fetchRawCloudPayload = async () => {
+          const [mainSnap, trips0Snap, carsSnap, intlSnap] = await Promise.all([
+            getDoc(sharedDocRef),
+            getDoc(sharedTripsDocRef),
+            getDoc(sharedCarsDocRef),
+            getDoc(sharedIntlDocRef)
+          ]);
+
+          if (trips0Snap && trips0Snap.exists()) {
+            latestTripsDoc = trips0Snap.data();
+          }
+
+          if (carsSnap && carsSnap.exists()) {
+            const cData = carsSnap.data();
+            if (cData.chunksCount && cData.chunksCount > 1) {
+              const extraPromises = [];
+              for (let ci = 1; ci < cData.chunksCount; ci++) {
+                extraPromises.push(getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`)));
+              }
+              const extraSnaps = await Promise.all(extraPromises);
+              let combinedCars = JSON.parse(cData.carsJson || '[]');
+              extraSnaps.forEach(chSnap => {
+                if (chSnap && chSnap.exists() && chSnap.data().carsJson) {
+                  combinedCars = combinedCars.concat(JSON.parse(chSnap.data().carsJson));
                 }
               });
-
-              const syncGlobalMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp('') : 0;
-              const localUploadMs = Math.max(
-                Number(state.fileMeta?.lastUploadMs) || 0,
-                Number(window.__localLastUploadMs) || 0,
-                syncGlobalMs
-              );
-              const cloudUploadMs = Number(parsedPayload.fileMeta?.lastUploadMs) || 0;
-              if (anyLocalNewer || (localUploadMs > 0 && (cloudUploadMs === 0 || localUploadMs > cloudUploadMs))) {
-                hasPendingLocalChanges = true;
-                if (window.cloudSyncApi?.publish && typeof window.buildFullPersistentPayload === 'function') {
-                  setTimeout(() => {
-                    if (!isPublishing) window.cloudSyncApi.publish(window.buildFullPersistentPayload(true), false);
-                  }, 300);
-                }
-                return;
-              }
-
-              // إذا لم يُحذف ملف الدولي صراحة وكانت نسخة السحابة بلا دولي بينما المحلي يحتوي دولي بدون طابع حذف
-              if ((!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0) && !parsedPayload.fileMeta?.intl?.cleared && Array.isArray(state.intlRaw) && state.intlRaw.length > 0 && !parsedPayload.fileMeta?.intl) {
-                parsedPayload.intlRaw = stripRawRowsForCloud(state.intlRaw);
-              }
-
-              const incomingHasData = (parsedPayload.tripsRaw?.length || 0) > 0 || (parsedPayload.carsRaw?.length || 0) > 0 || (parsedPayload.intlRaw?.length || 0) > 0 || (parsedPayload.extRaw?.length || 0) > 0 || (parsedPayload.maintenanceTrucks?.length || 0) > 0;
-              const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0 || (state.maintenanceTrucks?.length || 0) > 0;
-              if (!incomingHasData && localHasData) return;
-
-              lastAppliedIso = latestMainDoc.updatedAt || '';
-              await restorePayloadIntoState(parsedPayload, false);
-              await dbSet(STORAGE_KEYS.ACTIVE_DATA, buildFullPersistentPayload(true));
-              updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-              showToast('☁️ تم تحديث البيانات والصلاحيات تلقائياً من النشر السحابي');
-            } catch (e) {
-              console.warn('Cloud parse warning:', e);
+              latestCarsDoc = { ...cData, carsJson: JSON.stringify(combinedCars) };
+            } else {
+              latestCarsDoc = cData;
             }
-          };
+          }
 
-          const pullLatestFromCloud = async () => {
-            if (!auth.currentUser || isPublishing || isPulling) return;
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-              updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
-              return;
-            }
-            isPulling = true;
-            try {
-              const [mainSnap, trips0Snap, carsSnap, intlSnap] = await Promise.all([
-                getDoc(sharedDocRef),
-                getDoc(sharedTripsDocRef),
-                getDoc(sharedCarsDocRef),
-                getDoc(sharedIntlDocRef)
-              ]);
-              if (trips0Snap && trips0Snap.exists()) {
-                latestTripsDoc = trips0Snap.data();
+          if (intlSnap && intlSnap.exists()) {
+            const rawIData = intlSnap.data();
+            if (rawIData.chunksCount && rawIData.chunksCount > 1) {
+              const extraPromises = [];
+              for (let ii = 1; ii < rawIData.chunksCount; ii++) {
+                extraPromises.push(getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`)));
               }
-              if (carsSnap && carsSnap.exists()) {
-                const cData = carsSnap.data();
-                if (cData.chunksCount && cData.chunksCount > 1) {
-                  let combinedCars = JSON.parse(cData.carsJson || '[]');
-                  for (let ci = 1; ci < cData.chunksCount; ci++) {
-                    const chSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`));
-                    if (chSnap && chSnap.exists() && chSnap.data().carsJson) {
-                      combinedCars = combinedCars.concat(JSON.parse(chSnap.data().carsJson));
-                    }
-                  }
-                  latestCarsDoc = { ...cData, carsJson: JSON.stringify(combinedCars) };
-                } else {
-                  latestCarsDoc = cData;
-                }
-              }
-              if (intlSnap && intlSnap.exists()) {
-                const rawIData = intlSnap.data();
-                if (rawIData.chunksCount && rawIData.chunksCount > 1) {
-                  let combinedIntl = JSON.parse(rawIData.intlJson || '[]');
-                  for (let ii = 1; ii < rawIData.chunksCount; ii++) {
-                    const iSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`));
-                    if (iSnap && iSnap.exists() && iSnap.data().intlJson) {
-                      combinedIntl = combinedIntl.concat(JSON.parse(iSnap.data().intlJson));
-                    }
-                  }
-                  latestIntlDoc = { ...rawIData, intlJson: JSON.stringify(combinedIntl) };
-                } else {
-                  latestIntlDoc = rawIData;
-                }
-              }
-              if (mainSnap && mainSnap.exists()) {
-                const mData = mainSnap.data();
-                const parsedM = JSON.parse(mData.payloadJson || '{}');
-                let combinedTrips = Array.isArray(parsedM.tripsRaw) && parsedM.tripsRaw.length > 0
-                  ? parsedM.tripsRaw
-                  : (latestTripsDoc?.tripsJson ? JSON.parse(latestTripsDoc.tripsJson) : []);
-                if (mData.tripsChunksCount && mData.tripsChunksCount > 1) {
-                  for (let ti = 1; ti < mData.tripsChunksCount; ti++) {
-                    const trSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`));
-                    if (trSnap && trSnap.exists() && trSnap.data().tripsJson) {
-                      combinedTrips = combinedTrips.concat(JSON.parse(trSnap.data().tripsJson));
-                    }
-                  }
-                }
-                parsedM.tripsRaw = combinedTrips;
-                latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
-              }
-              await applyCombinedCloudSnapshot();
-              updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-            } catch (pullErr) {
-              const errMsg = String(pullErr?.message || pullErr || '');
-              if (pullErr?.code === 'unavailable' || errMsg.includes('offline')) {
-                updateCloudBadge('⚠️ وضع محلي (السحابة غير متاحة حالياً)', 'bg-amber-100 text-amber-900 border-amber-300');
-              } else {
-                console.warn('Cloud pull warning:', pullErr);
-              }
-            } finally {
-              isPulling = false;
-            }
-          };
-
-          const splitArrayIntoChunks = (arr, chunkSize) => {
-            if (!Array.isArray(arr) || !arr.length) return [[]];
-            const chunks = [];
-            for (let i = 0; i < arr.length; i += chunkSize) {
-              chunks.push(arr.slice(i, i + chunkSize));
-            }
-            return chunks;
-          };
-
-          // دعم تقسيم ملف الدولي أيضاً إلى دفعات عند كبر حجمه حتى لا يتجاوز حد وثيقة Firestore (1MB)
-          const pullIntlChunksIfNeeded = async (iData) => {
-            if (!iData) return null;
-            if (iData.chunksCount && iData.chunksCount > 1) {
-              let combinedIntl = JSON.parse(iData.intlJson || '[]');
-              for (let ii = 1; ii < iData.chunksCount; ii++) {
-                const iSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`));
+              const extraSnaps = await Promise.all(extraPromises);
+              let combinedIntl = JSON.parse(rawIData.intlJson || '[]');
+              extraSnaps.forEach(iSnap => {
                 if (iSnap && iSnap.exists() && iSnap.data().intlJson) {
                   combinedIntl = combinedIntl.concat(JSON.parse(iSnap.data().intlJson));
                 }
-              }
-              return { ...iData, intlJson: JSON.stringify(combinedIntl) };
+              });
+              latestIntlDoc = { ...rawIData, intlJson: JSON.stringify(combinedIntl) };
+            } else {
+              latestIntlDoc = rawIData;
             }
-            return iData;
-          };
-
-          window.cloudSyncApi = {
-            publish: async (payload, manualTrigger = false) => {
-              if (!auth.currentUser || isPublishing) {
-                hasPendingLocalChanges = true;
-                queuedPublishPayload = payload;
-                return;
-              }
-              isPublishing = true;
-              try {
-                const stampIso = new Date().toISOString();
-
-                const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
-                const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
-                const tripsList = Array.isArray(payload.tripsRaw) ? payload.tripsRaw : [];
-
-                const carChunks = splitArrayIntoChunks(carsList, 300);
-                const intlChunks = splitArrayIntoChunks(intlList, 300);
-                const tripChunks = splitArrayIntoChunks(tripsList, 300);
-
-                await setDoc(sharedCarsDocRef, {
-                  updatedAt: stampIso,
-                  chunksCount: carChunks.length,
-                  carsJson: JSON.stringify(carChunks[0] || [])
-                });
-                for (let ci = 1; ci < carChunks.length; ci++) {
-                  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`), {
-                    updatedAt: stampIso,
-                    carsJson: JSON.stringify(carChunks[ci])
-                  });
-                }
-
-                await setDoc(sharedIntlDocRef, {
-                  updatedAt: stampIso,
-                  chunksCount: intlChunks.length,
-                  intlJson: JSON.stringify(intlChunks[0] || [])
-                });
-                for (let ii = 1; ii < intlChunks.length; ii++) {
-                  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`), {
-                    updatedAt: stampIso,
-                    intlJson: JSON.stringify(intlChunks[ii])
-                  });
-                }
-
-                await setDoc(sharedTripsDocRef, {
-                  updatedAt: stampIso,
-                  chunksCount: tripChunks.length,
-                  tripsJson: JSON.stringify(tripChunks[0] || [])
-                });
-                for (let ti = 1; ti < tripChunks.length; ti++) {
-                  await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`), {
-                    updatedAt: stampIso,
-                    tripsJson: JSON.stringify(tripChunks[ti])
-                  });
-                }
-
-                const mainPayload = { ...payload, tripsRaw: [], carsRaw: [], intlRaw: [] };
-                await setDoc(sharedDocRef, {
-                  updatedAt: stampIso,
-                  updatedBy: state.currentUser?.username || 'system',
-                  tripsChunksCount: tripChunks.length,
-                  payloadJson: JSON.stringify(mainPayload)
-                });
-
-                lastAppliedIso = stampIso;
-                hasPendingLocalChanges = Boolean(queuedPublishPayload);
-                window.__userNotePendingSync = false;
-                lastPublishedSignature = JSON.stringify({
-                  t: tripsList.length,
-                  c: carsList.length,
-                  i: intlList.length,
-                  e: (payload.extRaw?.length || 0) + (payload.extManualRows?.length || 0),
-                  m: JSON.stringify(payload.maintenanceTrucks || []),
-                  dm: JSON.stringify(payload.dismissedTripMaintCodes || []),
-                  pe: payload.protectExternalMaint !== false,
-                  ie: JSON.stringify(payload.intlEdits || {}),
-                  itn: JSON.stringify(payload.intlTruckNotes || {}),
-                  u: payload.users?.length || 0,
-                  n: payload.urgentInstruction || '',
-                  lu: payload.fileMeta?.lastUploadMs || 0,
-                  cl: JSON.stringify(payload.branchClusters || [])
-                });
-
-                updateCloudBadge(`☁️ مزامنة تلقائية كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-                if (manualTrigger) showToast('☁️ تم نشر البيانات وحسابات المستخدمين على السحابة لجميع الزملاء بنجاح');
-              } catch (err) {
-                hasPendingLocalChanges = true;
-                console.warn('Cloud publish warning:', err);
-                const reason = err?.code || err?.message || 'غير معروف';
-                updateCloudBadge(`⚠️ تعذر النشر السحابي (${reason})`, 'bg-rose-100 text-rose-900 border-rose-300');
-                if (manualTrigger) showToast(`❌ تعذر النشر السحابي (${reason}): تأكد من تفعيل القواعد في Firestore Rules`, 'error');
-              } finally {
-                isPublishing = false;
-                if (queuedPublishPayload) {
-                  const nextPayload = queuedPublishPayload;
-                  queuedPublishPayload = null;
-                  setTimeout(() => {
-                    if (window.cloudSyncApi?.publish) window.cloudSyncApi.publish(nextPayload, false);
-                  }, 250);
-                }
-              }
-            }
-          };
-
-          // انتظار اكتمال استعادة البيانات المحلية من IndexedDB أولاً لمنع السحابة من الكتابة فوق التحديثات المحلية الأحدث
-          if (window.__localStateReadyPromise) {
-            try { await window.__localStateReadyPromise; } catch (e) {}
           }
-          await pullLatestFromCloud();
 
-          setInterval(async () => {
-            if (!auth.currentUser || isPublishing) return;
+          if (!mainSnap || !mainSnap.exists()) {
+            return null;
+          }
+
+          const mData = mainSnap.data();
+          const parsedM = JSON.parse(mData.payloadJson || '{}');
+          let combinedTrips = Array.isArray(parsedM.tripsRaw) && parsedM.tripsRaw.length > 0
+            ? parsedM.tripsRaw
+            : (latestTripsDoc?.tripsJson ? JSON.parse(latestTripsDoc.tripsJson) : []);
+
+          if (mData.tripsChunksCount && mData.tripsChunksCount > 1) {
+            const extraPromises = [];
+            for (let ti = 1; ti < mData.tripsChunksCount; ti++) {
+              extraPromises.push(getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`)));
+            }
+            const extraSnaps = await Promise.all(extraPromises);
+            extraSnaps.forEach(trSnap => {
+              if (trSnap && trSnap.exists() && trSnap.data().tripsJson) {
+                combinedTrips = combinedTrips.concat(JSON.parse(trSnap.data().tripsJson));
+              }
+            });
+          }
+
+          parsedM.tripsRaw = combinedTrips;
+          if (latestCarsDoc && latestCarsDoc.carsJson) {
+            parsedM.carsRaw = JSON.parse(latestCarsDoc.carsJson);
+          }
+          if (latestIntlDoc && latestIntlDoc.intlJson) {
+            parsedM.intlRaw = JSON.parse(latestIntlDoc.intlJson);
+          }
+
+          latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
+          return { updatedAt: mData.updatedAt || '', payload: parsedM };
+        };
+
+        const applyCombinedCloudSnapshot = async (forceInspect = false) => {
+          if (!latestMainDoc || !latestMainDoc.payloadJson) return false;
+          if (isPublishing || (!forceInspect && (hasPendingLocalChanges || queuedPublishPayload))) return false;
+          if (!forceInspect && latestMainDoc.updatedAt && lastAppliedIso && latestMainDoc.updatedAt <= lastAppliedIso) return false;
+
+          try {
+            const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
+            if (latestTripsDoc && latestTripsDoc.tripsJson && (!parsedPayload.tripsRaw || parsedPayload.tripsRaw.length === 0)) {
+              parsedPayload.tripsRaw = JSON.parse(latestTripsDoc.tripsJson);
+            }
+            if (latestCarsDoc && latestCarsDoc.carsJson && (!parsedPayload.carsRaw || parsedPayload.carsRaw.length === 0)) {
+              parsedPayload.carsRaw = JSON.parse(latestCarsDoc.carsJson);
+            }
+            if (latestIntlDoc && latestIntlDoc.intlJson && (!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0)) {
+              parsedPayload.intlRaw = JSON.parse(latestIntlDoc.intlJson);
+            }
+
+            // حماية كل ملف مرفوع محلياً بشكل مستقل ودمج الملفات السحابية الأحدث مع الملفات المحلية الأحدث
+            let anyLocalNewer = false;
+            ['trips', 'intl', 'cars', 'ext'].forEach(kind => {
+              const syncKindMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp(kind) : 0;
+              const localKindMs = Math.max(
+                Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0,
+                Number(window.__localKindUploadMs?.[kind]) || 0,
+                syncKindMs
+              );
+              const cloudKindMs = Number(parsedPayload.fileMeta?.[kind]?.uploadedAtMs) || 0;
+              if (localKindMs > 0 && localKindMs > cloudKindMs) {
+                anyLocalNewer = true;
+                parsedPayload[`${kind}Raw`] = stripRawRowsForCloud(state[`${kind}Raw`] || []);
+                if (!parsedPayload.fileMeta) parsedPayload.fileMeta = {};
+                parsedPayload.fileMeta[kind] = state.fileMeta?.[kind] || null;
+                if (kind === 'intl') {
+                  parsedPayload.intlEdits = state.intlEdits || {};
+                  parsedPayload.intlEditsResetMs = state.intlEditsResetMs || localKindMs;
+                  parsedPayload.intlTruckNotes = state.intlTruckNotes || {};
+                }
+              } else if (cloudKindMs > localKindMs && typeof recordSyncKindUploadStamp === 'function') {
+                recordSyncKindUploadStamp(
+                  kind,
+                  cloudKindMs,
+                  parsedPayload[`${kind}Raw`]?.length || 0,
+                  Boolean(parsedPayload.fileMeta?.[kind]?.cleared)
+                );
+              }
+            });
+
+            const syncGlobalMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp('') : 0;
+            const localUploadMs = Math.max(
+              Number(state.fileMeta?.lastUploadMs) || 0,
+              Number(window.__localLastUploadMs) || 0,
+              syncGlobalMs
+            );
+            const cloudUploadMs = Number(parsedPayload.fileMeta?.lastUploadMs) || 0;
+
+            if (!forceInspect && (anyLocalNewer || (localUploadMs > 0 && (cloudUploadMs === 0 || localUploadMs > cloudUploadMs)))) {
+              hasPendingLocalChanges = true;
+              if (window.cloudSyncApi?.publish && typeof window.buildFullPersistentPayload === 'function') {
+                setTimeout(() => {
+                  if (!isPublishing) window.cloudSyncApi.publish(window.buildFullPersistentPayload(true), false);
+                }, 300);
+              }
+              return false;
+            }
+
+            if (anyLocalNewer && parsedPayload.fileMeta) {
+              const maxMs = Math.max(localUploadMs, cloudUploadMs);
+              parsedPayload.fileMeta.lastUploadMs = maxMs;
+              if (localUploadMs >= cloudUploadMs && state.fileMeta?.lastUploadStamp) {
+                parsedPayload.fileMeta.lastUploadStamp = state.fileMeta.lastUploadStamp;
+              }
+            }
+
+            if ((!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0) && !parsedPayload.fileMeta?.intl?.cleared && Array.isArray(state.intlRaw) && state.intlRaw.length > 0 && !parsedPayload.fileMeta?.intl) {
+              parsedPayload.intlRaw = stripRawRowsForCloud(state.intlRaw);
+            }
+
+            const incomingHasData = (parsedPayload.tripsRaw?.length || 0) > 0 || (parsedPayload.carsRaw?.length || 0) > 0 || (parsedPayload.intlRaw?.length || 0) > 0 || (parsedPayload.extRaw?.length || 0) > 0 || (parsedPayload.maintenanceTrucks?.length || 0) > 0;
+            const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0 || (state.maintenanceTrucks?.length || 0) > 0;
+            if (!incomingHasData && localHasData) return false;
+
+            const cloudIsNewerDoc = Boolean(latestMainDoc.updatedAt && (!lastAppliedIso || latestMainDoc.updatedAt > lastAppliedIso));
+
+            // إذا كان هناك تعديلات محلية معلقة (مثل إضافة شاحنة صيانة أو طلب خارجي أو ملاحظة) ولم تتغير السحابة منذ آخر مزامنة، نحافظ على التعديل المحلي ليُنشر للسحابة
+            if (forceInspect && !cloudIsNewerDoc && localHasData) {
+              return false;
+            }
+
+            lastAppliedIso = latestMainDoc.updatedAt || '';
+            await restorePayloadIntoState(parsedPayload, false);
+            await dbSet(STORAGE_KEYS.ACTIVE_DATA, buildFullPersistentPayload(true));
+            updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
+            if (!forceInspect) {
+              showToast('☁️ تم تحديث البيانات والصلاحيات تلقائياً من النشر السحابي');
+            }
+            return true;
+          } catch (e) {
+            console.warn('Cloud parse warning:', e);
+            return false;
+          }
+        };
+
+        const pullLatestFromCloud = async (forceInspect = false) => {
+          if (!auth.currentUser || isPublishing || isPulling) return false;
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
+            return false;
+          }
+          isPulling = true;
+          try {
+            const fetched = await fetchRawCloudPayload();
+            let applied = false;
+            if (fetched) {
+              applied = await applyCombinedCloudSnapshot(forceInspect);
+            }
+            updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
+            return Boolean(fetched || applied);
+          } catch (pullErr) {
+            const errMsg = String(pullErr?.message || pullErr || '');
+            if (pullErr?.code === 'unavailable' || errMsg.includes('offline')) {
+              updateCloudBadge('⚠️ وضع محلي (السحابة غير متاحة حالياً)', 'bg-amber-100 text-amber-900 border-amber-300');
+            } else {
+              console.warn('Cloud pull warning:', pullErr);
+            }
+            return false;
+          } finally {
+            isPulling = false;
+          }
+        };
+
+        const publishPayloadToCloud = async (payload, manualTrigger = false) => {
+          if (!auth.currentUser || isPublishing) {
+            hasPendingLocalChanges = true;
+            queuedPublishPayload = payload;
+            return false;
+          }
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            hasPendingLocalChanges = true;
+            updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
+            return false;
+          }
+          isPublishing = true;
+          try {
+            const stampIso = new Date().toISOString();
+
+            const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
+            const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
+            const tripsList = Array.isArray(payload.tripsRaw) ? payload.tripsRaw : [];
+
+            const carChunks = splitArrayIntoChunks(carsList, 300);
+            const intlChunks = splitArrayIntoChunks(intlList, 300);
+            const tripChunks = splitArrayIntoChunks(tripsList, 300);
+
+            // كتابة كافة الدفعات على التوازي لسرعة فائقة قبل تحديث الوثيقة الرئيسية (master_snapshot)
+            const chunkWritePromises = [
+              setDoc(sharedCarsDocRef, {
+                updatedAt: stampIso,
+                chunksCount: carChunks.length,
+                carsJson: JSON.stringify(carChunks[0] || [])
+              }),
+              setDoc(sharedIntlDocRef, {
+                updatedAt: stampIso,
+                chunksCount: intlChunks.length,
+                intlJson: JSON.stringify(intlChunks[0] || [])
+              }),
+              setDoc(sharedTripsDocRef, {
+                updatedAt: stampIso,
+                chunksCount: tripChunks.length,
+                tripsJson: JSON.stringify(tripChunks[0] || [])
+              })
+            ];
+
+            for (let ci = 1; ci < carChunks.length; ci++) {
+              chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`), {
+                updatedAt: stampIso,
+                carsJson: JSON.stringify(carChunks[ci])
+              }));
+            }
+            for (let ii = 1; ii < intlChunks.length; ii++) {
+              chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`), {
+                updatedAt: stampIso,
+                intlJson: JSON.stringify(intlChunks[ii])
+              }));
+            }
+            for (let ti = 1; ti < tripChunks.length; ti++) {
+              chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`), {
+                updatedAt: stampIso,
+                tripsJson: JSON.stringify(tripChunks[ti])
+              }));
+            }
+
+            await Promise.all(chunkWritePromises);
+
+            const mainPayload = { ...payload, tripsRaw: [], carsRaw: [], intlRaw: [] };
+            await setDoc(sharedDocRef, {
+              updatedAt: stampIso,
+              updatedBy: state.currentUser?.username || 'system',
+              tripsChunksCount: tripChunks.length,
+              payloadJson: JSON.stringify(mainPayload)
+            });
+
+            lastAppliedIso = stampIso;
+            hasPendingLocalChanges = Boolean(queuedPublishPayload);
+            window.__userNotePendingSync = false;
+            lastPublishedSignature = computePayloadSig(payload);
+
+            updateCloudBadge(`☁️ مزامنة تلقائية كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
+            if (manualTrigger) showToast('☁️ تم نشر البيانات وحسابات المستخدمين على السحابة لجميع الزملاء بنجاح');
+            return true;
+          } catch (err) {
+            hasPendingLocalChanges = true;
+            console.warn('Cloud publish warning:', err);
+            const reason = err?.code || err?.message || 'غير معروف';
+            updateCloudBadge(`⚠️ تعذر النشر السحابي (${reason})`, 'bg-rose-100 text-rose-900 border-rose-300');
+            if (manualTrigger) showToast(`❌ تعذر النشر السحابي (${reason}): تأكد من تفعيل القواعد في Firestore Rules`, 'error');
+            return false;
+          } finally {
+            isPublishing = false;
+            if (queuedPublishPayload) {
+              const nextPayload = queuedPublishPayload;
+              queuedPublishPayload = null;
+              setTimeout(() => {
+                if (window.cloudSyncApi?.publish) window.cloudSyncApi.publish(nextPayload, false);
+              }, 250);
+            }
+          }
+        };
+
+        window.cloudSyncApi = {
+          publish: publishPayloadToCloud,
+          pull: () => pullLatestFromCloud(true),
+          syncNow: async () => {
+            if (!auth.currentUser) return { pulled: false, published: false, connected: false };
             if (typeof navigator !== 'undefined' && navigator.onLine === false) {
               updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
-              return;
+              return { pulled: false, published: false, connected: false };
             }
-            if (typeof window.buildFullPersistentPayload !== 'function') {
-              await pullLatestFromCloud();
-              return;
-            }
-            const currentCompact = window.buildFullPersistentPayload(true);
-            const currentSig = JSON.stringify({
-              t: currentCompact.tripsRaw?.length || 0,
-              c: currentCompact.carsRaw?.length || 0,
-              i: currentCompact.intlRaw?.length || 0,
-              e: (currentCompact.extRaw?.length || 0) + (currentCompact.extManualRows?.length || 0),
-              m: JSON.stringify(currentCompact.maintenanceTrucks || []),
-              dm: JSON.stringify(currentCompact.dismissedTripMaintCodes || []),
-              pe: currentCompact.protectExternalMaint !== false,
-              ie: JSON.stringify(currentCompact.intlEdits || {}),
-              itn: JSON.stringify(currentCompact.intlTruckNotes || {}),
-              u: currentCompact.users?.length || 0,
-              n: currentCompact.urgentInstruction || '',
-              lu: currentCompact.fileMeta?.lastUploadMs || 0,
-              cl: JSON.stringify(currentCompact.branchClusters || [])
-            });
-            const canEdit = !state.currentUser || state.currentUser.role === 'admin' || state.currentUser.access === 'edit' || Boolean(window.__userNotePendingSync) || (typeof canCurrentUserUploadFiles === 'function' && canCurrentUserUploadFiles()) || (typeof canCurrentUserEditIntl === 'function' && canCurrentUserEditIntl()) || (typeof canCurrentUserEditMaintenance === 'function' && canCurrentUserEditMaintenance()) || (typeof canCurrentUserEditExternalOrders === 'function' && canCurrentUserEditExternalOrders());
 
-            if (canEdit && (hasPendingLocalChanges || (lastPublishedSignature && currentSig !== lastPublishedSignature))) {
-              await window.cloudSyncApi.publish(currentCompact, false);
-            } else {
-              await pullLatestFromCloud();
+            // انتظار أي عملية نشر أو سحب جارية حالياً حتى تكتمل
+            let waitLoops = 0;
+            while ((isPublishing || isPulling) && waitLoops < 25) {
+              await new Promise(r => setTimeout(r, 160));
+              waitLoops++;
             }
-          }, 30000);
+
+            // أ) جلب أحدث البيانات من السحابة ودمج أي تحديثات أحدث من الزملاء أولاً
+            const pulledOk = await pullLatestFromCloud(true);
+
+            // ب) نشر البيانات المحدّثة إلى السحابة للمستخدمين المخولين أو أصحاب الملاحظات المعلقة
+            let publishedOk = false;
+            if (canCurrentUserPublishCloud() && typeof window.buildFullPersistentPayload === 'function') {
+              const freshPayload = window.buildFullPersistentPayload(true);
+              const localHasAnyData = (freshPayload.tripsRaw?.length || 0) > 0 ||
+                (freshPayload.carsRaw?.length || 0) > 0 ||
+                (freshPayload.intlRaw?.length || 0) > 0 ||
+                (freshPayload.extRaw?.length || 0) > 0 ||
+                (freshPayload.extManualRows?.length || 0) > 0 ||
+                (freshPayload.maintenanceTrucks?.length || 0) > 0 ||
+                Boolean(freshPayload.fileMeta?.trips?.cleared || freshPayload.fileMeta?.intl?.cleared || freshPayload.fileMeta?.cars?.cleared || freshPayload.fileMeta?.ext?.cleared);
+
+              const cloudHadData = Boolean(latestMainDoc && latestMainDoc.payloadJson);
+              // منع الكتابة الفارغة فوق سحابة ممتلئة إذا تعذر الجلب المؤقت
+              if (localHasAnyData || !cloudHadData || pulledOk) {
+                publishedOk = await publishPayloadToCloud(freshPayload, false);
+              }
+            }
+
+            return { pulled: pulledOk, published: publishedOk, connected: true };
+          }
+        };
+
+        if (window.__localStateReadyPromise) {
+          try { await window.__localStateReadyPromise; } catch (e) {}
         }
+        await pullLatestFromCloud(false);
+
+        if (__cloudSyncIntervalId) clearInterval(__cloudSyncIntervalId);
+        __cloudSyncIntervalId = setInterval(async () => {
+          if (!auth.currentUser || isPublishing) return;
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+            updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
+            return;
+          }
+          if (typeof window.buildFullPersistentPayload !== 'function') {
+            await pullLatestFromCloud(false);
+            return;
+          }
+          const currentCompact = window.buildFullPersistentPayload(true);
+          const currentSig = computePayloadSig(currentCompact);
+          const canEdit = canCurrentUserPublishCloud();
+
+          if (canEdit && (hasPendingLocalChanges || (lastPublishedSignature && currentSig !== lastPublishedSignature))) {
+            await window.cloudSyncApi.publish(currentCompact, false);
+          } else {
+            await pullLatestFromCloud(false);
+          }
+        }, 30000);
+
+        return true;
+      } catch (initErr) {
+        console.warn('Cloud init warning:', initErr);
+        return false;
       }
-    } catch (initErr) {
-      console.warn('Cloud init warning:', initErr);
     }
+
+    window.initOrReconnectCloudSync = setupCloudSyncConnection;
+    await setupCloudSyncConnection();
   </script>
 </body>
 </html>
