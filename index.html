@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="albassami-build-id" content="v57-20261211" />
+  <meta name="albassami-build-id" content="v58-20261211" />
   <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';"></script>
@@ -5725,11 +5725,16 @@
         const entryDt = it.entryDate || refStart;
         const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
         const byPhone = it.driverPhone ? tripByPhoneMap.get(formatSaPhone(it.driverPhone)) : null;
-        const drvName = (it.driverName && it.driverName !== '-') ? it.driverName : (byPhone?.driverName || '-');
+        const rawDrvName = (it.driverName && it.driverName !== '-') ? it.driverName : (byPhone?.driverName || '-');
+        const resolvedDrvCode = (it.driverCode && it.driverCode !== '-') ? it.driverCode : (byPhone?.driverCode || '-');
+        const drvName = (resolvedDrvCode !== '-' && rawDrvName !== '-' && !String(rawDrvName).includes(resolvedDrvCode))
+          ? `${rawDrvName} (${resolvedDrvCode})`
+          : rawDrvName;
         allIntlTrucks.push({
           ...it,
           id: it.id || `INTL_ONLY_${idx}_${it.truckCode}`,
           driverName: drvName,
+          driverCode: resolvedDrvCode,
           entryDate: entryDt,
           delayDays,
           delayHours: delayDays * 24,
@@ -6201,6 +6206,37 @@
       }
     }
 
+    function formatDriverNameWithCode(t) {
+      if (!t || typeof t !== 'object') return '-';
+      const cleanName = cleanCellStr(t.driverName);
+      const hasValidName = Boolean(cleanName && cleanName !== '-' && !/^0?\d{8,14}$/.test(cleanName.replace(/\s+/g, '')));
+      let code = cleanCellStr(t.driverCode || t.driverCodeSnapshot || t.matchedTrip?.driverCode);
+
+      if ((!hasValidName || !code || code === '-') && (t.truckCode || t.driverPhone)) {
+        const cKey = normalizeCodeOrPlateKey(t.truckCode);
+        const phKey = formatSaPhone(t.driverPhone);
+        const tripsPool = (Array.isArray(state.tripsRaw) && state.tripsRaw.length) ? state.tripsRaw : (state.computed?.allFleetFromTrips || []);
+        const matched = tripsPool.find(tr =>
+          (cKey && cKey !== '-' && normalizeCodeOrPlateKey(tr.truckCode) === cKey && ((tr.driverName && tr.driverName !== '-') || (tr.driverCode && tr.driverCode !== '-'))) ||
+          (phKey && formatSaPhone(tr.driverPhone) === phKey && ((tr.driverName && tr.driverName !== '-') || (tr.driverCode && tr.driverCode !== '-')))
+        );
+        if (matched) {
+          if (!code || code === '-') code = cleanCellStr(matched.driverCode);
+          if (!hasValidName && matched.driverName && matched.driverName !== '-') {
+            const mName = cleanCellStr(matched.driverName);
+            const hasCode = Boolean(code && code !== '-');
+            return (hasCode && !mName.includes(code)) ? `${mName} (${code})` : mName;
+          }
+        }
+      }
+
+      const hasValidCode = Boolean(code && code !== '-');
+      if (hasValidName) {
+        return (hasValidCode && !cleanName.includes(code)) ? `${cleanName} (${code})` : cleanName;
+      }
+      return hasValidCode ? `سائق (${code})` : '-';
+    }
+
     function renderRedIntlBadgeHtml(t) {
       if (!t) return '<span class="text-slate-400">-</span>';
       const isIntl = Boolean(t.isIntlTagged) || isInternationalRegisteredTruck(t);
@@ -6557,7 +6593,7 @@
               normalizeArabicText(t.tripNo).includes(qTruck) ||
               normalizeArabicText(plate).includes(qTruck) ||
               (qTruckCompact && (normalizeCodeOrPlateKey(t.truckCode).includes(qTruckCompact) || normalizeCodeOrPlateKey(plate).includes(qTruckCompact))) ||
-              normalizeArabicText(t.driverName).includes(qTruck) ||
+              normalizeArabicText(formatDriverNameWithCode(t)).includes(qTruck) ||
               normalizeArabicText(t.driverPhone).includes(qTruck) ||
               normalizeArabicText(c).includes(qTruck) ||
               normalizeArabicText(t.statement).includes(qTruck) ||
@@ -6604,7 +6640,7 @@
                   <option value="سطحة كبيرة" ${t.truckCategory === 'سطحة كبيرة' ? 'selected' : ''}>سطحة كبيرة</option>
                 </select>
               </td>
-              <td class="py-1.5 px-2 font-bold text-slate-900">${t.driverName || '-'}</td>
+              <td class="py-1.5 px-2 font-bold text-slate-900">${formatDriverNameWithCode(t)}</td>
               <td class="py-1 px-1.5 text-center" dir="ltr">
                 <div class="inline-flex items-center gap-1">
                   <span class="font-bold">${t.driverPhone || '-'}</span>
@@ -7060,7 +7096,8 @@
         const noteTxt = resolveIntlTruckNote(r);
         const maintTxt = getTruckMaintenanceRedNoteText(r);
         const loadLbl = (r && (r.truckCode || r.tripNo)) ? resolveTruckTripLoadInfo(r).label : '';
-        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt} ${loadLbl}`;
+        const drvLbl = (r && (r.driverName || r.driverCode)) ? formatDriverNameWithCode(r) : '';
+        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt} ${loadLbl} ${drvLbl}`;
         return (
           normalizeArabicText(combined).includes(searchQueryNorm) ||
           (searchCompact && (
@@ -7242,7 +7279,8 @@
         const noteTxt = resolveIntlTruckNote(r);
         const maintTxt = getTruckMaintenanceRedNoteText(r);
         const loadLbl = (r && (r.truckCode || r.tripNo)) ? resolveTruckTripLoadInfo(r).label : '';
-        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt} ${loadLbl}`;
+        const drvLbl = (r && (r.driverName || r.driverCode)) ? formatDriverNameWithCode(r) : '';
+        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt} ${loadLbl} ${drvLbl}`;
         return (
           normalizeArabicText(combined).includes(q) ||
           (qCompact && (
@@ -7343,24 +7381,7 @@
         byTruckBranch[bName].push(t);
       });
 
-      const resolveTableDriverName = (t) => {
-        const cleanCurrent = cleanCellStr(t.driverName);
-        if (cleanCurrent && cleanCurrent !== '-' && !/^0?\d{8,14}$/.test(cleanCurrent.replace(/\s+/g, ''))) {
-          return cleanCurrent;
-        }
-        const cKey = normalizeCodeOrPlateKey(t.truckCode);
-        const phKey = formatSaPhone(t.driverPhone);
-        const matched = (state.computed?.allFleetFromTrips || state.tripsRaw || []).find(tr =>
-          (cKey && normalizeCodeOrPlateKey(tr.truckCode) === cKey && tr.driverName && tr.driverName !== '-') ||
-          (phKey && formatSaPhone(tr.driverPhone) === phKey && tr.driverName && tr.driverName !== '-')
-        );
-        if (matched && matched.driverName && matched.driverName !== '-') {
-          return (matched.driverCode && matched.driverCode !== '-')
-            ? `${matched.driverName} (${matched.driverCode})`
-            : matched.driverName;
-        }
-        return (t.driverCode && t.driverCode !== '-') ? `سائق (${t.driverCode})` : '-';
-      };
+      const resolveTableDriverName = (t) => formatDriverNameWithCode(t);
 
       const isIntlDetailsView = Boolean(state.modalOpts?.isIntlDetails || rows.some(t => t?.isIntlTagged));
       const groupBannerNote = cleanCellStr(state.modalOpts?.groupNote);
@@ -8238,7 +8259,7 @@
         'رقم الرحلة': t.tripNo || '-',
         'كود الشاحنة': t.truckCode || '-',
         'نوع الشاحنة': t.truckCategory || '-',
-        'اسم السائق': t.driverName || '-',
+        'اسم السائق': formatDriverNameWithCode(t),
         'رقم الجوال': t.driverPhone || '-',
         'فرع الانطلاق': t.originBranch || '-',
         'فرع الوصول': t.destBranch || '-',
@@ -8583,7 +8604,7 @@
             if (isIntlView) rowObj['رقم اللوحة'] = resolveTruckPlateNo(t);
             rowObj['التصنيف (دولي)'] = isIntl ? 'دولي' : '-';
             rowObj['نوع الشاحنة'] = t.truckCategory || '-';
-            rowObj['اسم السائق'] = t.driverName || '-';
+            rowObj['اسم السائق'] = formatDriverNameWithCode(t);
             rowObj['رقم الجوال'] = t.driverPhone || '-';
             rowObj['فرع الانطلاق'] = t.originBranch || '-';
             rowObj['فرع الوصول'] = t.destBranch || t.country || '-';
@@ -8645,7 +8666,7 @@
                 ${isIntlView ? `<td><strong>${resolveTruckPlateNo(t)}</strong></td>` : ''}
                 <td>${isIntl ? '<span class="intl-badge">دولي</span>' : '-'}</td>
                 <td>${t.truckCategory || '-'}</td>
-                <td>${t.driverName || '-'}</td>
+                <td>${formatDriverNameWithCode(t)}</td>
                 <td dir="ltr">${t.driverPhone || '-'}</td>
                 <td>${t.originBranch || '-'}</td>
                 <td><strong>${t.destBranch || t.country || '-'}</strong></td>
@@ -10890,11 +10911,7 @@
         return;
       }
       const valid = items.map(t => {
-        const cleanDrvName = cleanCellStr(t.driverName) || '-';
-        const cleanDrvCode = cleanCellStr(t.driverCode);
-        const displayDriver = (cleanDrvCode && cleanDrvCode !== '-' && !cleanDrvName.includes(cleanDrvCode))
-          ? `${cleanDrvName} (${cleanDrvCode})`
-          : cleanDrvName;
+        const displayDriver = formatDriverNameWithCode(t);
         return {
           driverName: displayDriver,
           truckCode: t.truckCode || '-',
@@ -11217,7 +11234,7 @@
         'كود الشاحنة': t.truckCode || '-',
         'رقم اللوحة': resolveTruckPlateNo(t),
         'نوع الشاحنة': t.truckCategory || '-',
-        'السائق': t.driverName || '-',
+        'السائق': formatDriverNameWithCode(t),
         'الجوال': t.driverPhone || '-',
         'الدولة': t.country || '-',
         'البيان': t.statement || '-',
@@ -11885,9 +11902,11 @@
           m.actualDateSnapshot || '',
           Boolean(m.usedTodayFallback)
         );
-        const resolvedDriver = cleanCellStr(m.driverName) && cleanCellStr(m.driverName) !== '-'
+        const resolvedDriverCode = cleanCellStr(m.driverCode || m.driverCodeSnapshot || matchedTrip?.driverCode) || '';
+        const baseResolvedDriver = cleanCellStr(m.driverName) && cleanCellStr(m.driverName) !== '-'
           ? cleanCellStr(m.driverName)
           : (cleanCellStr(matchedTrip?.driverName) || '-');
+        const resolvedDriver = formatDriverNameWithCode({ ...m, driverName: baseResolvedDriver, driverCode: resolvedDriverCode, matchedTrip });
         const resolvedPhone = cleanCellStr(m.driverPhone) || cleanCellStr(matchedTrip?.driverPhone) || '';
         const resolvedType = m.truckType || matchedTrip?.truckCategory || 'نقل سيارات';
         const tripDest = cleanCellStr(matchedTrip?.destBranch);
@@ -12140,7 +12159,7 @@
           const k = normalizeCodeOrPlateKey(c);
           if (!c || c === '-' || !k || seenCodes.has(k)) return;
           seenCodes.add(k);
-          const drv = cleanCellStr(t.driverName) || '';
+          const drv = formatDriverNameWithCode(t);
           opts.push(`<option value="${c.replace(/"/g, '&quot;')}">${t.truckCategory || ''} ${drv && drv !== '-' ? '— ' + drv : ''}</option>`);
         });
         datalistEl.innerHTML = opts.join('');
@@ -13078,11 +13097,7 @@
 
       tbody.innerHTML = filtered.map((t, i) => {
         const phone = formatSaPhone(t.driverPhone);
-        const cleanDrvName = cleanCellStr(t.driverName) || '-';
-        const cleanDrvCode = cleanCellStr(t.driverCode);
-        const displayDriver = (cleanDrvCode && cleanDrvCode !== '-' && !cleanDrvName.includes(cleanDrvCode))
-          ? `${cleanDrvName} (${cleanDrvCode})`
-          : cleanDrvName;
+        const displayDriver = formatDriverNameWithCode(t);
         const metricVal = metricField === 'delayHours' && chkClass === 'intl-wa-chk'
           ? `${t.delayDays || 0} يوم (${(t.delayDays || 0) * 24} ساعة)`
           : `${t[metricField] || 0} ساعة`;
