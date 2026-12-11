@@ -846,6 +846,7 @@
                 <th class="py-2 px-2 text-center whitespace-nowrap">الموقع</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap">تاريخ آخر محطة وصول</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap bg-rose-50 text-rose-900">مدة التوقف</th>
+                <th class="py-1.5 px-1 text-center whitespace-nowrap w-8 text-[8.5px] font-extrabold text-slate-500">الحمولة</th>
               </tr>
             </thead>
             <tbody id="maint-dash-table-body" class="divide-y divide-slate-100"></tbody>
@@ -1121,6 +1122,7 @@
                     <th class="py-3 px-4 text-center bg-teal-50 text-teal-950">المدة</th>
                     <th class="py-3 px-4 text-center">الحالة</th>
                     <th class="py-3 px-4 text-right">ملاحظات الصيانة</th>
+                    <th class="py-2 px-1 text-center whitespace-nowrap w-8 text-[8.5px] font-extrabold text-slate-500">الحمولة</th>
                   </tr>
                 </thead>
                 <tbody id="proof-arrival-trucks-body" class="divide-y divide-slate-200"></tbody>
@@ -1264,6 +1266,7 @@
                     <th class="py-3 px-4 text-center bg-rose-50 text-rose-900">التأخير</th>
                     <th class="py-3 px-4 text-center">الحالة</th>
                     <th class="py-3 px-4 text-right">ملاحظات الصيانة</th>
+                    <th class="py-2 px-1 text-center whitespace-nowrap w-8 text-[8.5px] font-extrabold text-slate-500">الحمولة</th>
                   </tr>
                 </thead>
                 <tbody id="delayed-trucks-body" class="divide-y divide-slate-200"></tbody>
@@ -1305,6 +1308,7 @@
                     <th class="py-3 px-4 text-center bg-purple-50 text-purple-950">مدة التوقف</th>
                     <th class="py-3 px-4 text-center">الحالة</th>
                     <th class="py-3 px-4 text-right">ملاحظات الصيانة</th>
+                    <th class="py-2 px-1 text-center whitespace-nowrap w-8 text-[8.5px] font-extrabold text-slate-500">الحمولة</th>
                   </tr>
                 </thead>
                 <tbody id="delayed-branch-trucks-body" class="divide-y divide-slate-200"></tbody>
@@ -1347,6 +1351,7 @@
                     <th class="py-3 px-4 text-center bg-rose-50 text-rose-900">التأخير (+6 أيام)</th>
                     <th class="py-3 px-4 text-center">الحالة</th>
                     <th class="py-3 px-4 text-right">ملاحظات الصيانة</th>
+                    <th class="py-2 px-1 text-center whitespace-nowrap w-8 text-[8.5px] font-extrabold text-slate-500">الحمولة</th>
                   </tr>
                 </thead>
                 <tbody id="delayed-intl-trucks-body" class="divide-y divide-slate-200"></tbody>
@@ -1512,6 +1517,7 @@
                 <th class="py-2 px-2 text-center whitespace-nowrap">تاريخ الدخول</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap bg-amber-50 text-amber-950">المدة بالخارج</th>
                 <th class="py-2 px-2 text-right min-w-[225px] bg-amber-50/60 text-amber-950">ملاحظات الشاحنة (مرتبطة بالكود)</th>
+                <th class="py-1.5 px-1 text-center whitespace-nowrap w-8 text-[8.5px] font-extrabold text-slate-500">الحمولة</th>
               </tr>
             </thead>
             <tbody id="intl-page-trucks-tbody" class="divide-y divide-slate-100"></tbody>
@@ -1742,6 +1748,7 @@
                 <th class="py-2 px-2 text-center whitespace-nowrap min-w-[175px]">تاريخ آخر محطة وصول</th>
                 <th class="py-2 px-2 text-center whitespace-nowrap bg-rose-50 text-rose-900">مدة التوقف</th>
                 <th class="py-2 px-2 text-center w-14">حذف</th>
+                <th class="py-1.5 px-1 text-center whitespace-nowrap w-8 text-[8.5px] font-extrabold text-slate-500">الحمولة</th>
               </tr>
             </thead>
             <tbody id="maint-page-table-body" class="divide-y divide-slate-100"></tbody>
@@ -3348,7 +3355,7 @@
 
       const headerKeywords = [
         'كود الشاحنه', 'كود الشاحنة', 'رمز الشاحنه', 'رقم الشاحنه', 'رقم المركبه', 'كود المركبه',
-        'رقم الرحله', 'رقم الرحلة', 'رقم البيان', 'الرحله',
+        'رقم الرحله', 'رقم الرحلة', 'رقم البيان', 'الرحله', 'السيارات في الرحله', 'السيارات في الرحلة',
         'فرع الوصول', 'الي فرع/اسم العرض', 'إلى فرع/اسم العرض', 'الي فرع', 'فرع الانطلاق', 'اسم السائق', 'السائق',
         'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/الحالة', 'حالة المركبة', 'Truck Status', 'Vehicle Status',
         'سجل السياره', 'سجل السيارة', 'رقم السجل', 'فرع التحميل', 'فرع التنزيل', 'موديل السياره', 'حجم السياره', 'اسم العميل',
@@ -3695,6 +3702,124 @@
       return allRows;
     }
 
+    // قراءة عمود (السيارات في الرحلة) من تقرير الرحلات لتحديد حالة الشاحنة (محمل / فارغ)
+    function extractTripCarsColFromRow(src, fallbackObj = null) {
+      if (src && typeof src === 'object') {
+        const keys = Object.keys(src).filter(k => !k.startsWith('__') && k !== 'rawRow');
+        const exactNames = [
+          'السيارات في الرحلة', 'السيارات في الرحله',
+          'السيارات بالرحلة', 'السيارات بالرحله',
+          'عدد السيارات في الرحلة', 'عدد السيارات في الرحله',
+          'عدد السيارات بالرحلة', 'عدد السيارات بالرحله',
+          'الرحلة/السيارات في الرحلة', 'الرحله/السيارات في الرحله',
+          'السيارات/الرحلة', 'السيارات / الرحلة',
+          'سيارات الرحلة', 'سيارات الرحله',
+          'عدد السيارات', 'السيارات',
+          'إجمالي السيارات', 'اجمالي السيارات',
+          'المركبات في الرحلة', 'عدد المركبات في الرحلة',
+          'Cars in Trip', 'Trip Cars', 'Cars Count', 'Vehicles in Trip', 'Number of Cars'
+        ].map(x => normalizeArabicText(x));
+
+        for (const cand of exactNames) {
+          const foundKey = keys.find(k => normalizeArabicText(k) === cand);
+          if (foundKey !== undefined && src[foundKey] !== '' && src[foundKey] !== null && src[foundKey] !== undefined) {
+            return cleanCellStr(src[foundKey]);
+          }
+        }
+
+        const excludedHeaderTokens = ['نوع', 'فئه', 'فرع', 'حاله', 'تاريخ', 'وقت', 'سائق', 'لوح'];
+        const partialNames = [
+          'السيارات في الرحل', 'السيارات بالرحل', 'سيارات الرحل',
+          'عدد السيارات', 'المركبات في الرحل', 'cars in trip', 'trip cars'
+        ].map(x => normalizeArabicText(x));
+
+        for (const cand of partialNames) {
+          const foundKey = keys.find(k => {
+            const nk = normalizeArabicText(k);
+            if (excludedHeaderTokens.some(tok => nk.includes(tok))) return false;
+            return nk.includes(cand);
+          });
+          if (foundKey !== undefined && src[foundKey] !== '' && src[foundKey] !== null && src[foundKey] !== undefined) {
+            return cleanCellStr(src[foundKey]);
+          }
+        }
+      }
+      if (fallbackObj && typeof fallbackObj === 'object' && fallbackObj.tripCarsRaw !== undefined) {
+        return cleanCellStr(fallbackObj.tripCarsRaw);
+      }
+      return '';
+    }
+
+    function parseTripCarsLoadInfo(rawVal) {
+      const clean = normalizeDigitsAndMarks(cleanCellStr(rawVal));
+      if (!clean || clean === '-' || clean === '--') {
+        return { rawText: '', hasCars: false };
+      }
+      const numMatches = clean.match(/\d+(?:\.\d+)?/g);
+      if (!numMatches) {
+        return { rawText: clean, hasCars: false };
+      }
+      return { rawText: clean, hasCars: numMatches.some(n => Number(n) > 0) };
+    }
+
+    function resolveTruckTripLoadInfo(t) {
+      if (!t || typeof t !== 'object') return { isLoaded: false, label: 'فارغ', carsRaw: '' };
+      const target = t.matchedTrip || t;
+      if (target.tripCarsRaw !== undefined && cleanCellStr(target.tripCarsRaw) !== '') {
+        const info = parseTripCarsLoadInfo(target.tripCarsRaw);
+        return { isLoaded: info.hasCars, label: info.hasCars ? 'محمل' : 'فارغ', carsRaw: info.rawText };
+      }
+      if (typeof target.isTripLoaded === 'boolean') {
+        return { isLoaded: target.isTripLoaded, label: target.isTripLoaded ? 'محمل' : 'فارغ', carsRaw: cleanCellStr(target.tripCarsRaw || '') };
+      }
+      if (target.rawRow) {
+        const rawVal = extractTripCarsColFromRow(target.rawRow, target);
+        if (rawVal !== '') {
+          const info = parseTripCarsLoadInfo(rawVal);
+          return { isLoaded: info.hasCars, label: info.hasCars ? 'محمل' : 'فارغ', carsRaw: info.rawText };
+        }
+      }
+      const cKey = normalizeCodeOrPlateKey(t.truckCode);
+      const tNo = cleanCellStr(t.tripNo);
+      const tripsPool = state.computed?.allFleetFromTrips || state.tripsRaw || [];
+      let matched = null;
+      if (tNo && tNo !== '-') {
+        matched = tripsPool.find(tr => cleanCellStr(tr.tripNo) === tNo && (!cKey || cKey === '-' || normalizeCodeOrPlateKey(tr.truckCode) === cKey));
+      }
+      if (!matched && cKey && cKey !== '-') {
+        matched = tripsPool.find(tr => normalizeCodeOrPlateKey(tr.truckCode) === cKey);
+      }
+      if (matched) {
+        const isL = typeof matched.isTripLoaded === 'boolean'
+          ? matched.isTripLoaded
+          : parseTripCarsLoadInfo(matched.tripCarsRaw).hasCars;
+        return { isLoaded: isL, label: isL ? 'محمل' : 'فارغ', carsRaw: cleanCellStr(matched.tripCarsRaw || '') };
+      }
+      return { isLoaded: false, label: 'فارغ', carsRaw: '' };
+    }
+
+    function renderTruckLoadTinyThHtml(extraCls = '') {
+      return `<th class="py-1 px-1 text-center whitespace-nowrap w-8 text-[8.5px] font-extrabold text-slate-500 ${extraCls}">الحمولة</th>`;
+    }
+
+    function renderTruckLoadTinyTdHtml(truckObj, extraTdCls = '') {
+      const info = resolveTruckTripLoadInfo(truckObj);
+      const titleAttr = info.carsRaw ? ` title="السيارات في الرحلة: ${String(info.carsRaw).replace(/"/g, '&quot;')}"` : '';
+      return info.isLoaded
+        ? `<td class="py-1 px-1 text-center whitespace-nowrap w-8 ${extraTdCls}"${titleAttr}><span class="text-[8.5px] font-extrabold text-emerald-700 leading-none">محمل</span></td>`
+        : `<td class="py-1 px-1 text-center whitespace-nowrap w-8 ${extraTdCls}"><span class="text-[8.5px] font-extrabold text-red-600 leading-none">فارغ</span></td>`;
+    }
+
+    function renderTruckLoadTinyPrintThHtml() {
+      return `<th style="width:32px;max-width:36px;padding:3px 2px;font-size:8px;white-space:nowrap;text-align:center;">الحمولة</th>`;
+    }
+
+    function renderTruckLoadTinyPrintTdHtml(truckObj) {
+      const info = resolveTruckTripLoadInfo(truckObj);
+      const color = info.isLoaded ? '#047857' : '#dc2626';
+      return `<td style="width:32px;max-width:36px;padding:3px 2px;font-size:8px;font-weight:800;white-space:nowrap;text-align:center;color:${color};">${info.label}</td>`;
+    }
+
     function mapTripsRows(rawList) {
       return (rawList || []).filter(r => !isSummaryTotalRow(r)).map((r, idx) => {
         const src = r.rawRow || r;
@@ -3752,6 +3877,11 @@
         ) || r.proofArrivalText || r.proofArrivalDate;
         const proofArrivalDate = parseAnyDate(rawProofArrivalVal) || parseAnyDate(r.proofArrivalDate);
         const proofArrivalText = cleanCellStr(rawProofArrivalVal) || (proofArrivalDate ? formatDateTimeStr(proofArrivalDate) : '');
+        const tripCarsRaw = extractTripCarsColFromRow(src, r);
+        const tripLoadParsed = parseTripCarsLoadInfo(tripCarsRaw);
+        const isTripLoaded = (tripCarsRaw !== '' || typeof r.isTripLoaded !== 'boolean')
+          ? tripLoadParsed.hasCars
+          : r.isTripLoaded;
 
         return {
           rawRow: src,
@@ -3767,6 +3897,8 @@
           lastStop,
           status,
           truckStatus,
+          tripCarsRaw,
+          isTripLoaded,
           expectedDate,
           actualDate,
           proofArrivalDate,
@@ -4260,6 +4392,8 @@
           ? {
               ...r,
               truckStatus: cleanCellStr(r.truckStatus || ''),
+              tripCarsRaw: cleanCellStr(r.tripCarsRaw || ''),
+              isTripLoaded: typeof r.isTripLoaded === 'boolean' ? r.isTripLoaded : parseTripCarsLoadInfo(r.tripCarsRaw).hasCars,
               expectedDate: parseAnyDate(r.expectedDate),
               actualDate: parseAnyDate(r.actualDate),
               proofArrivalDate: parseAnyDate(r.proofArrivalDate),
@@ -4701,14 +4835,14 @@
       const stamp = buildExcelUploadTimestamp(new Date());
 
       const demoTrips = [
-        { 'كود الشاحنة': '4377', 'رقم الرحلة': 'TR-2026-1001', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0488', 'اسم السائق': 'باوان كومار', 'رقم الجوال': '0501122334', 'فرع الانطلاق': 'جدة شمال', 'فرع الوصول': 'الرياض القادسية', 'آخر محطة': 'الرياض القادسية', 'تاريخ الوصول المتوقع': today, 'حالة الرحلة': 'في الفرع' },
-        { 'كود الشاحنة': '4380', 'رقم الرحلة': 'TR-2026-1002', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0510', 'اسم السائق': 'محمد العتيبي', 'رقم الجوال': '0551234567', 'فرع الانطلاق': 'الدمام', 'فرع الوصول': 'الشفا القديم 31', 'آخر محطة': 'الشفا القديم 31', 'تاريخ الوصول المتوقع': today, 'حالة الرحلة': 'في الفرع' },
-        { 'كود الشاحنة': '4395', 'رقم الرحلة': 'TR-2026-1003', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0612', 'اسم السائق': 'سالم القحطاني', 'رقم الجوال': '0509876543', 'فرع الانطلاق': 'الرياض القادسية', 'فرع الوصول': 'جدة شمال', 'آخر محطة': 'الطائف الحويه', 'تاريخ الوصول المتوقع': yesterdayDate, 'حالة الرحلة': 'في الطريق' },
-        { 'كود الشاحنة': '4410', 'رقم الرحلة': 'TR-2026-1004', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0700', 'اسم السائق': 'راجيش شارما', 'رقم الجوال': '0543219876', 'فرع الانطلاق': 'خميس مشيط', 'فرع الوصول': 'جدة جنوب', 'آخر محطة': 'مكة المكرمة', 'تاريخ الوصول المتوقع': tomorrowDate, 'حالة الرحلة': 'في الطريق' },
-        { 'كود الشاحنة': '4422', 'رقم الرحلة': 'TR-2026-1005', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0720', 'اسم السائق': 'عبدالله الشهري', 'رقم الجوال': '0567788990', 'فرع الانطلاق': 'تبوك طريق المدينه 11', 'فرع الوصول': 'الدمام', 'آخر محطة': 'حفر الباطن', 'تاريخ الوصول المتوقع': afterDate, 'حالة الرحلة': 'في الطريق' },
-        { 'كود الشاحنة': 'F0800', 'رقم الرحلة': 'TR-2026-2001', 'نوع الشاحنة': 'سطحة كبيرة', 'كود السائق': 'H0815', 'اسم السائق': 'فهد الدوسري', 'رقم الجوال': '0504455667', 'فرع الانطلاق': 'جدة شمال', 'فرع الوصول': 'الرياض القادسية', 'آخر محطة': 'الرياض القادسية', 'تاريخ الوصول المتوقع': today, 'حالة الرحلة': 'في الفرع' },
-        { 'كود الشاحنة': 'F0812', 'رقم الرحلة': 'TR-2026-2002', 'نوع الشاحنة': 'سطحة كبيرة', 'كود السائق': 'H0830', 'اسم السائق': 'عمر الزهراني', 'رقم الجوال': '0556677889', 'فرع الانطلاق': 'الدمام', 'فرع الوصول': 'خميس مشيط', 'آخر محطة': 'وادي الدواسر', 'تاريخ الوصول المتوقع': today, 'حالة الرحلة': 'في الطريق' },
-        { 'كود الشاحنة': '9101', 'رقم الرحلة': 'TR-2026-9001', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0901', 'اسم السائق': 'ناصر الحربي', 'رقم الجوال': '0508899001', 'فرع الانطلاق': 'الرياض القادسية', 'فرع الوصول': 'دبي', 'آخر محطة': 'منفذ البطحاء الامارات', 'تاريخ الوصول المتوقع': oldIntlDate, 'حالة الرحلة': 'في الطريق' }
+        { 'كود الشاحنة': '4377', 'رقم الرحلة': 'TR-2026-1001', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0488', 'اسم السائق': 'باوان كومار', 'رقم الجوال': '0501122334', 'فرع الانطلاق': 'جدة شمال', 'فرع الوصول': 'الرياض القادسية', 'آخر محطة': 'الرياض القادسية', 'تاريخ الوصول المتوقع': today, 'حالة الرحلة': 'في الفرع', 'السيارات في الرحلة': '' },
+        { 'كود الشاحنة': '4380', 'رقم الرحلة': 'TR-2026-1002', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0510', 'اسم السائق': 'محمد العتيبي', 'رقم الجوال': '0551234567', 'فرع الانطلاق': 'الدمام', 'فرع الوصول': 'الشفا القديم 31', 'آخر محطة': 'الشفا القديم 31', 'تاريخ الوصول المتوقع': today, 'حالة الرحلة': 'في الفرع', 'السيارات في الرحلة': '7' },
+        { 'كود الشاحنة': '4395', 'رقم الرحلة': 'TR-2026-1003', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0612', 'اسم السائق': 'سالم القحطاني', 'رقم الجوال': '0509876543', 'فرع الانطلاق': 'الرياض القادسية', 'فرع الوصول': 'جدة شمال', 'آخر محطة': 'الطائف الحويه', 'تاريخ الوصول المتوقع': yesterdayDate, 'حالة الرحلة': 'في الطريق', 'السيارات في الرحلة': '8' },
+        { 'كود الشاحنة': '4410', 'رقم الرحلة': 'TR-2026-1004', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0700', 'اسم السائق': 'راجيش شارما', 'رقم الجوال': '0543219876', 'فرع الانطلاق': 'خميس مشيط', 'فرع الوصول': 'جدة جنوب', 'آخر محطة': 'مكة المكرمة', 'تاريخ الوصول المتوقع': tomorrowDate, 'حالة الرحلة': 'في الطريق', 'السيارات في الرحلة': '6' },
+        { 'كود الشاحنة': '4422', 'رقم الرحلة': 'TR-2026-1005', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0720', 'اسم السائق': 'عبدالله الشهري', 'رقم الجوال': '0567788990', 'فرع الانطلاق': 'تبوك طريق المدينه 11', 'فرع الوصول': 'الدمام', 'آخر محطة': 'حفر الباطن', 'تاريخ الوصول المتوقع': afterDate, 'حالة الرحلة': 'في الطريق', 'السيارات في الرحلة': '' },
+        { 'كود الشاحنة': 'F0800', 'رقم الرحلة': 'TR-2026-2001', 'نوع الشاحنة': 'سطحة كبيرة', 'كود السائق': 'H0815', 'اسم السائق': 'فهد الدوسري', 'رقم الجوال': '0504455667', 'فرع الانطلاق': 'جدة شمال', 'فرع الوصول': 'الرياض القادسية', 'آخر محطة': 'الرياض القادسية', 'تاريخ الوصول المتوقع': today, 'حالة الرحلة': 'في الفرع', 'السيارات في الرحلة': '' },
+        { 'كود الشاحنة': 'F0812', 'رقم الرحلة': 'TR-2026-2002', 'نوع الشاحنة': 'سطحة كبيرة', 'كود السائق': 'H0830', 'اسم السائق': 'عمر الزهراني', 'رقم الجوال': '0556677889', 'فرع الانطلاق': 'الدمام', 'فرع الوصول': 'خميس مشيط', 'آخر محطة': 'وادي الدواسر', 'تاريخ الوصول المتوقع': today, 'حالة الرحلة': 'في الطريق', 'السيارات في الرحلة': '3' },
+        { 'كود الشاحنة': '9101', 'رقم الرحلة': 'TR-2026-9001', 'نوع الشاحنة': 'نقل سيارات', 'كود السائق': 'H0901', 'اسم السائق': 'ناصر الحربي', 'رقم الجوال': '0508899001', 'فرع الانطلاق': 'الرياض القادسية', 'فرع الوصول': 'دبي', 'آخر محطة': 'منفذ البطحاء الامارات', 'تاريخ الوصول المتوقع': oldIntlDate, 'حالة الرحلة': 'في الطريق', 'السيارات في الرحلة': '8' }
       ];
 
       const demoIntl = [
@@ -4777,7 +4911,7 @@
 
     function downloadTemplate(kind) {
       let headers = [];
-      if (kind === 'trips') headers = [['كود الشاحنة', 'رقم الرحلة', 'نوع الشاحنة', 'كود السائق', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'آخر محطة', 'تاريخ آخر محطة وصول', 'تاريخ الوصول المتوقع', 'حالة الرحلة', 'حالة الشاحنة']];
+      if (kind === 'trips') headers = [['كود الشاحنة', 'رقم الرحلة', 'نوع الشاحنة', 'كود السائق', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'آخر محطة', 'تاريخ آخر محطة وصول', 'تاريخ الوصول المتوقع', 'حالة الرحلة', 'حالة الشاحنة', 'السيارات في الرحلة']];
       else if (kind === 'intl') headers = [['كود الشاحنة', 'رقم اللوحة', 'رقم الرحلة', 'الدولة', 'البيان', 'نوع الشاحنة', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'تاريخ الدخول', 'الحالة', 'ملاحظات']];
       else if (kind === 'cars') headers = [['سجل السيارة', 'اسم العميل', 'موديل السيارة', 'حجم السيارة', 'نوع الشحن', 'فرع التحميل', 'فرع التنزيل', 'أنشئ في', 'تاريخ الوصول المتوقع', 'رقم اللوحة', 'رقم الهيكل']];
       else if (kind === 'ext') headers = [['اسم العميل', 'عدد الشاحنات', 'نوع الشاحنات', 'الفرع', 'ملاحظات']];
@@ -6369,7 +6503,8 @@
               normalizeArabicText(t.driverPhone).includes(qTruck) ||
               normalizeArabicText(c).includes(qTruck) ||
               normalizeArabicText(t.statement).includes(qTruck) ||
-              normalizeArabicText(noteTxt).includes(qTruck)
+              normalizeArabicText(noteTxt).includes(qTruck) ||
+              normalizeArabicText(resolveTruckTripLoadInfo(t).label).includes(qTruck)
             );
           })
           .sort((a, b) => (Number(b.delayDays) || 0) - (Number(a.delayDays) || 0));
@@ -6382,7 +6517,7 @@
         if (masterChk) masterChk.checked = filteredTrucks.length > 0;
 
         if (!filteredTrucks.length) {
-          pageTrucksBody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مطابقة ضمن التفاصيل المحددة</td></tr>`;
+          pageTrucksBody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مطابقة ضمن التفاصيل المحددة</td></tr>`;
         } else {
           pageTrucksBody.innerHTML = filteredTrucks.map((t, i) => {
             const safeRowId = String(t.id || '').replace(/'/g, "\'");
@@ -6430,6 +6565,7 @@
                 </div>
                 ${hasCustomNote ? `<div class="text-[9px] font-extrabold text-emerald-700 mt-0.5 leading-none">📌 مرتبطة بالكود (${cleanTrkDisplay})${savedEntry?.updatedBy ? ` • ${savedEntry.updatedBy}` : ''}</div>` : ''}
               </td>
+              ${renderTruckLoadTinyTdHtml(t)}
             </tr>`;
           }).join('');
         }
@@ -6752,7 +6888,8 @@
         const plate = resolveTruckPlateNo(r);
         const noteTxt = resolveIntlTruckNote(r);
         const maintTxt = getTruckMaintenanceRedNoteText(r);
-        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt}`;
+        const loadLbl = (r && (r.truckCode || r.tripNo)) ? resolveTruckTripLoadInfo(r).label : '';
+        const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt} ${loadLbl}`;
         return (
           normalizeArabicText(combined).includes(q) ||
           (qCompact && (
@@ -6891,6 +7028,7 @@
                   <th class="py-2.5 px-3">السائق</th><th class="py-2.5 px-3 text-center">الجوال</th>
                   <th class="py-2.5 px-3">الانطلاق</th><th class="py-2.5 px-3">الوصول</th><th class="py-2.5 px-3 text-center">الوصول المتوقع</th><th class="py-2.5 px-3 text-center">الحالة</th>
                   <th class="py-2.5 px-3">ملاحظات</th>
+                  ${renderTruckLoadTinyThHtml()}
                 </tr></thead>
                 <tbody class="divide-y divide-slate-200">${sortedTrucks.map((t, i) => {
                   const phone = formatSaPhone(t.driverPhone);
@@ -6931,6 +7069,7 @@
                     <td class="py-2 px-3 text-center font-bold">${formatDateYMD(t.expectedDate || t.entryDate)}</td>
                     <td class="py-2 px-3 text-center">${t.status || '-'}</td>
                     <td class="py-2 px-3">${combinedNoteHtml}</td>
+                    ${renderTruckLoadTinyTdHtml(t)}
                   </tr>`;
                 }).join('')}</tbody>
               </table>
@@ -7737,7 +7876,22 @@
       XLSX.writeFile(wb, `ملخص_الفائض_${state.refDate}.xlsx`);
     }
     function exportDelayedExcel() {
-      const ws = XLSX.utils.json_to_sheet(state.computed.delayedTrucks || []);
+      const rows = (state.computed.delayedTrucks || []).map((t, i) => ({
+        '#': i + 1,
+        'رقم الرحلة': t.tripNo || '-',
+        'كود الشاحنة': t.truckCode || '-',
+        'نوع الشاحنة': t.truckCategory || '-',
+        'اسم السائق': t.driverName || '-',
+        'رقم الجوال': t.driverPhone || '-',
+        'فرع الانطلاق': t.originBranch || '-',
+        'فرع الوصول': t.destBranch || '-',
+        'الوصول المتوقع': formatDateYMD(t.expectedDate),
+        'التأخير (ساعة)': t.delayHours || 0,
+        'الحالة': t.status || '-',
+        'ملاحظات الصيانة': getTruckMaintenanceRedNoteText(t) || '-',
+        'الحمولة': resolveTruckTripLoadInfo(t).label
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'المتأخرات');
       XLSX.writeFile(wb, `المتأخرات_${state.refDate}.xlsx`);
@@ -7968,7 +8122,7 @@
         pageTitle = 'شاحنات متواجدة بالصيانة';
         const mList = getEnrichedMaintenanceTrucks();
         bodyHtml = `<table>
-          <thead><tr><th>#</th><th>رقم الشاحنة</th><th>نوع الشاحنة</th><th>اسم السائق</th><th>رقم الجوال</th><th>فرع الوصول</th><th>الحالة</th><th>ورشة الصيانة</th><th>الموقع</th><th>تاريخ آخر محطة وصول</th><th>مدة التوقف</th></tr></thead>
+          <thead><tr><th>#</th><th>رقم الشاحنة</th><th>نوع الشاحنة</th><th>اسم السائق</th><th>رقم الجوال</th><th>فرع الوصول</th><th>الحالة</th><th>ورشة الصيانة</th><th>الموقع</th><th>تاريخ آخر محطة وصول</th><th>مدة التوقف</th>${renderTruckLoadTinyPrintThHtml()}</tr></thead>
           <tbody>${mList.length ? mList.map((m, i) => `<tr>
             <td>${i + 1}</td>
             <td style="font-weight:900;color:#b91c1c;">${m.truckCode || '-'}</td>
@@ -7981,7 +8135,8 @@
             <td style="font-weight:800;">${m.location || '-'}</td>
             <td>${m.expectedDateStr}${m.isCustomDate ? ' <span style="color:#b45309;font-weight:800;font-size:9px;">(معدّل)</span>' : ''}</td>
             <td style="font-weight:900;color:#be123c;">${m.downtimeLabel}</td>
-          </tr>`).join('') : '<tr><td colspan="11">لا توجد شاحنات مسجلة في الصيانة حالياً</td></tr>'}</tbody>
+            ${renderTruckLoadTinyPrintTdHtml(m)}
+          </tr>`).join('') : '<tr><td colspan="12">لا توجد شاحنات مسجلة في الصيانة حالياً</td></tr>'}</tbody>
         </table>`;
       } else {
         openExecutivePdfPreview();
@@ -8074,6 +8229,7 @@
             const mTxt = getTruckMaintenanceRedNoteText(t);
             const iTxt = isIntlView ? cleanCellStr(resolveIntlTruckNote(t)) : '';
             rowObj['ملاحظات'] = [mTxt, iTxt].filter(Boolean).join(' | ') || '-';
+            rowObj['الحمولة'] = resolveTruckTripLoadInfo(t).label;
             return rowObj;
           });
 
@@ -8100,7 +8256,7 @@
 
       const tableHeaders = isCarList
         ? `<th>#</th><th>رقم السجل</th><th>اسم العميل</th><th>الموديل</th><th>الحجم</th><th>رقم اللوحة</th><th>رقم الهيكل</th><th>فرع التحميل</th><th>فرع الوصول</th><th>الوصول المتوقع</th>`
-        : `<th>#</th><th>الرحلة</th><th>الشاحنة</th>${isIntlView ? '<th>رقم اللوحة</th>' : ''}<th>التصنيف (دولي)</th><th>النوع</th><th>السائق</th><th>الجوال</th><th>الانطلاق</th><th>الوصول</th><th>الوصول المتوقع</th><th>الحالة</th><th>ملاحظات</th>`;
+        : `<th>#</th><th>الرحلة</th><th>الشاحنة</th>${isIntlView ? '<th>رقم اللوحة</th>' : ''}<th>التصنيف (دولي)</th><th>النوع</th><th>السائق</th><th>الجوال</th><th>الانطلاق</th><th>الوصول</th><th>الوصول المتوقع</th><th>الحالة</th><th>ملاحظات</th>${renderTruckLoadTinyPrintThHtml()}`;
 
       const tableRows = isCarList
         ? list.map((c, i) => `
@@ -8133,6 +8289,7 @@
                 <td>${formatDateYMD(t.expectedDate || t.entryDate)}</td>
                 <td>${t.status || '-'}</td>
                 <td>${getTruckMaintenanceRedNoteText(t) ? `<strong style="color:#dc2626;">🔧 ${getTruckMaintenanceRedNoteText(t)}</strong> ` : ''}${isIntlView ? (resolveIntlTruckNote(t) || '') : (!getTruckMaintenanceRedNoteText(t) ? '-' : '')}</td>
+                ${renderTruckLoadTinyPrintTdHtml(t)}
               </tr>`;
           }).join('');
 
@@ -10478,7 +10635,8 @@
         'الوصول': t.destBranch || '-',
         'تاريخ الدخول': formatDateYMD(t.entryDate),
         'الحالة': t.status || '-',
-        'ملاحظات': resolveIntlTruckNote(t) || '-'
+        'ملاحظات': resolveIntlTruckNote(t) || '-',
+        'الحمولة': resolveTruckTripLoadInfo(t).label
       }));
       const sheet2 = XLSX.utils.json_to_sheet(detailsRows);
       XLSX.utils.book_append_sheet(wb, sheet2, 'تفاصيل_الشاحنات_الدولية');
@@ -11453,6 +11611,7 @@
             <td class="py-1.5 px-2 text-center font-extrabold text-slate-800">${m.location}</td>
             <td class="py-1.5 px-2 text-center font-bold whitespace-nowrap">${m.expectedDateStr}${m.isCustomDate ? ' <span class="px-1 py-0.2 rounded bg-amber-100 text-amber-800 text-[9px] font-black">معدّل</span>' : ''}</td>
             <td class="py-1.5 px-2 text-center font-black text-rose-700 bg-rose-50/50">${m.downtimeLabel}</td>
+            ${renderTruckLoadTinyTdHtml(m)}
           </tr>`;
         }).join('');
       }
@@ -11492,7 +11651,7 @@
         const lockCls = canEditMaint ? 'allow-user-edit' : 'opacity-80 cursor-not-allowed bg-slate-50';
 
         if (!fPage.length) {
-          pageBody.innerHTML = `<tr><td colspan="13" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مسجلة في الصيانة مطابقة للبحث الحالي</td></tr>`;
+          pageBody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مسجلة في الصيانة مطابقة للبحث الحالي</td></tr>`;
         } else {
           pageBody.innerHTML = fPage.map((m, i) => {
             const safeId = String(m.id).replace(/'/g, "\'");
@@ -11555,6 +11714,7 @@
               </td>
               <td class="py-1.5 px-2 text-center font-black whitespace-nowrap ${m.downtimeHours > 0 ? 'text-rose-700 bg-rose-50/70' : 'text-slate-600'}">${m.downtimeLabel}</td>
               <td class="py-1 px-1.5 text-center">${deleteActionHtml}</td>
+              ${renderTruckLoadTinyTdHtml(m)}
             </tr>`;
           }).join('');
         }
@@ -11567,7 +11727,7 @@
           pageFoot.innerHTML = `<tr>
             <td colspan="3" class="py-2 px-2.5 text-right">الإجمالي المعروض: ${fPage.length} شاحنة</td>
             <td colspan="4" class="py-2 px-2.5 text-right text-slate-700">نقل سيارات: ${totalTrailersMaint} | سطحة كبيرة: ${totalFlatbedsMaint}</td>
-            <td colspan="6" class="py-2 px-2.5 text-right text-rose-900">في الصيانة: ${totalInMaint} | <span dir="ltr">Maintenance Check</span>: ${totalMaintCheck}</td>
+            <td colspan="7" class="py-2 px-2.5 text-right text-rose-900">في الصيانة: ${totalInMaint} | <span dir="ltr">Maintenance Check</span>: ${totalMaintCheck}</td>
           </tr>`;
         }
       }
@@ -11795,7 +11955,8 @@
         'ورشة الصيانة': m.workshop || '-',
         'الموقع': m.location || '-',
         'تاريخ آخر محطة وصول': m.isCustomDate ? `${m.expectedDateStr} (معدّل)` : m.expectedDateStr,
-        'مدة التوقف': m.downtimeLabel
+        'مدة التوقف': m.downtimeLabel,
+        'الحمولة': resolveTruckTripLoadInfo(m).label
       }));
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
@@ -12328,6 +12489,7 @@
             <td class="py-2 px-4 text-center font-black text-teal-800">${metricVal}</td>
             <td class="py-2 px-4 text-center">${t.status || '-'}</td>
             <td class="py-2 px-4 text-right">${maintRedCell}</td>
+            ${renderTruckLoadTinyTdHtml(t)}
           </tr>`;
         }
         if (chkClass === 'branch-wa-chk') {
@@ -12346,6 +12508,7 @@
             <td class="py-2 px-4 text-center font-black text-purple-800">${metricVal}</td>
             <td class="py-2 px-4 text-center">${t.status || '-'}</td>
             <td class="py-2 px-4 text-right">${maintRedCell}</td>
+            ${renderTruckLoadTinyTdHtml(t)}
           </tr>`;
         }
         if (chkClass === 'intl-wa-chk') {
@@ -12365,6 +12528,7 @@
             <td class="py-2 px-4 text-center font-black text-rose-700">${metricVal}</td>
             <td class="py-2 px-4 text-center">${t.status || '-'}</td>
             <td class="py-2 px-4 text-right">${maintRedCell}</td>
+            ${renderTruckLoadTinyTdHtml(t)}
           </tr>`;
         }
         return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-amber-50/40">
@@ -12382,6 +12546,7 @@
           <td class="py-2 px-4 text-center font-black text-rose-700">${metricVal}</td>
           <td class="py-2 px-4 text-center">${t.status || '-'}</td>
           <td class="py-2 px-4 text-right">${maintRedCell}</td>
+          ${renderTruckLoadTinyTdHtml(t)}
         </tr>`;
       }).join('');
     }
