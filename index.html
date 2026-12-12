@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <meta name="albassami-build-id" content="v58-20261211" />
+  <meta name="albassami-build-id" content="v61-20261212" />
   <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';"></script>
@@ -99,9 +99,15 @@
     body.read-only-mode.can-edit-maintenance #view-maintenance button,
     body.read-only-mode.can-edit-maintenance #sec-maintenance input,
     body.read-only-mode.can-edit-maintenance #sec-maintenance select,
-    body.read-only-mode.can-edit-maintenance #sec-maintenance button {
+    body.read-only-mode.can-edit-maintenance #sec-maintenance button,
+    body.read-only-mode.can-edit-maintenance #upload-card-maint input,
+    body.read-only-mode.can-edit-maintenance #upload-card-maint button,
+    body.read-only-mode.can-edit-maintenance #upload-card-maint label {
       pointer-events: auto !important;
       opacity: 1 !important;
+    }
+    body.read-only-mode.can-edit-maintenance .maint-edit-action {
+      display: inline-flex !important;
     }
     body.read-only-mode.can-edit-external #view-external input,
     body.read-only-mode.can-edit-external #view-external select,
@@ -1632,6 +1638,7 @@
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span id="maint-readonly-notice" class="hidden px-3 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 text-[10.5px] font-black">👁️ وضع الاطلاع (الإضافة والحذف للمخولين بصلاحية الصيانة)</span>
+            <button type="button" onclick="switchMainView('data', 'upload')" class="edit-only-action maint-edit-action px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black shadow-2xs">📤 رفع ملف الصيانة</button>
             <button type="button" onclick="switchMainView('dashboard')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">← العودة إلى لوحة المعلومات</button>
           </div>
         </div>
@@ -1856,7 +1863,7 @@
           <button type="button" onclick="loadSampleDemoData()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-black shadow-xs">✨ تعبئة بيانات تجريبية جاهزة</button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
             <div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-black">الملف الأول</span><span id="status-trips" class="text-xs font-bold text-slate-500">لم يتم الرفع بعد</span></div>
             <div><h3 class="text-base font-black text-slate-900">تقرير بيان الرحلات</h3><p class="text-xs text-slate-500 mt-1">يقرأ كافة الصيغ (.xlsx / .xls / .csv) ويُحفظ تلقائياً.</p></div>
@@ -1902,6 +1909,18 @@
             <div class="flex gap-2">
               <button type="button" onclick="downloadTemplate('ext')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">⬇️ تحميل القالب</button>
               <button type="button" id="btn-clear-ext" onclick="clearSingleUploadedFile('ext')" class="edit-only-action hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-black transition" title="حذف بيانات الطلبات الخارجية">🗑️ حذف</button>
+            </div>
+          </div>
+
+          <div id="upload-card-maint" class="bg-white rounded-2xl p-5 border border-rose-200 shadow-xs space-y-4">
+            <div class="flex items-center justify-between"><span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-black">الملف الخامس</span><span id="status-maint" class="text-xs font-bold text-slate-500">لم يتم الرفع بعد</span></div>
+            <div><h3 class="text-base font-black text-slate-900">تقرير شاحنات في الصيانة</h3><p class="text-xs text-slate-500 mt-1">يقرأ المركبات بحالة (Maintenance) تحت (صيانة البسامي) ويحسب مدة التوقف من تاريخ الإدخال.</p></div>
+            <label class="block w-full text-center py-3 px-4 rounded-xl border-2 border-dashed border-rose-300 bg-rose-50/40 hover:bg-rose-50 cursor-pointer text-xs font-extrabold text-rose-800">
+              <span>📂 اختر ملف شاحنات الصيانة</span><input type="file" accept=".xlsx,.xls,.csv,.xml,.htm,.html" onclick="this.value=''" onchange="handleExcelUpload(event, 'maint')" class="allow-user-edit hidden" />
+            </label>
+            <div class="flex gap-2">
+              <button type="button" onclick="downloadTemplate('maint')" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">⬇️ تحميل القالب</button>
+              <button type="button" id="btn-clear-maint" onclick="clearSingleUploadedFile('maint')" class="edit-only-action maint-edit-action hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-black transition" title="حذف بيانات ملف الصيانة">🗑️ حذف</button>
             </div>
           </div>
         </div>
@@ -2611,7 +2630,7 @@
       maintenanceTrucks: [],
       dismissedTripMaintCodes: [],
       protectExternalMaint: true,
-      fileMeta: { trips: null, intl: null, cars: null, ext: null },
+      fileMeta: { trips: null, intl: null, cars: null, ext: null, maint: null },
       intlEdits: {},
       intlTruckNotes: {},
       intlPageDetailFilter: { mode: 'NONE', key: '' },
@@ -2658,6 +2677,7 @@
     // =========================================================================
     function normalizeArabicText(str) {
       return String(str ?? '')
+        .normalize('NFKC')
         .trim()
         .replace(/[\u064B-\u065F\u0670]/g, '')
         .replace(/\s+/g, ' ')
@@ -3379,7 +3399,7 @@
         'كود الشاحنه', 'كود الشاحنة', 'رمز الشاحنه', 'رقم الشاحنه', 'رقم المركبه', 'كود المركبه',
         'رقم الرحله', 'رقم الرحلة', 'رقم البيان', 'الرحله', 'السيارات في الرحله', 'السيارات في الرحلة',
         'فرع الوصول', 'الي فرع/اسم العرض', 'إلى فرع/اسم العرض', 'الي فرع', 'فرع الانطلاق', 'اسم السائق', 'السائق',
-        'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/الحالة', 'حالة المركبة', 'Truck Status', 'Vehicle Status',
+        'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/الحالة', 'حالة المركبة', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنة', 'Current User Branch', 'تاريخ الإدخال', 'اسم نوع الشاحنة', 'Truck Status', 'Vehicle Status',
         'سجل السياره', 'سجل السيارة', 'رقم السجل', 'فرع التحميل', 'فرع التنزيل', 'موديل السياره', 'حجم السياره', 'اسم العميل',
         'انشئ في', 'أنشئ في', 'انشي في', 'أنشي في', 'انشي افي', 'تاريخ الانشاء', 'تاريخ الإنشاء',
         'الدوله', 'الدولة', 'البيان', 'البيان / الوجهه', 'البيان / الوجهة', 'رقم اللوحه', 'عدد الشاحنات',
@@ -3591,6 +3611,8 @@
           try { previewCount = mapTripsRows(c.rows).length; } catch (e) {}
         } else if (kind === 'cars') {
           try { previewCount = mapCarsRows(c.rows).length; } catch (e) {}
+        } else if (kind === 'maint') {
+          try { previewCount = mapMaintFileRows(c.rows).length; } catch (e) {}
         }
         const colsPreview = (c.headers || []).slice(0, 5).join(' ، ');
         return `
@@ -4569,9 +4591,9 @@
 
     function recomputeLatestExcelUploadStamp() {
       if (!state.fileMeta || typeof state.fileMeta !== 'object') {
-        state.fileMeta = { trips: null, intl: null, cars: null, ext: null };
+        state.fileMeta = { trips: null, intl: null, cars: null, ext: null, maint: null };
       }
-      const entries = ['trips', 'intl', 'cars', 'ext']
+      const entries = ['trips', 'intl', 'cars', 'ext', 'maint']
         .map(k => state.fileMeta[k])
         .filter(m => m && m.count > 0 && m.uploadedAt);
 
@@ -4589,7 +4611,7 @@
 
     function getLatestExcelUploadStamp() {
       const fm = state.fileMeta || {};
-      const hasAnyMetaFile = ['trips', 'intl', 'cars', 'ext'].some(k => fm[k] && fm[k].count > 0);
+      const hasAnyMetaFile = ['trips', 'intl', 'cars', 'ext', 'maint'].some(k => fm[k] && fm[k].count > 0);
       if (fm.lastUploadStamp && hasAnyMetaFile) return fm.lastUploadStamp;
       const recomputed = recomputeLatestExcelUploadStamp();
       if (recomputed) return recomputed;
@@ -4617,6 +4639,12 @@
       if (kind === 'intl') {
         if (!canCurrentUserEditIntl() && !canCurrentUserUploadFiles()) {
           showToast('⚠️ ليس لديك صلاحية رفع أو تحديث ملف الطلبات الدولي', 'error');
+          event.target.value = '';
+          return;
+        }
+      } else if (kind === 'maint') {
+        if (!canCurrentUserEditMaintenance() && !canCurrentUserUploadFiles()) {
+          showToast('⚠️ ليس لديك صلاحية رفع أو تحديث ملف شاحنات الصيانة', 'error');
           event.target.value = '';
           return;
         }
@@ -4653,15 +4681,20 @@
         } else if (kind === 'ext') {
           nextMapped = mapExtRows(rows);
           mappedCount = nextMapped.length;
+        } else if (kind === 'maint') {
+          nextMapped = mapMaintFileRows(rows);
+          mappedCount = nextMapped.length;
         }
 
         if (mappedCount === 0) {
-          showToast(`⚠️ تمت قراءة ${rows.length} صف من (${file.name}) لكن لم تتطابق الأعمدة، تأكد من عناوين الأعمدة`, 'error');
+          showToast(kind === 'maint'
+            ? `⚠️ تمت قراءة ${rows.length} صف من (${file.name}) لكن لم توجد مركبات بحالة (Maintenance) في عمود حالة المركبة`
+            : `⚠️ تمت قراءة ${rows.length} صف من (${file.name}) لكن لم تتطابق الأعمدة، تأكد من عناوين الأعمدة`, 'error');
           return;
         }
 
         if (!state.fileMeta || typeof state.fileMeta !== 'object') {
-          state.fileMeta = { trips: null, intl: null, cars: null, ext: null };
+          state.fileMeta = { trips: null, intl: null, cars: null, ext: null, maint: null };
         }
 
         if (!window.__localKindUploadMs) window.__localKindUploadMs = {};
@@ -4688,6 +4721,9 @@
         } else if (kind === 'ext') {
           state.extRaw = nextMapped;
           state.fileMeta.ext = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
+        } else if (kind === 'maint') {
+          syncMaintFileIntoMaintenanceTrucks(nextMapped);
+          state.fileMeta.maint = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
         }
 
         state.fileMeta.lastUploadStamp = stamp;
@@ -4716,9 +4752,11 @@
         } catch (snapErr) {
           console.warn('Snapshot save warning:', snapErr);
         }
-        showToast(autoMaintAddedCount > 0
-          ? `✅ تم رفع (${file.name}) — ${mappedCount} سجل، وإدراج (${autoMaintAddedCount}) شاحنة تلقائياً تحت صيانة البسامي`
-          : `✅ تم رفع وتحديث البيانات من (${file.name}) — ${mappedCount} سجل بنجاح`);
+        showToast(kind === 'maint'
+          ? `✅ تم رفع ملف الصيانة (${file.name}) — إدراج (${mappedCount}) مركبة بحالة Maintenance تحت (صيانة البسامي)`
+          : (autoMaintAddedCount > 0
+              ? `✅ تم رفع (${file.name}) — ${mappedCount} سجل، وإدراج (${autoMaintAddedCount}) شاحنة تلقائياً تحت صيانة البسامي`
+              : `✅ تم رفع وتحديث البيانات من (${file.name}) — ${mappedCount} سجل بنجاح`));
       } catch (err) {
         console.error(err);
         showToast('❌ تعذر قراءة ملف الإكسل', 'error');
@@ -4728,7 +4766,7 @@
     }
 
     function updateUploadStatusLabels() {
-      const kinds = ['trips', 'intl', 'cars', 'ext'];
+      const kinds = ['trips', 'intl', 'cars', 'ext', 'maint'];
       kinds.forEach(k => {
         const st = document.getElementById(`status-${k}`);
         const delBtn = document.getElementById(`btn-clear-${k}`);
@@ -4773,6 +4811,11 @@
           showToast('⚠️ ليس لديك صلاحية حذف ملف الطلبات الدولي', 'error');
           return;
         }
+      } else if (kind === 'maint') {
+        if (!canCurrentUserEditMaintenance() && !canCurrentUserUploadFiles()) {
+          showToast('⚠️ ليس لديك صلاحية حذف ملف شاحنات الصيانة', 'error');
+          return;
+        }
       } else if (!canCurrentUserUploadFiles()) {
         showToast('⚠️ ليس لديك صلاحية حذف الملفات المرفوعة', 'error');
         return;
@@ -4780,9 +4823,9 @@
       if (kind === 'trips') {
         state.tripsRaw = [];
         state.dismissedTripMaintCodes = [];
-        // الحفاظ على الشاحنات المضافة يدوياً والورش الخارجية (صيانة الزاهد وصيانة اسكانيا) وعدم حذفها
+        // الحفاظ على الشاحنات المضافة يدوياً وملف الصيانة والورش الخارجية (صيانة الزاهد وصيانة اسكانيا) وعدم حذفها
         state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m =>
-          Boolean(m.isManualMaint) || !m.autoFromTripStatus || (m.workshop && m.workshop !== 'صيانة البسامي')
+          Boolean(m.isManualMaint) || Boolean(m.fromMaintFile) || !m.autoFromTripStatus || (m.workshop && m.workshop !== 'صيانة البسامي')
         );
       }
       else if (kind === 'intl') {
@@ -4791,6 +4834,11 @@
       }
       else if (kind === 'cars') state.carsRaw = [];
       else if (kind === 'ext') state.extRaw = [];
+      else if (kind === 'maint') {
+        state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m =>
+          !m.fromMaintFile || isExternalWorkshopMaintRecord(m)
+        );
+      }
       const clearMs = Date.now();
       if (!window.__localKindUploadMs) window.__localKindUploadMs = {};
       window.__localKindUploadMs[kind] = clearMs;
@@ -4822,10 +4870,10 @@
       state.dismissedTripMaintCodes = [];
       // الحفاظ التام على البيانات المضافة يدوياً والورش الخارجية (مثل صيانة الزاهد وصيانة اسكانيا) وعدم حذفها
       state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m =>
-        Boolean(m.isManualMaint) || !m.autoFromTripStatus || (m.workshop && m.workshop !== 'صيانة البسامي')
+        Boolean(m.isManualMaint) || (!m.autoFromTripStatus && !m.fromMaintFile) || (m.workshop && m.workshop !== 'صيانة البسامي')
       );
       const clearAllMs = Date.now();
-      ['trips', 'intl', 'cars', 'ext'].forEach(k => recordSyncKindUploadStamp(k, clearAllMs, 0, true));
+      ['trips', 'intl', 'cars', 'ext', 'maint'].forEach(k => recordSyncKindUploadStamp(k, clearAllMs, 0, true));
       state.intlEdits = {};
       state.intlTruckNotes = {};
       await dbSet(STORAGE_KEYS.INTL_EDITS, {});
@@ -4835,6 +4883,7 @@
         intl: { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearAllMs, cleared: true },
         cars: { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearAllMs, cleared: true },
         ext: { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearAllMs, cleared: true },
+        maint: { name: '', count: 0, uploadedAt: '', uploadedAtMs: clearAllMs, cleared: true },
         lastUploadStamp: '',
         lastUploadMs: clearAllMs
       };
@@ -4937,6 +4986,7 @@
       else if (kind === 'intl') headers = [['كود الشاحنة', 'رقم اللوحة', 'رقم الرحلة', 'الدولة', 'البيان', 'نوع الشاحنة', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'تاريخ الدخول', 'الحالة', 'ملاحظات']];
       else if (kind === 'cars') headers = [['سجل السيارة', 'اسم العميل', 'موديل السيارة', 'حجم السيارة', 'نوع الشحن', 'فرع التحميل', 'فرع التنزيل', 'أنشئ في', 'تاريخ الوصول المتوقع', 'رقم اللوحة', 'رقم الهيكل']];
       else if (kind === 'ext') headers = [['اسم العميل', 'عدد الشاحنات', 'نوع الشاحنات', 'الفرع', 'ملاحظات']];
+      else if (kind === 'maint') headers = [['استيكر الشاحنة/اسم العرض', 'كود السائق', 'اسم الشاحنة/الاسم', 'إذن دخول للورشة/اسم السائق/رقم الجوال', 'رقم التيدر/اسم العرض', 'اسم نوع الشاحنة', 'المرجع', 'تاريخ الإدخال', 'تاريخ الخروج', 'حالة المركبة', 'Current User Branch', 'إذن دخول للورشة/كرت الصيانة ل']];
       const ws = XLSX.utils.aoa_to_sheet(headers);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Template');
@@ -11648,7 +11698,17 @@
       const key = normalizeCodeOrPlateKey(truckCode);
       if (!key || key === '-') return null;
       const trips = state.tripsRaw || [];
-      const matchingTrips = trips.filter(t => normalizeCodeOrPlateKey(t.truckCode) === key);
+      let matchingTrips = trips.filter(t => normalizeCodeOrPlateKey(t.truckCode) === key);
+      if (!matchingTrips.length && /[\[\]\/\|\s-]/.test(String(truckCode || ''))) {
+        const tokens = String(truckCode || '').split(/[\[\]\(\)\/\|\s-]+/).map(x => normalizeCodeOrPlateKey(x)).filter(x => x && x.length >= 3);
+        for (const tok of tokens) {
+          const byTok = trips.filter(t => normalizeCodeOrPlateKey(t.truckCode) === tok);
+          if (byTok.length) {
+            matchingTrips = byTok;
+            break;
+          }
+        }
+      }
       if (matchingTrips.length > 0) {
         const base = matchingTrips.find(t => t.actualDate) || matchingTrips[0];
         const withDest = matchingTrips.find(t => t.destBranch && t.destBranch !== '-' && !isDateOrNumericNoise(t.destBranch));
@@ -11672,12 +11732,239 @@
       return intlMatch || null;
     }
 
+    function isVehicleStateInMaintenance(val) {
+      const raw = cleanCellStr(val);
+      if (!raw || raw === '-') return false;
+      const lowEn = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const normAr = normalizeArabicText(raw);
+      if (
+        lowEn.includes('out of maintenance') ||
+        lowEn.includes('post maintenance') ||
+        normAr.includes('خارج الصيانه') ||
+        normAr.includes('تمت الصيانه') ||
+        normAr.includes('انتهت الصيانه')
+      ) {
+        return false;
+      }
+      return (
+        lowEn === 'maintenance' ||
+        lowEn === 'in maintenance' ||
+        lowEn === 'under maintenance' ||
+        lowEn === 'maintenance check' ||
+        /\bmaintenance\b/.test(lowEn) ||
+        normAr === 'صيانه' ||
+        normAr === 'الصيانه' ||
+        normAr === 'في الصيانه' ||
+        normAr === 'تحت الصيانه'
+      );
+    }
+
+    function resolveMaintenanceLocationFromBranch(rawBranch) {
+      const clean = cleanCellStr(rawBranch);
+      if (!clean || clean === '-' || isDateOrNumericNoise(clean)) return 'الرياض';
+      const n = normalizeArabicText(clean);
+      if (n.includes('رياض') || n.includes('شفا') || n.includes('القادسيه') || n.includes('riyadh')) return 'الرياض';
+      if (n.includes('جده') || n.includes('خمره') || n.includes('ميناء جده') || n.includes('jeddah')) return 'جدة';
+      if (n.includes('دمام') || n.includes('خبر') || n.includes('ظهران') || n.includes('dammam') || n.includes('khobar')) return 'الدمام';
+      if (n.includes('تبوك') || n.includes('tabuk')) return 'تبوك';
+      if (n.includes('خميس مشيط') || n.includes('خميس') || n.includes('ابها') || n.includes('khamis') || n.includes('abha')) return 'خميس مشيط';
+      return clean;
+    }
+
+    function mapMaintFileRows(rawList) {
+      const seenCodes = new Set();
+      const results = [];
+      (rawList || []).filter(r => !isSummaryTotalRow(r)).forEach((r) => {
+        const src = r.rawRow || r;
+        const arr = Array.isArray(src.__rowArr) ? src.__rowArr : [];
+
+        // 1. القراءة فقط في حالة أن العمود (حالة المركبة) في Maintenance
+        const vehicleStateRaw = cleanCellStr(getExactOrBestCol(
+          src,
+          ['حالة المركبة', 'حاله المركبه', 'حالة الشاحنة', 'حاله الشاحنه', 'Vehicle Status', 'Vehicle State', 'Truck Status', 'Status', 'State'],
+          ['حاله المركب', 'حاله الشاحن', 'vehicle status', 'vehicle state', 'status']
+        ));
+        if (!isVehicleStateInMaintenance(vehicleStateRaw)) return;
+
+        // 2. العمود الأول: استيكر الشاحنة/اسم العرض ومقارنته مع كود المركبة
+        let truckCode = cleanCellStr(getExactOrBestCol(
+          src,
+          [
+            'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنه/اسم العرض',
+            'استيكر الشاحنة', 'استيكر الشاحنه',
+            'استيكر المركبة', 'استيكر المركبه',
+            'اسم الشاحنة/الاسم', 'اسم الشاحنه/الاسم',
+            'كود الشاحنة', 'كود الشاحنه', 'كود المركبة', 'كود المركبه', 'رقم الشاحنة',
+            'Truck Sticker', 'Vehicle Sticker', 'Sticker', 'Truck Code', 'Vehicle Code'
+          ],
+          ['استيكر الشاحن', 'استيكر المركب', 'استيكر', 'كود الشاحن', 'كود المركب', 'sticker']
+        ));
+        if (!truckCode && arr.length > 0 && arr[0] && !isDateOrNumericNoise(arr[0]) && arr[0].length <= 16) {
+          truckCode = cleanCellStr(arr[0]);
+        }
+        const key = normalizeCodeOrPlateKey(truckCode);
+        if (!truckCode || truckCode === '-' || !key || seenCodes.has(key)) return;
+        seenCodes.add(key);
+
+        // 3. موقع الصيانة من عمود Current User Branch
+        const rawUserBranch = cleanCellStr(getExactOrBestCol(
+          src,
+          ['Current User Branch', 'current user branch', 'User Branch', 'Branch', 'الفرع الحالي', 'فرع المستخدم', 'موقع الصيانة', 'الموقع'],
+          ['current user branch', 'user branch', 'فرع المستخدم', 'موقع الصيان']
+        ));
+        const location = resolveMaintenanceLocationFromBranch(rawUserBranch);
+
+        // 4. حساب الوقت في الصيانة من عمود تاريخ الإدخال
+        const rawEntryDate = getExactOrBestCol(
+          src,
+          ['تاريخ الإدخال', 'تاريخ اﻹدخال', 'تاريخ الادخال', 'وقت الإدخال', 'وقت الادخال', 'Entry Date', 'Check In Date', 'Admission Date', 'In Date'],
+          ['تاريخ الادخال', 'تاريخ الاإدخال', 'وقت الادخال', 'entry date', 'check in']
+        );
+        const entryDateObj = parseAnyDate(rawEntryDate);
+        const entryDateIso = entryDateObj ? formatDateForDatetimeLocalInput(entryDateObj) : '';
+
+        // 5. اختيار النوع من عمود اسم نوع الشاحنة
+        const rawType = cleanCellStr(getExactOrBestCol(
+          src,
+          ['اسم نوع الشاحنة', 'اسم نوع الشاحنه', 'نوع الشاحنة', 'نوع الشاحنه', 'نوع المركبة', 'نوع المركبه', 'Truck Type Name', 'Vehicle Type Name', 'Truck Type', 'Vehicle Type'],
+          ['اسم نوع الشاحن', 'نوع الشاحن', 'نوع المركب', 'truck type', 'vehicle type']
+        ));
+
+        // 6. مطابقة المركبة مع تقرير الرحلات لقراءة اسم السائق وكود السائق ورقم الجوال (وفرع الوصول)
+        const matchedTrip = findMatchedTripForMaintenanceTruck(truckCode);
+        const resolvedType = rawType ? classifyTruckCategory(rawType) : (matchedTrip?.truckCategory || 'نقل سيارات');
+
+        const rawTripDriverName = (matchedTrip?.driverName && matchedTrip.driverName !== '-') ? cleanCellStr(matchedTrip.driverName) : '';
+        const rawTripDriverCode = (matchedTrip?.driverCode && matchedTrip.driverCode !== '-') ? cleanCellStr(matchedTrip.driverCode) : '';
+        const rawTripDriverPhone = (matchedTrip?.driverPhone && matchedTrip.driverPhone !== '-') ? cleanCellStr(matchedTrip.driverPhone) : '';
+
+        const formattedDriver = (rawTripDriverName || rawTripDriverCode)
+          ? formatDriverNameWithCode({ driverName: rawTripDriverName, driverCode: rawTripDriverCode, truckCode, matchedTrip })
+          : '-';
+
+        const rawTripDest = cleanCellStr(matchedTrip?.destBranch);
+        const resolvedDestBranch = (rawTripDest && rawTripDest !== '-' && !isDateOrNumericNoise(rawTripDest)) ? rawTripDest : '-';
+
+        results.push({
+          truckCode,
+          key,
+          truckType: resolvedType,
+          driverName: formattedDriver,
+          driverCodeSnapshot: rawTripDriverCode,
+          driverPhone: rawTripDriverPhone,
+          tripNoSnapshot: (matchedTrip?.tripNo && matchedTrip.tripNo !== '-') ? cleanCellStr(matchedTrip.tripNo) : '',
+          destBranchSnapshot: resolvedDestBranch,
+          maintStatus: resolveMaintenanceStatusCategory(vehicleStateRaw),
+          vehicleStateRaw,
+          rawUserBranch,
+          workshop: 'صيانة البسامي',
+          location,
+          entryDateIso,
+          hasValidEntryDate: Boolean(entryDateObj)
+        });
+      });
+      return results;
+    }
+
+    function syncMaintFileIntoMaintenanceTrucks(mappedMaintRows) {
+      if (!Array.isArray(state.maintenanceTrucks)) state.maintenanceTrucks = [];
+      if (!Array.isArray(state.dismissedTripMaintCodes)) state.dismissedTripMaintCodes = [];
+
+      const incomingList = Array.isArray(mappedMaintRows) ? mappedMaintRows : [];
+      const incomingKeysSet = new Set(incomingList.map(item => item.key).filter(Boolean));
+
+      // إزالة الشاحنات المحذوفة من قائمة الاستبعاد لأنها وردت في ملف الصيانة الجديد
+      state.dismissedTripMaintCodes = state.dismissedTripMaintCodes.filter(k => !incomingKeysSet.has(normalizeCodeOrPlateKey(k)));
+
+      // حذف جميع البيانات الموجودة بنفس الصفحة تحت مسمى (صيانة البسامي) واستبدالها بناءً على الملف المرفوع مع الإبقاء على الورش الخارجية (الزاهد / اسكانيا)
+      state.maintenanceTrucks = state.maintenanceTrucks.filter(m => isExternalWorkshopMaintRecord(m));
+
+      const todayDefaultIso = getTodayDefaultDatetimeLocalStr();
+
+      incomingList.forEach((item, idx) => {
+        const resolvedEntryIso = item.hasValidEntryDate ? item.entryDateIso : todayDefaultIso;
+        const existingExt = state.maintenanceTrucks.find(m => normalizeCodeOrPlateKey(m.truckCode) === item.key);
+
+        if (existingExt) {
+          existingExt.truckCode = item.truckCode;
+          existingExt.truckType = item.truckType;
+          if (item.driverName && item.driverName !== '-') existingExt.driverName = item.driverName;
+          if (item.driverCodeSnapshot) existingExt.driverCodeSnapshot = item.driverCodeSnapshot;
+          if (item.driverPhone) existingExt.driverPhone = item.driverPhone;
+          if (item.tripNoSnapshot) existingExt.tripNoSnapshot = item.tripNoSnapshot;
+          if (item.destBranchSnapshot && item.destBranchSnapshot !== '-') existingExt.destBranchSnapshot = item.destBranchSnapshot;
+          existingExt.actualDateSnapshot = resolvedEntryIso;
+          existingExt.usedTodayFallback = !item.hasValidEntryDate;
+          existingExt.fromMaintFile = true;
+          existingExt.vehicleStateRaw = item.vehicleStateRaw;
+          existingExt.rawUserBranch = item.rawUserBranch;
+          return;
+        }
+
+        state.maintenanceTrucks.push({
+          id: `maint_file_${item.key}_${Date.now()}_${idx}`,
+          truckCode: item.truckCode,
+          truckType: item.truckType,
+          driverName: item.driverName || '-',
+          driverCodeSnapshot: item.driverCodeSnapshot || '',
+          tripNoSnapshot: item.tripNoSnapshot || '',
+          driverPhone: item.driverPhone || '',
+          destBranchSnapshot: item.destBranchSnapshot || '-',
+          maintStatus: item.maintStatus || 'في الصيانة',
+          workshop: 'صيانة البسامي',
+          location: item.location || 'الرياض',
+          customEntryDate: '',
+          actualDateSnapshot: resolvedEntryIso,
+          usedTodayFallback: !item.hasValidEntryDate,
+          autoFromTripStatus: false,
+          fromMaintFile: true,
+          isManualMaint: false,
+          vehicleStateRaw: item.vehicleStateRaw,
+          rawUserBranch: item.rawUserBranch,
+          addedAt: new Date().toISOString(),
+          addedBy: 'ملف الصيانة (Excel)'
+        });
+      });
+    }
+
     function syncAutoMaintenanceTrucksFromTrips(isNewTripsUpload = false) {
       if (isNewTripsUpload) {
         state.dismissedTripMaintCodes = [];
       }
       if (!Array.isArray(state.maintenanceTrucks)) state.maintenanceTrucks = [];
       if (!Array.isArray(state.dismissedTripMaintCodes)) state.dismissedTripMaintCodes = [];
+
+      const hasActiveMaintFile = Boolean(state.fileMeta?.maint?.count > 0 && !state.fileMeta?.maint?.cleared);
+
+      // تحديث بيانات السائقين وفرع الوصول للشاحنات القادمة من ملف الصيانة عند رفع تقرير رحلات جديد
+      if (hasActiveMaintFile) {
+        state.maintenanceTrucks.forEach(m => {
+          if (!m.fromMaintFile) return;
+          const bestTrip = findMatchedTripForMaintenanceTruck(m.truckCode);
+          if (!bestTrip) return;
+          const rawTripDest = cleanCellStr(bestTrip.destBranch);
+          if (rawTripDest && rawTripDest !== '-' && !isDateOrNumericNoise(rawTripDest)) {
+            m.destBranchSnapshot = rawTripDest;
+          }
+          if (bestTrip.driverName && bestTrip.driverName !== '-') {
+            m.driverName = formatDriverNameWithCode({
+              driverName: cleanCellStr(bestTrip.driverName),
+              driverCode: cleanCellStr(bestTrip.driverCode),
+              truckCode: m.truckCode,
+              matchedTrip: bestTrip
+            });
+          }
+          if (bestTrip.driverCode && bestTrip.driverCode !== '-') {
+            m.driverCodeSnapshot = cleanCellStr(bestTrip.driverCode);
+          }
+          if (bestTrip.driverPhone && bestTrip.driverPhone !== '-') {
+            m.driverPhone = cleanCellStr(bestTrip.driverPhone);
+          }
+          if (bestTrip.tripNo && bestTrip.tripNo !== '-') {
+            m.tripNoSnapshot = cleanCellStr(bestTrip.tripNo);
+          }
+        });
+      }
 
       const reportMaintMap = new Map();
       (state.tripsRaw || []).forEach(t => {
@@ -11693,12 +11980,17 @@
       // عند رفع تقرير رحلات جديد: يتم تحديث سجلات (صيانة البسامي التلقائية) فقط مع عدم حذف أي بيانات مضافة يدوياً أو تابعة للورش الخارجية (صيانة الزاهد / صيانة اسكانيا)
       if (isNewTripsUpload) {
         state.maintenanceTrucks = state.maintenanceTrucks.filter(m => {
-          if (isExternalWorkshopMaintRecord(m) || m.isManualMaint || !m.autoFromTripStatus) {
+          if (isExternalWorkshopMaintRecord(m) || m.isManualMaint || m.fromMaintFile || !m.autoFromTripStatus) {
             return true;
           }
           const mKey = normalizeCodeOrPlateKey(m.truckCode);
           return reportMaintMap.has(mKey);
         });
+      }
+
+      // في حال وجود ملف صيانة مرفوع ومعتمد لورشة البسامي، لا يتم إدراج شاحنات إضافية تلقائياً من تقرير الرحلات تحت صيانة البسامي
+      if (hasActiveMaintFile) {
+        return 0;
       }
 
       const dismissedSet = new Set(state.dismissedTripMaintCodes.map(k => normalizeCodeOrPlateKey(k)).filter(Boolean));
@@ -11805,24 +12097,27 @@
       return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
     }
 
-    function computeMaintenanceDowntimeFromTrip(matchedTrip, customEntryIso = '', fallbackActualIso = '', usedTodayFallbackFlag = false) {
+    function computeMaintenanceDowntimeFromTrip(matchedTrip, customEntryIso = '', fallbackActualIso = '', usedTodayFallbackFlag = false, fromMaintFileFlag = false) {
       const customDt = customEntryIso ? parseAnyDate(customEntryIso) : null;
       const isCustomDate = Boolean(customDt);
-      const reportLastStopDt = parseAnyDate(matchedTrip?.actualDate);
-      const snapDt = !reportLastStopDt && fallbackActualIso ? parseAnyDate(fallbackActualIso) : null;
-      const autoTodayDt = (!customDt && !reportLastStopDt && !snapDt && matchedTrip)
+      const maintFileEntryDt = (fromMaintFileFlag && !usedTodayFallbackFlag && fallbackActualIso) ? parseAnyDate(fallbackActualIso) : null;
+      const reportLastStopDt = !maintFileEntryDt ? parseAnyDate(matchedTrip?.actualDate) : null;
+      const snapDt = (!maintFileEntryDt && !reportLastStopDt && fallbackActualIso) ? parseAnyDate(fallbackActualIso) : null;
+      const autoTodayDt = (!customDt && !maintFileEntryDt && !reportLastStopDt && !snapDt && matchedTrip)
         ? parseAnyDate(getTodayDefaultDatetimeLocalStr())
         : null;
 
-      const refBaseDt = customDt || reportLastStopDt || snapDt || autoTodayDt;
-      const isBranchLastStopDate = !isCustomDate && Boolean(reportLastStopDt || (snapDt && !usedTodayFallbackFlag));
-      const isFallbackTodayDate = !isCustomDate && !reportLastStopDt && Boolean(autoTodayDt || (snapDt && usedTodayFallbackFlag));
+      const refBaseDt = customDt || maintFileEntryDt || reportLastStopDt || snapDt || autoTodayDt;
+      const isBranchLastStopDate = !isCustomDate && !maintFileEntryDt && Boolean(reportLastStopDt || (snapDt && !usedTodayFallbackFlag));
+      const isFallbackTodayDate = !isCustomDate && !maintFileEntryDt && !reportLastStopDt && Boolean(autoTodayDt || (snapDt && usedTodayFallbackFlag));
 
       const dateSourceHint = isCustomDate
         ? '✏️ معدّل يدوياً'
-        : (isBranchLastStopDate
-            ? 'تلقائي (آخر محطة وصول)'
-            : (isFallbackTodayDate ? 'تلقائي (تاريخ اليوم)' : 'حدد التاريخ يدوياً'));
+        : (maintFileEntryDt
+            ? 'تلقائي (تاريخ الإدخال)'
+            : (isBranchLastStopDate
+                ? 'تلقائي (آخر محطة وصول)'
+                : (isFallbackTodayDate ? 'تلقائي (تاريخ اليوم)' : 'حدد التاريخ يدوياً')));
 
       if (!refBaseDt) {
         return {
@@ -11833,6 +12128,7 @@
           isBranchLastStopDate: false,
           isFallbackTodayDate: false,
           dateSourceHint: 'حدد التاريخ يدوياً',
+          downtimeMs: 0,
           downtimeHours: 0,
           downtimeLabel: 'بانتظار تحديد التاريخ',
           hasValidDowntime: false
@@ -11862,6 +12158,7 @@
           isBranchLastStopDate,
           isFallbackTodayDate,
           dateSourceHint,
+          downtimeMs: 0,
           downtimeHours: 0,
           downtimeLabel: '0 ساعة',
           hasValidDowntime: true
@@ -11886,6 +12183,7 @@
         isBranchLastStopDate,
         isFallbackTodayDate,
         dateSourceHint,
+        downtimeMs: diffMs,
         downtimeHours: totalHours,
         downtimeLabel,
         hasValidDowntime: true
@@ -11900,14 +12198,15 @@
           matchedTrip,
           m.customEntryDate || '',
           m.actualDateSnapshot || '',
-          Boolean(m.usedTodayFallback)
+          Boolean(m.usedTodayFallback),
+          Boolean(m.fromMaintFile)
         );
-        const resolvedDriverCode = cleanCellStr(m.driverCode || m.driverCodeSnapshot || matchedTrip?.driverCode) || '';
-        const baseResolvedDriver = cleanCellStr(m.driverName) && cleanCellStr(m.driverName) !== '-'
-          ? cleanCellStr(m.driverName)
-          : (cleanCellStr(matchedTrip?.driverName) || '-');
+        const resolvedDriverCode = cleanCellStr(matchedTrip?.driverCode || m.driverCode || m.driverCodeSnapshot) || '';
+        const tripDriverName = (matchedTrip?.driverName && matchedTrip.driverName !== '-') ? cleanCellStr(matchedTrip.driverName) : '';
+        const savedDriverName = (m.driverName && m.driverName !== '-') ? cleanCellStr(m.driverName) : '';
+        const baseResolvedDriver = tripDriverName || savedDriverName || '-';
         const resolvedDriver = formatDriverNameWithCode({ ...m, driverName: baseResolvedDriver, driverCode: resolvedDriverCode, matchedTrip });
-        const resolvedPhone = cleanCellStr(m.driverPhone) || cleanCellStr(matchedTrip?.driverPhone) || '';
+        const resolvedPhone = cleanCellStr(matchedTrip?.driverPhone) || cleanCellStr(m.driverPhone) || '';
         const resolvedType = m.truckType || matchedTrip?.truckCategory || 'نقل سيارات';
         const tripDest = cleanCellStr(matchedTrip?.destBranch);
         const savedDest = cleanCellStr(m.destBranchSnapshot || m.destBranch);
@@ -11919,6 +12218,7 @@
           ? cleanCellStr(m.maintStatus)
           : (tripMaintStMatch || cleanCellStr(m.maintStatus) || cleanCellStr(m.tripStatusText));
         const resolvedMaintStatus = rawStSource ? resolveMaintenanceStatusCategory(rawStSource) : 'في الصيانة';
+        const cleanLoc = cleanCellStr(m.location);
 
         return {
           ...m,
@@ -11929,10 +12229,15 @@
           destBranch: resolvedDestBranch,
           maintStatus: resolvedMaintStatus,
           workshop: MAINTENANCE_WORKSHOPS.includes(m.workshop) ? m.workshop : MAINTENANCE_WORKSHOPS[0],
-          location: MAINTENANCE_LOCATIONS.includes(m.location) ? m.location : MAINTENANCE_LOCATIONS[0],
+          location: (cleanLoc && cleanLoc !== '-') ? cleanLoc : MAINTENANCE_LOCATIONS[0],
           matchedTrip,
           ...dtInfo
         };
+      }).sort((a, b) => {
+        const validDiff = (b.hasValidDowntime ? 1 : 0) - (a.hasValidDowntime ? 1 : 0);
+        if (validDiff !== 0) return validDiff;
+        if ((b.downtimeMs || 0) !== (a.downtimeMs || 0)) return (b.downtimeMs || 0) - (a.downtimeMs || 0);
+        return (b.downtimeHours || 0) - (a.downtimeHours || 0);
       });
     }
 
@@ -12256,7 +12561,18 @@
         const qPage = normalizeArabicText(document.getElementById('maint-page-search-input')?.value || '');
         const stFilter = document.getElementById('maint-filter-status')?.value || 'ALL';
         const wsFilter = document.getElementById('maint-filter-workshop')?.value || 'ALL';
-        const locFilter = document.getElementById('maint-filter-location')?.value || 'ALL';
+        const locFilterEl = document.getElementById('maint-filter-location');
+        const prevLocVal = locFilterEl?.value || 'ALL';
+        const allLocOptions = Array.from(new Set([
+          ...MAINTENANCE_LOCATIONS,
+          ...enriched.map(x => cleanCellStr(x.location)).filter(v => v && v !== '-')
+        ]));
+        if (locFilterEl) {
+          locFilterEl.innerHTML = `<option value="ALL">كل المواقع</option>` +
+            allLocOptions.map(l => `<option value="${l.replace(/"/g, '&quot;')}">${l}</option>`).join('');
+          locFilterEl.value = (prevLocVal === 'ALL' || allLocOptions.includes(prevLocVal)) ? prevLocVal : 'ALL';
+        }
+        const locFilter = locFilterEl?.value || 'ALL';
 
         const fPage = enriched
           .filter(m => {
@@ -12276,7 +12592,12 @@
             }
             return true;
           })
-          .sort((a, b) => (b.downtimeHours || 0) - (a.downtimeHours || 0));
+          .sort((a, b) => {
+            const validDiff = (b.hasValidDowntime ? 1 : 0) - (a.hasValidDowntime ? 1 : 0);
+            if (validDiff !== 0) return validDiff;
+            if ((b.downtimeMs || 0) !== (a.downtimeMs || 0)) return (b.downtimeMs || 0) - (a.downtimeMs || 0);
+            return (b.downtimeHours || 0) - (a.downtimeHours || 0);
+          });
 
         window.__currentFilteredMaintRows = fPage;
         const masterChk = document.getElementById('maint-master-wa-chk');
@@ -12297,7 +12618,8 @@
               ? 'border-amber-300 bg-amber-50/80 text-amber-900'
               : 'border-rose-200 bg-rose-50/60 text-rose-800';
             const wsOpts = MAINTENANCE_WORKSHOPS.map(w => `<option value="${w}" ${m.workshop === w ? 'selected' : ''}>${w}</option>`).join('');
-            const locOpts = MAINTENANCE_LOCATIONS.map(l => `<option value="${l}" ${m.location === l ? 'selected' : ''}>${l}</option>`).join('');
+            const rowLocationsList = allLocOptions.includes(m.location) ? allLocOptions : [...allLocOptions, m.location];
+            const locOpts = rowLocationsList.map(l => `<option value="${String(l).replace(/"/g, '&quot;')}" ${m.location === l ? 'selected' : ''}>${l}</option>`).join('');
             const isProtectedExt = isMaintRecordProtectedFromDelete(m);
 
             let deleteActionHtml = `<span class="text-[9.5px] font-bold text-slate-400">للاطلاع</span>`;
@@ -13692,7 +14014,7 @@
 
             // حماية كل ملف مرفوع محلياً بشكل مستقل ودمج الملفات السحابية الأحدث مع الملفات المحلية الأحدث
             let anyLocalNewer = false;
-            ['trips', 'intl', 'cars', 'ext'].forEach(kind => {
+            ['trips', 'intl', 'cars', 'ext', 'maint'].forEach(kind => {
               const syncKindMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp(kind) : 0;
               const localKindMs = Math.max(
                 Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0,
@@ -13702,7 +14024,11 @@
               const cloudKindMs = Number(parsedPayload.fileMeta?.[kind]?.uploadedAtMs) || 0;
               if (localKindMs > 0 && localKindMs > cloudKindMs) {
                 anyLocalNewer = true;
-                parsedPayload[`${kind}Raw`] = stripRawRowsForCloud(state[`${kind}Raw`] || []);
+                if (kind === 'maint') {
+                  parsedPayload.maintenanceTrucks = state.maintenanceTrucks || [];
+                } else {
+                  parsedPayload[`${kind}Raw`] = stripRawRowsForCloud(state[`${kind}Raw`] || []);
+                }
                 if (!parsedPayload.fileMeta) parsedPayload.fileMeta = {};
                 parsedPayload.fileMeta[kind] = state.fileMeta?.[kind] || null;
                 if (kind === 'intl') {
@@ -13714,7 +14040,7 @@
                 recordSyncKindUploadStamp(
                   kind,
                   cloudKindMs,
-                  parsedPayload[`${kind}Raw`]?.length || 0,
+                  kind === 'maint' ? (parsedPayload.maintenanceTrucks?.length || 0) : (parsedPayload[`${kind}Raw`]?.length || 0),
                   Boolean(parsedPayload.fileMeta?.[kind]?.cleared)
                 );
               }
@@ -13931,7 +14257,7 @@
                 (freshPayload.extRaw?.length || 0) > 0 ||
                 (freshPayload.extManualRows?.length || 0) > 0 ||
                 (freshPayload.maintenanceTrucks?.length || 0) > 0 ||
-                Boolean(freshPayload.fileMeta?.trips?.cleared || freshPayload.fileMeta?.intl?.cleared || freshPayload.fileMeta?.cars?.cleared || freshPayload.fileMeta?.ext?.cleared);
+                Boolean(freshPayload.fileMeta?.trips?.cleared || freshPayload.fileMeta?.intl?.cleared || freshPayload.fileMeta?.cars?.cleared || freshPayload.fileMeta?.ext?.cleared || freshPayload.fileMeta?.maint?.cleared);
 
               const cloudHadData = Boolean(latestMainDoc && latestMainDoc.payloadJson);
               // منع الكتابة الفارغة فوق سحابة ممتلئة إذا تعذر الجلب المؤقت
