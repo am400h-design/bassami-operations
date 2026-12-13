@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v69-20261213" />
+<meta name="albassami-build-id" content="v70-20261213" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -6448,7 +6448,8 @@ const barCanvas = document.getElementById('branchesDeficitBarChart');
 if (barCanvas && window.Chart) {
 if (state.charts.branchesBar) state.charts.branchesBar.destroy();
 const topB = [...branchRows]
-.sort((a, b) => (b.reqTrailers + b.reqFlatbeds) - (a.reqTrailers + a.reqFlatbeds))
+.filter(isBranchRowActive)
+.sort((a, b) => (b.reqTrailers + b.reqFlatbeds) - (a.reqTrailers + a.reqFlatbeds) || (b.tTotal + b.fTotal) - (a.tTotal + a.fTotal))
 .slice(0, 8);
 state.charts.branchesBar = new Chart(barCanvas.getContext('2d'), {
 type: 'bar',
@@ -6505,7 +6506,7 @@ const defT = Math.max(0, -b.netTrailers);
 const defF = Math.max(0, -b.netFlatbeds);
 return { ...b, defT, defF, defAll: defT + defF };
 });
-if (onlyDeficit) rows = rows.filter(r => r.defAll > 0);
+rows = onlyDeficit ? rows.filter(r => r.defAll > 0) : rows.filter(r => isBranchRowActive(r) || getIncomingCarsForDeficitBranch(r.name).length > 0);
 rows.sort((a, b) => b.defAll - a.defAll);
 let sumT = 0, sumF = 0, sumAll = 0;
 tbody.innerHTML = rows.map((b, idx) => {
@@ -7724,7 +7725,7 @@ showToast('✅ تم استيراد قواعد الكبستي');
 } finally { e.target.value = ''; }
 }
 function exportBranchesSummaryExcel() {
-const rows = (state.computed.branchRows || []).map(b => ({
+const rows = (state.computed.branchRows || []).filter(isBranchRowActive).map(b => ({
 'الفرع': b.name, 'المنطقة': b.region, 'سيارات نقل': b.trailerCarsQty, 'حمولة نقل': b.carReqTrailers,
 'سيارات سطحات': b.flatbedCarsQty, 'حمولة سطحات': b.carReqFlatbeds, 'سيارات فردية': b.individualCarsCount,
 'متاح نقل': b.tTotal, 'مطلوب نقل': b.reqTrailers, 'صافي نقل': b.netTrailers,
@@ -7883,7 +7884,7 @@ bodyHtml = `<table>
         </table>`;
 } else if (pageKey === 'branches') {
 pageTitle = 'متابعة الفروع والمناطق (الحمولات والفائض والعجز)';
-const bRows = (branchRows || []).map((b, i) => `
+const bRows = (branchRows || []).filter(isBranchRowActive).map((b, i) => `
           <tr>
             <td>${i + 1}</td>
             <td style="text-align:right;font-weight:900;">${b.name}</td>
@@ -9843,7 +9844,7 @@ return { ...b, defT, defF, defAll: defT + defF, reqAll, availAll, incomingHtml }
 .sort((a, b) => b.defAll - a.defAll);
 const mergedActiveMap = new Map();
 branchRows
-.filter(b => b.reqTrailers > 0 || b.reqFlatbeds > 0 || b.tTotal > 0 || b.fTotal > 0 || b.totalCarsQty > 0)
+.filter(isBranchRowActive)
 .forEach(b => {
 const isOmanRow = detectInternationalCountryName(b.name) === 'سلطنة عمان';
 const key = isOmanRow ? 'OMAN_UNIFIED' : normalizeArabicText(b.name);
@@ -11998,13 +11999,44 @@ const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, ws, 'شاحنات_في_الصيانة');
 XLSX.writeFile(wb, `شاحنات_في_الصيانة_${state.refDate}.xlsx`);
 }
+function isBranchRowActive(b) {
+if (!b || typeof b !== 'object') return false;
+return (
+(Number(b.trailerCarsQty) || 0) !== 0 ||
+(Number(b.carReqTrailers) || 0) !== 0 ||
+(Number(b.flatbedCarsQty) || 0) !== 0 ||
+(Number(b.carReqFlatbeds) || 0) !== 0 ||
+(Number(b.individualCarsCount) || 0) !== 0 ||
+(Number(b.totalCarsQty) || 0) !== 0 ||
+(Array.isArray(b.cars) && b.cars.length > 0) ||
+(Number(b.extTrailers) || 0) !== 0 ||
+(Number(b.extFlatbeds) || 0) !== 0 ||
+(Array.isArray(b.bExt) && b.bExt.length > 0) ||
+(Array.isArray(b.tBranch) && b.tBranch.length > 0) ||
+(Array.isArray(b.tToday) && b.tToday.length > 0) ||
+(Array.isArray(b.tTomorrow) && b.tTomorrow.length > 0) ||
+(Array.isArray(b.tAfter) && b.tAfter.length > 0) ||
+(Number(b.tTotal) || 0) !== 0 ||
+(Array.isArray(b.fBranch) && b.fBranch.length > 0) ||
+(Array.isArray(b.fToday) && b.fToday.length > 0) ||
+(Array.isArray(b.fTomorrow) && b.fTomorrow.length > 0) ||
+(Array.isArray(b.fAfter) && b.fAfter.length > 0) ||
+(Number(b.fTotal) || 0) !== 0 ||
+(Number(b.reqTrailers) || 0) !== 0 ||
+(Number(b.netTrailers) || 0) !== 0 ||
+(Number(b.reqFlatbeds) || 0) !== 0 ||
+(Number(b.netFlatbeds) || 0) !== 0
+);
+}
+window.isBranchRowActive = isBranchRowActive;
 function renderBranchesSection() {
 const tbody = document.getElementById('branches-table-body');
 const tfoot = document.getElementById('branches-table-foot');
 if (!tbody) return;
 const q = normalizeArabicText(document.getElementById('branches-table-search')?.value || '');
 const rows = (state.computed.branchRows || []).filter(b =>
-!q || normalizeArabicText(b.name).includes(q) || normalizeArabicText(b.region).includes(q) || normalizeArabicText(getMergedSubBranchesText(b.name)).includes(q)
+isBranchRowActive(b) &&
+(!q || normalizeArabicText(b.name).includes(q) || normalizeArabicText(b.region).includes(q) || normalizeArabicText(getMergedSubBranchesText(b.name)).includes(q))
 );
 const byRegion = {};
 rows.forEach(b => {
@@ -15733,7 +15765,11 @@ const tbody = document.getElementById('branches-table-body');
 if (!tbody) return;
 const trs = Array.from(tbody.querySelectorAll('tr'));
 if (!trs.length) {
-tbody.innerHTML = `<tr class="region-header-row"><td colspan="22" class="py-6 text-center text-xs font-bold text-slate-400">لا توجد فروع مطابقة للبحث الحالي<\/td><\/tr>`;
+const hasSearchQuery = Boolean((document.getElementById('branches-table-search')?.value || '').trim());
+const emptyMsg = hasSearchQuery
+? 'لا توجد فروع نشطة مطابقة للبحث الحالي (الفروع الصفرية مخفية تلقائياً)'
+: 'لا توجد فروع نشطة تحتوي على سيارات أو شاحنات حالياً';
+tbody.innerHTML = `<tr class="region-header-row"><td colspan="22" class="py-6 text-center text-xs font-bold text-slate-400">${emptyMsg}<\/td><\/tr>`;
 return;
 }
 trs.forEach(tr => {
