@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v68-20261213" />
+<meta name="albassami-build-id" content="v69-20261213" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -2848,6 +2848,14 @@ function cleanCellStr(val) {
 if (val === null || val === undefined) return '';
 if (typeof val === 'number') return Number.isInteger(val) ? String(val) : String(val).trim();
 return String(val).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '').trim();
+}
+function escapeJsAttrStr(val) {
+return String(val ?? '')
+.replace(/\\/g, '\\\\')
+.replace(/'/g, "\\'")
+.replace(/"/g, '&quot;')
+.replace(/\r/g, '\\r')
+.replace(/\n/g, '\\n');
 }
 function findColVal(row, candidates) {
 if (!row || typeof row !== 'object') return '';
@@ -6071,7 +6079,7 @@ byCountry[c].total++;
 grandTotal++;
 });
 const rowsHtml = Object.entries(byCountry).map(([countryName, cObj]) => {
-const safeCountry = countryName.replace(/'/g, "\'");
+const safeCountry = escapeJsAttrStr(countryName);
 const isCountryActive = isPageView && activeDetail.mode === 'COUNTRY' && activeDetail.key === countryName;
 const countryBadgeAction = isPageView
 ? `onclick="selectIntlPageDetailFilter('COUNTRY', '${safeCountry}')" title="اضغط لعرض تفاصيل شاحنات ${countryName} في نافذة حرة السحب" class="cursor-pointer mr-1.5 px-2.5 py-0.5 rounded-full ${isCountryActive ? 'bg-slate-900 ring-2 ring-amber-400' : 'bg-amber-600 hover:bg-amber-700'} text-white text-[10px] transition"`
@@ -6090,7 +6098,7 @@ return { ...g, days };
 window.__intlGroupTrucksMap[g.groupKey] = g;
 const days = g.days;
 const noteVal = resolveIntlGroupNote(g.country, g.statement, g.truckType, g.trucks);
-const safeKey = g.groupKey.replace(/'/g, "\'");
+const safeKey = escapeJsAttrStr(g.groupKey);
 const isSelectedGrp = isPageView && activeDetail.mode === 'GROUP' && activeDetail.key === g.groupKey;
 const customTruckNotesCount = g.trucks.filter(tr => {
 const ent = getSavedIntlTruckNoteEntry(tr);
@@ -6220,11 +6228,11 @@ if (!filteredTrucks.length) {
 pageTrucksBody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مطابقة ضمن التفاصيل المحددة</td></tr>`;
 } else {
 pageTrucksBody.innerHTML = filteredTrucks.map((t, i) => {
-const safeRowId = String(t.id || '').replace(/'/g, "\'");
+const safeRowId = escapeJsAttrStr(t.id || '');
 const truckNoteKey = getIntlTruckNoteStorageKey(t);
-const safeTruckKey = String(truckNoteKey || '').replace(/'/g, "\'");
+const safeTruckKey = escapeJsAttrStr(truckNoteKey || '');
 const cleanTrkDisplay = cleanCellStr(t.truckCode) || '-';
-const safeTruckCodeLabel = cleanTrkDisplay.replace(/'/g, "\'");
+const safeTruckCodeLabel = escapeJsAttrStr(cleanTrkDisplay);
 const savedEntry = getSavedIntlTruckNoteEntry(t);
 const hasCustomNote = Boolean(savedEntry && savedEntry.hasCustomNote && cleanCellStr(savedEntry.note));
 const plateVal = resolveTruckPlateNo(t);
@@ -6675,7 +6683,7 @@ const noteTxt = resolveIntlTruckNote(r);
 const maintTxt = getTruckMaintenanceRedNoteText(r);
 const loadLbl = (r && (r.truckCode || r.tripNo)) ? resolveTruckTripLoadInfo(r).label : '';
 const drvLbl = (r && (r.driverName || r.driverCode)) ? formatDriverNameWithCode(r) : '';
-const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt} ${loadLbl} ${drvLbl}`;
+const combined = `${r.tripNo || ''} ${r.truckCode || ''} ${r.recordNo || ''} ${r.customerName || ''} ${r.model || ''} ${r.sizeRaw || ''} ${r.shippingType || ''} ${r.plateNo || ''} ${r.chassisNo || ''} ${r.loadBranch || ''} ${r.originBranch || ''} ${r.destBranch || ''} ${r.lastStop || ''} ${r.country || ''} ${r.statement || ''} ${r.status || ''} ${r.truckCategory || ''} ${r.driverName || ''} ${r.driverCode || ''} ${r.driverPhone || ''} ${r.workshop || ''} ${r.location || ''} ${r.notes || ''} ${plate} ${noteTxt} ${maintTxt} ${loadLbl} ${drvLbl}`;
 return (
 normalizeArabicText(combined).includes(searchQueryNorm) ||
 (searchCompact && (
@@ -6793,9 +6801,15 @@ searchEl.placeholder = !isCarList
 const wrap = document.getElementById('modal-truck-filters-wrap');
 if (state.isTruckDrilldownModal) {
 if (wrap) wrap.classList.remove('hidden');
+const originSel = document.getElementById('modal-origin-filter');
+const loadSel = document.getElementById('modal-load-filter');
 const initOrigin = opts?.initialOriginFilter || 'ALL';
 const initLoad = opts?.initialLoadFilter || 'ALL';
-populateModalTruckFilterOptions(state.modalRows, initOrigin, initLoad, '', '');
+if (originSel && initOrigin !== 'ALL') {
+originSel.innerHTML = `<option value="ALL">📍 فرع الانطلاق: الكل</option><option value="${String(initOrigin).replace(/"/g, '&quot;')}">${initOrigin}</option>`;
+}
+if (originSel) originSel.value = initOrigin;
+if (loadSel) loadSel.value = initLoad;
 } else {
 hideModalTruckFiltersUI();
 }
@@ -6835,7 +6849,7 @@ const noteTxt = resolveIntlTruckNote(r);
 const maintTxt = getTruckMaintenanceRedNoteText(r);
 const loadLbl = (r && (r.truckCode || r.tripNo)) ? resolveTruckTripLoadInfo(r).label : '';
 const drvLbl = (r && (r.driverName || r.driverCode)) ? formatDriverNameWithCode(r) : '';
-const combined = `${JSON.stringify(r)} ${plate} ${noteTxt} ${maintTxt} ${loadLbl} ${drvLbl}`;
+const combined = `${r.tripNo || ''} ${r.truckCode || ''} ${r.recordNo || ''} ${r.customerName || ''} ${r.model || ''} ${r.sizeRaw || ''} ${r.shippingType || ''} ${r.plateNo || ''} ${r.chassisNo || ''} ${r.loadBranch || ''} ${r.originBranch || ''} ${r.destBranch || ''} ${r.lastStop || ''} ${r.country || ''} ${r.statement || ''} ${r.status || ''} ${r.truckCategory || ''} ${r.driverName || ''} ${r.driverCode || ''} ${r.driverPhone || ''} ${r.workshop || ''} ${r.location || ''} ${r.notes || ''} ${plate} ${noteTxt} ${maintTxt} ${loadLbl} ${drvLbl}`;
 return (
 normalizeArabicText(combined).includes(q) ||
 (qCompact && (
@@ -6962,8 +6976,8 @@ const plateVal = resolveTruckPlateNo(t);
 const intlNote = isIntlDetailsView ? cleanCellStr(resolveIntlTruckNote(t)) : '';
 const maintInfo = getTruckMaintenanceInfo(t);
 const maintRedHtml = renderTruckMaintenanceRedNoteHtml(t);
-const modalTruckKey = isIntlDetailsView ? String(getIntlTruckNoteStorageKey(t) || '').replace(/'/g, "\'") : '';
-const modalTruckLbl = String(cleanCellStr(t.truckCode) || '-').replace(/'/g, "\'");
+const modalTruckKey = isIntlDetailsView ? escapeJsAttrStr(getIntlTruckNoteStorageKey(t) || '') : '';
+const modalTruckLbl = escapeJsAttrStr(cleanCellStr(t.truckCode) || '-');
 const modalSavedEntry = isIntlDetailsView ? getSavedIntlTruckNoteEntry(t) : null;
 const modalHasCustom = Boolean(modalSavedEntry && modalSavedEntry.hasCustomNote && cleanCellStr(modalSavedEntry.note));
 const combinedNoteHtml = isIntlDetailsView
@@ -7177,7 +7191,7 @@ function renderIndividualCarsBuilderTable(cars) {
 const body = document.getElementById('modal-body');
 if (!body) return;
 const branchName = state.activeIndividualBranch || '';
-const safeB = branchName.replace(/'/g, "\'");
+const safeB = escapeJsAttrStr(branchName);
 const allBranchCars = state.modalRows || cars || [];
 if (!allBranchCars.length) {
 body.innerHTML = `<div class="py-10 text-center text-xs font-bold text-slate-400">لا توجد سيارات فردية متبقية لهذا الفرع</div>`;
@@ -7248,7 +7262,7 @@ const normD = normalizeArabicText(d);
 const stopIdx = selectedDestNorms.indexOf(normD);
 const isSelected = stopIdx !== -1;
 const selCnt = byDestSelectedCounts[d] || 0;
-const safeD = d.replace(/'/g, "\'");
+const safeD = escapeJsAttrStr(d);
 const badgeOrder = isSelected
 ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-white text-[#009e49] text-[10px] font-black">${stopIdx + 1}</span>`
 : `<span>📍</span>`;
@@ -7263,7 +7277,7 @@ const autoRouteText = selectedDests.join(' ← ');
 const destInputVal = state.manualBuilderCustomDestEdited ? (state.manualBuilderCustomDestText || '') : autoRouteText;
 const selectedRouteTagsHtml = selectedDests.length
 ? selectedDests.map((d, idx) => {
-const safeD = d.replace(/'/g, "\'");
+const safeD = escapeJsAttrStr(d);
 return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-emerald-700 text-white text-[11px] font-black shadow-2xs">
               <span class="w-4 h-4 rounded-full bg-white text-emerald-900 text-[10px] flex items-center justify-center font-black">${idx + 1}</span>
               <span>${d}</span>
@@ -7350,7 +7364,7 @@ body.innerHTML = `
 : Object.entries(bySubLoadBranch).map(([subBranch, subCars]) => {
 const sortedSubCars = sortCarsForBuilder(subCars);
 const allSubChecked = sortedSubCars.length > 0 && sortedSubCars.every(c => selectedRecords.has(String(c.recordNo)));
-const safeSub = subBranch.replace(/'/g, "\'");
+const safeSub = escapeJsAttrStr(subBranch);
 return `
                   <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white shadow-2xs">
                     <div class="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex items-center justify-between">
@@ -11615,7 +11629,7 @@ normalizeArabicText(m.workshop).includes(qDash) ||
 normalizeArabicText(m.location).includes(qDash)
 );
 dashBody.innerHTML = fDash.map((m, i) => {
-const safeId = String(m.id).replace(/'/g, "\'");
+const safeId = escapeJsAttrStr(m.id);
 const hasPhone = Boolean(formatSaPhone(m.driverPhone));
 const isCheckSt = m.maintStatus === 'Maintenance Check';
 const statusBadgeHtml = isCheckSt
@@ -11691,7 +11705,7 @@ if (!fPage.length) {
 pageBody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مسجلة في الصيانة مطابقة للبحث الحالي</td></tr>`;
 } else {
 pageBody.innerHTML = fPage.map((m, i) => {
-const safeId = String(m.id).replace(/'/g, "\'");
+const safeId = escapeJsAttrStr(m.id);
 const hasPhone = Boolean(formatSaPhone(m.driverPhone));
 const stOpts = MAINTENANCE_STATUS_OPTIONS.map(st => `<option value="${st}" ${m.maintStatus === st ? 'selected' : ''}>${st}</option>`).join('');
 const isCheckSt = m.maintStatus === 'Maintenance Check';
@@ -14745,8 +14759,8 @@ enhanceDelayedEmailControlsUI();
 }
 })();
 </script>
-<!-- منظومة النوافذ العائمة المستقلة وحرة السحب لجميع تفاصيل البيانات في كل الصفحات + تثبيت جدول متابعة الفروع (v67) -->
-<style id="albassami-v67-floating-windows-styles">
+<!-- منظومة النوافذ العائمة المستقلة وحرة السحب لجميع الصفحات + تسريع الفهرسة الفورية ومنع تعليق اللوحة (v69) -->
+<style id="albassami-v69-floating-windows-styles">
 /* 1) إخفاء أقسام (الدولي، الخارجية، الصيانة) من اللوحة الرئيسية والاكتفاء بصفحاتها التفصيلية، مع تثبيت قسم متابعة الفروع */
 #view-dashboard #sec-intl,
 #view-dashboard #sec-external,
@@ -14833,21 +14847,38 @@ outline-offset: 1px;
 transform: scale(1.08);
 }
 
-/* 2) إلغاء أي فراغ سفلي لحاوية تفاصيل المتأخرات لأن جميع أقسامها تفتح كنوافذ عائمة مستقلة */
+/* 2) إلغاء أي فراغ سفلي لحاوية تفاصيل المتأخرات وحفظ صلاحيات التحرير عند نقل النوافذ إلى body */
 #delayed-active-detail-panel {
 margin: 0 !important;
 padding: 0 !important;
 height: 0 !important;
 overflow: visible !important;
 }
+#intl-page-detail-section table {
+font-size: 10.5px;
+}
+#intl-page-detail-section table input,
+#intl-page-detail-section table select {
+font-size: 10.5px !important;
+line-height: 1.35 !important;
+}
+body.read-only-mode.can-edit-intl #intl-page-detail-section input,
+body.read-only-mode.can-edit-intl #intl-page-detail-section select,
+body.read-only-mode.can-edit-intl #intl-page-detail-section textarea,
+body.read-only-mode.can-edit-intl #intl-page-detail-section button,
+body.read-only-mode.can-edit-intl #intl-page-detail-section label {
+pointer-events: auto !important;
+opacity: 1 !important;
+}
 
-/* 3) تصميم النوافذ العائمة المستقلة وحرة السحب في جميع الصفحات (بدون خلفية معتمة تحجب اللوحة وبدون فتح أسفل الجداول) */
+/* 3) تصميم النوافذ العائمة المستقلة وحرة السحب في جميع الصفحات (بدون تعارض inset !important) */
 .albassami-floating-window.hidden {
 display: none !important;
 }
 .albassami-floating-window:not(.hidden) {
 position: fixed !important;
-inset: auto !important;
+top: 64px;
+left: 3vw;
 right: auto !important;
 bottom: auto !important;
 margin: 0 !important;
@@ -14862,9 +14893,17 @@ flex-direction: column !important;
 overflow: hidden !important;
 resize: both;
 border-radius: 1rem !important;
-box-shadow: 0 26px 65px -12px rgba(15, 23, 42, 0.44), 0 0 0 1px rgba(15, 23, 42, 0.12) !important;
+box-shadow: 0 26px 65px -12px rgba(15, 23, 42, 0.46), 0 0 0 1px rgba(15, 23, 42, 0.14) !important;
 backdrop-filter: none !important;
 -webkit-backdrop-filter: none !important;
+z-index: 82;
+}
+@keyframes winPopFlash {
+0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.65), 0 26px 65px -12px rgba(15, 23, 42, 0.46); }
+100% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0), 0 26px 65px -12px rgba(15, 23, 42, 0.46); }
+}
+.albassami-floating-window.win-pop-flash {
+animation: winPopFlash 0.42s ease-out;
 }
 
 /* تخصيص نافذة التفاصيل العامة (#drilldown-modal) */
@@ -14905,11 +14944,11 @@ min-height: 0 !important;
 overflow: auto !important;
 }
 
-/* تخصيص نوافذ تفاصيل صفحة المتأخرات (#sec-del-*) */
-#delayed-active-detail-panel > section.albassami-floating-window:not(.hidden) {
+/* تخصيص نوافذ تفاصيل صفحة المتأخرات (#sec-del-*) سواء داخل الحاوية أو بعد نقلها إلى body */
+section[id^="sec-del-"].albassami-floating-window:not(.hidden) {
 background: #ffffff !important;
 }
-#delayed-active-detail-panel > section.albassami-floating-window > div:first-child {
+section[id^="sec-del-"].albassami-floating-window > div:first-child {
 flex-shrink: 0 !important;
 }
 #sec-del-express.albassami-floating-window > div:nth-child(2),
@@ -14995,12 +15034,10 @@ resize: none !important;
 #drilldown-modal.albassami-floating-window.is-win-minimized #modal-body,
 #intl-page-detail-section.albassami-floating-window.is-win-minimized > div:nth-child(2),
 #intl-page-detail-section.albassami-floating-window.is-win-minimized > div:nth-child(3),
-#delayed-active-detail-panel > section.albassami-floating-window.is-win-minimized > div:nth-child(2) {
+section[id^="sec-del-"].albassami-floating-window.is-win-minimized > div:nth-child(2) {
 display: none !important;
 }
 .albassami-floating-window.is-win-maximized:not(.hidden) {
-left: 1.5vw !important;
-top: 2.5vh !important;
 width: 97vw !important;
 height: 94vh !important;
 max-height: 94vh !important;
@@ -15008,8 +15045,352 @@ resize: none !important;
 }
 </style>
 
-<script id="albassami-v67-floating-windows-controller">
+<script id="albassami-v69-floating-windows-controller">
 (function () {
+/* =========================================================================
+   أولاً: محرك التسريع الفوري O(1) ومنع أي تعليق في المتصفح
+   ========================================================================= */
+// إيقاف بناء صفوف DOM للجداول الثلاثة المخفية في اللوحة الرئيسية لتوفير الذاكرة والمعالج
+['intl-table-body', 'ext-table-body', 'maint-dash-table-body'].forEach(hiddenId => {
+const el = document.getElementById(hiddenId);
+if (el) {
+el.innerHTML = '';
+el.removeAttribute('id');
+}
+});
+
+// فهارس بحث فورية O(1) بدلاً من الحلقات المتداخلة .find() / .filter() على آلاف السجلات
+const fastCache = {
+tripsRef: null, tripsLen: -1,
+intlRef: null, intlLen: -1,
+maintRef: null, maintLen: -1,
+regRef: null, regLen: -1,
+uploadMs: -1,
+tripByCode: new Map(),
+tripsListByCode: new Map(),
+tripByNo: new Map(),
+tripByNoAndCode: new Map(),
+tripByPhone: new Map(),
+intlByCode: new Map(),
+maintByCode: new Map(),
+regByKey: new Set(),
+regPlateByCode: new Map()
+};
+
+function getFastIndexes() {
+const trips = Array.isArray(state.tripsRaw) && state.tripsRaw.length ? state.tripsRaw : (state.computed?.allFleetFromTrips || []);
+const intl = Array.isArray(state.intlRaw) ? state.intlRaw : [];
+const maint = Array.isArray(state.maintenanceTrucks) ? state.maintenanceTrucks : [];
+const reg = Array.isArray(state.intlTruckRegistry) ? state.intlTruckRegistry : [];
+const upMs = Number(state.fileMeta?.lastUploadMs) || 0;
+
+if (
+fastCache.tripsRef === trips && fastCache.tripsLen === trips.length &&
+fastCache.intlRef === intl && fastCache.intlLen === intl.length &&
+fastCache.maintRef === maint && fastCache.maintLen === maint.length &&
+fastCache.regRef === reg && fastCache.regLen === reg.length &&
+fastCache.uploadMs === upMs
+) {
+return fastCache;
+}
+
+fastCache.tripsRef = trips; fastCache.tripsLen = trips.length;
+fastCache.intlRef = intl; fastCache.intlLen = intl.length;
+fastCache.maintRef = maint; fastCache.maintLen = maint.length;
+fastCache.regRef = reg; fastCache.regLen = reg.length;
+fastCache.uploadMs = upMs;
+
+fastCache.tripByCode.clear();
+fastCache.tripsListByCode.clear();
+fastCache.tripByNo.clear();
+fastCache.tripByNoAndCode.clear();
+fastCache.tripByPhone.clear();
+fastCache.intlByCode.clear();
+fastCache.maintByCode.clear();
+fastCache.regByKey.clear();
+fastCache.regPlateByCode.clear();
+
+for (let i = 0; i < reg.length; i++) {
+const item = reg[i];
+if (!item) continue;
+const ck = normalizeCodeOrPlateKey(item.truckCode);
+const pk = item.plateNo ? normalizeCodeOrPlateKey(item.plateNo) : '';
+if (ck) {
+fastCache.regByKey.add(ck);
+const cleanP = cleanCellStr(item.plateNo);
+if (cleanP && cleanP !== '-') fastCache.regPlateByCode.set(ck, cleanP);
+}
+if (pk) fastCache.regByKey.add(pk);
+}
+
+for (let i = 0; i < trips.length; i++) {
+const tr = trips[i];
+if (!tr) continue;
+const ck = normalizeCodeOrPlateKey(tr.truckCode);
+const tNo = cleanCellStr(tr.tripNo);
+if (ck && ck !== '-') {
+if (!fastCache.tripByCode.has(ck)) fastCache.tripByCode.set(ck, tr);
+let arr = fastCache.tripsListByCode.get(ck);
+if (!arr) {
+arr = [];
+fastCache.tripsListByCode.set(ck, arr);
+}
+arr.push(tr);
+}
+if (tNo && tNo !== '-') {
+if (!fastCache.tripByNo.has(tNo)) fastCache.tripByNo.set(tNo, tr);
+if (ck && ck !== '-') fastCache.tripByNoAndCode.set(`${tNo}__${ck}`, tr);
+}
+if (tr.driverPhone && ((tr.driverName && tr.driverName !== '-') || (tr.driverCode && tr.driverCode !== '-'))) {
+const ph = formatSaPhone(tr.driverPhone);
+if (ph && !fastCache.tripByPhone.has(ph)) fastCache.tripByPhone.set(ph, tr);
+}
+}
+
+for (let i = 0; i < intl.length; i++) {
+const ir = intl[i];
+if (!ir) continue;
+const ck = normalizeCodeOrPlateKey(ir.truckCode);
+if (ck && ck !== '-' && !fastCache.intlByCode.has(ck)) {
+fastCache.intlByCode.set(ck, ir);
+}
+}
+
+for (let i = 0; i < maint.length; i++) {
+const m = maint[i];
+if (!m) continue;
+const ck = normalizeCodeOrPlateKey(m.truckCode);
+if (ck && ck !== '-' && !fastCache.maintByCode.has(ck)) {
+fastCache.maintByCode.set(ck, m);
+}
+}
+
+return fastCache;
+}
+
+window.isInternationalRegisteredTruck = function (t) {
+if (!t) return false;
+const idx = getFastIndexes();
+if (!idx.regByKey.size) return false;
+const ck = normalizeCodeOrPlateKey(t.truckCode);
+return Boolean(ck && idx.regByKey.has(ck));
+};
+
+window.getTruckMaintenanceInfo = function (truckOrCode) {
+if (!truckOrCode) return null;
+const idx = getFastIndexes();
+if (!idx.maintByCode.size) return null;
+const rawCode = typeof truckOrCode === 'string' ? truckOrCode : (truckOrCode.truckCode || '');
+const ck = normalizeCodeOrPlateKey(rawCode);
+return (ck && ck !== '-') ? (idx.maintByCode.get(ck) || null) : null;
+};
+
+window.resolveTruckPlateNo = function (t) {
+if (!t || typeof t !== 'object') return '-';
+const direct = cleanCellStr(t.plateNo);
+if (direct && direct !== '-') return direct;
+const idx = getFastIndexes();
+const ck = normalizeCodeOrPlateKey(t.truckCode);
+if (ck && ck !== '-') {
+const regP = idx.regPlateByCode.get(ck);
+if (regP) return regP;
+const tr = idx.tripByCode.get(ck);
+if (tr && tr.plateNo && cleanCellStr(tr.plateNo) !== '-') return cleanCellStr(tr.plateNo);
+const ir = idx.intlByCode.get(ck);
+if (ir && ir.plateNo && cleanCellStr(ir.plateNo) !== '-') return cleanCellStr(ir.plateNo);
+}
+if (t.rawRow && typeof extractTruckPlateFromRow === 'function') {
+const fromRaw = extractTruckPlateFromRow(t.rawRow, t, t.rawRow.__rowArr || []);
+if (fromRaw && fromRaw !== '-') return fromRaw;
+}
+return '-';
+};
+
+window.resolveTruckTripLoadInfo = function (t) {
+if (!t || typeof t !== 'object') return { isLoaded: false, label: 'فارغ', carsRaw: '' };
+const target = t.matchedTrip || t;
+if (target.tripCarsRaw !== undefined && cleanCellStr(target.tripCarsRaw) !== '') {
+const info = parseTripCarsLoadInfo(target.tripCarsRaw);
+return { isLoaded: info.hasCars, label: info.hasCars ? 'محمل' : 'فارغ', carsRaw: info.rawText };
+}
+if (typeof target.isTripLoaded === 'boolean') {
+return { isLoaded: target.isTripLoaded, label: target.isTripLoaded ? 'محمل' : 'فارغ', carsRaw: cleanCellStr(target.tripCarsRaw || '') };
+}
+const idx = getFastIndexes();
+const ck = normalizeCodeOrPlateKey(t.truckCode);
+const tNo = cleanCellStr(t.tripNo);
+let matched = null;
+if (tNo && tNo !== '-') {
+matched = (ck && ck !== '-') ? (idx.tripByNoAndCode.get(`${tNo}__${ck}`) || null) : (idx.tripByNo.get(tNo) || null);
+}
+if (!matched && ck && ck !== '-') {
+matched = idx.tripByCode.get(ck) || null;
+}
+if (matched) {
+const isL = typeof matched.isTripLoaded === 'boolean'
+? matched.isTripLoaded
+: parseTripCarsLoadInfo(matched.tripCarsRaw).hasCars;
+return { isLoaded: isL, label: isL ? 'محمل' : 'فارغ', carsRaw: cleanCellStr(matched.tripCarsRaw || '') };
+}
+return { isLoaded: false, label: 'فارغ', carsRaw: '' };
+};
+
+window.formatDriverNameWithCode = function (t) {
+if (!t || typeof t !== 'object') return '-';
+const cleanName = cleanCellStr(t.driverName);
+const hasValidName = Boolean(cleanName && cleanName !== '-' && !/^0?\d{8,14}$/.test(cleanName.replace(/\s+/g, '')));
+let code = cleanCellStr(t.driverCode || t.driverCodeSnapshot || t.matchedTrip?.driverCode);
+if ((!hasValidName || !code || code === '-') && (t.truckCode || t.driverPhone)) {
+const idx = getFastIndexes();
+const ck = normalizeCodeOrPlateKey(t.truckCode);
+let matched = (ck && ck !== '-') ? idx.tripByCode.get(ck) : null;
+if (!matched && t.driverPhone) {
+const ph = formatSaPhone(t.driverPhone);
+if (ph) matched = idx.tripByPhone.get(ph) || null;
+}
+if (matched) {
+if (!code || code === '-') code = cleanCellStr(matched.driverCode);
+if (!hasValidName && matched.driverName && matched.driverName !== '-') {
+const mName = cleanCellStr(matched.driverName);
+const hasCode = Boolean(code && code !== '-');
+return (hasCode && !mName.includes(code)) ? `${mName} (${code})` : mName;
+}
+}
+}
+const hasValidCode = Boolean(code && code !== '-');
+if (hasValidName) {
+return (hasValidCode && !cleanName.includes(code)) ? `${cleanName} (${code})` : cleanName;
+}
+return hasValidCode ? `سائق (${code})` : '-';
+};
+
+window.findMatchedTripForMaintenanceTruck = function (truckCode) {
+const key = normalizeCodeOrPlateKey(truckCode);
+if (!key || key === '-') return null;
+const idx = getFastIndexes();
+let matchingTrips = idx.tripsListByCode.get(key) || [];
+if (!matchingTrips.length && /[\[\]\/\|\s-]/.test(String(truckCode || ''))) {
+const tokens = String(truckCode || '').split(/[\[\]\(\)\/\|\s-]+/).map(x => normalizeCodeOrPlateKey(x)).filter(x => x && x.length >= 3);
+for (const tok of tokens) {
+const byTok = idx.tripsListByCode.get(tok);
+if (byTok && byTok.length) {
+matchingTrips = byTok;
+break;
+}
+}
+}
+if (matchingTrips.length > 0) {
+const base = matchingTrips.find(t => t.actualDate) || matchingTrips[0];
+const withDest = matchingTrips.find(t => t.destBranch && t.destBranch !== '-' && !isDateOrNumericNoise(t.destBranch));
+const withDrv = matchingTrips.find(t => t.driverName && t.driverName !== '-');
+const withPh = matchingTrips.find(t => t.driverPhone && t.driverPhone !== '-');
+const withCat = matchingTrips.find(t => t.truckCategory);
+const withMaintSt = matchingTrips.find(t => getTripMaintenanceStatusMatch(t));
+const withTripNo = matchingTrips.find(t => t.tripNo && t.tripNo !== '-' && !String(t.tripNo).startsWith('TR-')) || matchingTrips.find(t => t.tripNo && t.tripNo !== '-');
+return {
+...base,
+tripNo: (base.tripNo && base.tripNo !== '-' && !String(base.tripNo).startsWith('TR-')) ? base.tripNo : (withTripNo?.tripNo || base.tripNo || '-'),
+truckStatus: withMaintSt ? getTripMaintenanceStatusMatch(withMaintSt) : (cleanCellStr(base.truckStatus) || ''),
+destBranch: withDest ? cleanCellStr(withDest.destBranch) : (cleanCellStr(base.destBranch) || '-'),
+driverName: (base.driverName && base.driverName !== '-') ? base.driverName : (withDrv?.driverName || '-'),
+driverCode: (base.driverCode && base.driverCode !== '-') ? base.driverCode : (withDrv?.driverCode || '-'),
+driverPhone: (base.driverPhone && base.driverPhone !== '-') ? base.driverPhone : (withPh?.driverPhone || ''),
+truckCategory: base.truckCategory || withCat?.truckCategory || 'نقل سيارات'
+};
+}
+return idx.intlByCode.get(key) || null;
+};
+
+// كاش ذكي لمنع استنساخ آلاف السجلات كل 30 ثانية أثناء فحص المزامنة السحابية
+const strippedCache = {
+tripsSrc: null, tripsLen: -1, tripsOut: [],
+intlSrc: null, intlLen: -1, intlOut: [],
+carsSrc: null, carsLen: -1, carsOut: [],
+extSrc: null, extLen: -1, extOut: []
+};
+const origBuildPayload = window.buildFullPersistentPayload;
+if (typeof origBuildPayload === 'function') {
+window.buildFullPersistentPayload = function (compactForCloud = false) {
+if (!compactForCloud) return origBuildPayload(false);
+if (strippedCache.tripsSrc !== state.tripsRaw || strippedCache.tripsLen !== (state.tripsRaw?.length || 0)) {
+strippedCache.tripsSrc = state.tripsRaw;
+strippedCache.tripsLen = state.tripsRaw?.length || 0;
+strippedCache.tripsOut = stripRawRowsForCloud(state.tripsRaw);
+}
+if (strippedCache.intlSrc !== state.intlRaw || strippedCache.intlLen !== (state.intlRaw?.length || 0)) {
+strippedCache.intlSrc = state.intlRaw;
+strippedCache.intlLen = state.intlRaw?.length || 0;
+strippedCache.intlOut = stripRawRowsForCloud(state.intlRaw);
+}
+if (strippedCache.carsSrc !== state.carsRaw || strippedCache.carsLen !== (state.carsRaw?.length || 0)) {
+strippedCache.carsSrc = state.carsRaw;
+strippedCache.carsLen = state.carsRaw?.length || 0;
+strippedCache.carsOut = stripRawRowsForCloud(state.carsRaw);
+}
+if (strippedCache.extSrc !== state.extRaw || strippedCache.extLen !== (state.extRaw?.length || 0)) {
+strippedCache.extSrc = state.extRaw;
+strippedCache.extLen = state.extRaw?.length || 0;
+strippedCache.extOut = stripRawRowsForCloud(state.extRaw);
+}
+return {
+savedAt: new Date().toISOString(),
+refDate: state.refDate,
+tripsRaw: strippedCache.tripsOut,
+intlRaw: strippedCache.intlOut,
+carsRaw: strippedCache.carsOut,
+extRaw: strippedCache.extOut,
+extManualRows: state.extManualRows,
+maintenanceTrucks: state.maintenanceTrucks || [],
+dismissedTripMaintCodes: state.dismissedTripMaintCodes || [],
+protectExternalMaint: state.protectExternalMaint !== false,
+fileMeta: state.fileMeta,
+intlEdits: state.intlEdits || {},
+intlEditsResetMs: Number(state.intlEditsResetMs) || 0,
+intlTruckNotes: state.intlTruckNotes || {},
+branchDirectory: state.branchDirectory,
+capacityRules: state.capacityRules,
+routeRules: state.routeRules,
+smartPlannerEnabled: state.smartPlannerEnabled,
+users: state.users,
+surplusNotes: state.surplusNotes,
+branchClusters: state.branchClusters,
+branchClustersEnabled: state.branchClustersEnabled,
+intlTruckRegistry: state.intlTruckRegistry,
+urgentInstruction: state.urgentInstruction,
+waTemplates: state.waTemplates,
+manualLoads: state.manualLoads
+};
+};
+}
+
+// حفظ غير حاجب للواجهة (IndexedDB فوري + جدولة النسخة الاحتياطية في localStorage بدون تجميد)
+let __deferredLsTimer = null;
+window.dbSet = async function (key, val) {
+if (key === STORAGE_KEYS.ACTIVE_DATA) {
+if (__deferredLsTimer) clearTimeout(__deferredLsTimer);
+__deferredLsTimer = setTimeout(() => {
+__deferredLsTimer = null;
+try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}, 900);
+} else {
+try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+}
+try {
+const db = await openFleetDB();
+return await new Promise((resolve) => {
+const tx = db.transaction(DB_STORE, 'readwrite');
+tx.objectStore(DB_STORE).put(val, key);
+tx.oncomplete = () => resolve(true);
+tx.onerror = () => resolve(false);
+});
+} catch (e) {
+return false;
+}
+};
+
+/* =========================================================================
+   ثانياً: منظومة النوافذ العائمة المستقلة وحرة السحب في جميع الصفحات
+   ========================================================================= */
 const DELAYED_CATS = ['proof', 'express', 'cars', 'nearcars', 'trucks', 'branch', 'intl'];
 const ALL_FLOATING_WIN_IDS = [
 'drilldown-modal',
@@ -15017,20 +15398,34 @@ const ALL_FLOATING_WIN_IDS = [
 ...DELAYED_CATS.map(k => `sec-del-${k}`)
 ];
 
-let topFloatingZ = 80;
-const savedPositions = {}; // { [winId]: { left, top } }
+let topFloatingZ = 82;
+const savedPositions = {};
 const stateBranchTable = {
 fullHeightTable: false,
 activeBranchName: '',
 activeColIndex: -1
 };
 
+function setWindowCoords(win, left, top) {
+if (!win) return;
+win.style.setProperty('left', `${Math.round(left)}px`, 'important');
+win.style.setProperty('top', `${Math.round(top)}px`, 'important');
+win.style.setProperty('right', 'auto', 'important');
+win.style.setProperty('bottom', 'auto', 'important');
+}
+
+function flashWindowAttention(win) {
+if (!win) return;
+win.classList.remove('win-pop-flash');
+void win.offsetWidth;
+win.classList.add('win-pop-flash');
+}
+
 function bringWindowToFront(win) {
 if (!win) return;
-topFloatingZ = Math.min(88, topFloatingZ + 1);
-if (topFloatingZ >= 88) {
-// إعادة تطبيع طبقات النوافذ العائمة بين 78 و 87 حتى لا تتجاوز نوافذ تسجيل الدخول أو المعاينة
-let base = 78;
+topFloatingZ += 1;
+if (topFloatingZ >= 89) {
+let base = 80;
 ALL_FLOATING_WIN_IDS.forEach(id => {
 const el = document.getElementById(id);
 if (el && el !== win) el.style.zIndex = String(base++);
@@ -15052,11 +15447,11 @@ function clampWindowCoords(win, left, top) {
 const vw = window.innerWidth || 1280;
 const vh = window.innerHeight || 800;
 const rect = win.getBoundingClientRect();
-const w = rect.width || Math.min(1100, vw * 0.92);
-const minLeft = -Math.max(0, w - 120);
-const maxLeft = Math.max(12, vw - 120);
-const minTop = 4;
-const maxTop = Math.max(40, vh - 48);
+const w = rect.width > 80 ? rect.width : Math.min(1100, vw * 0.92);
+const minLeft = -Math.max(0, w - 140);
+const maxLeft = Math.max(12, vw - 140);
+const minTop = 6;
+const maxTop = Math.max(44, vh - 54);
 return {
 left: Math.round(Math.max(minLeft, Math.min(maxLeft, left))),
 top: Math.round(Math.max(minTop, Math.min(maxTop, top)))
@@ -15073,9 +15468,8 @@ const rect = win.getBoundingClientRect();
 const w = rect.width > 80 ? rect.width : Math.min(1120, Math.round(vw * 0.94));
 const h = rect.height > 60 ? rect.height : Math.min(560, Math.round(vh * 0.76));
 const left = Math.max(8, Math.round((vw - w) / 2));
-const top = Math.max(46, Math.min(Math.round(vh * 0.14), Math.round((vh - h) / 2)));
-win.style.left = `${left}px`;
-win.style.top = `${top}px`;
+const top = Math.max(52, Math.min(Math.round(vh * 0.12), Math.round((vh - h) / 2)));
+setWindowCoords(win, left, top);
 if (saveAsCurrent) {
 savedPositions[win.id] = { left, top };
 }
@@ -15083,24 +15477,22 @@ savedPositions[win.id] = { left, top };
 
 function ensureWindowPositionedAndFront(win) {
 if (!win || win.classList.contains('hidden')) return;
-if (!win.classList.contains('albassami-floating-window')) {
 setupSingleFloatingWindow(win);
-}
-// التأكد من بقاء نافذة التفاصيل الرئيسية مباشرة تحت body وعدم إدراجها داخل أي جدول
-if (win.id === 'drilldown-modal' && win.parentElement !== document.body) {
-document.body.appendChild(win);
-}
 bringWindowToFront(win);
-if (win.classList.contains('is-win-maximized')) return;
-
+if (win.classList.contains('is-win-maximized')) {
+win.style.setProperty('left', '1.5vw', 'important');
+win.style.setProperty('top', '2.5vh', 'important');
+flashWindowAttention(win);
+return;
+}
 const saved = savedPositions[win.id];
 if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) {
 const clamped = clampWindowCoords(win, saved.left, saved.top);
-win.style.left = `${clamped.left}px`;
-win.style.top = `${clamped.top}px`;
+setWindowCoords(win, clamped.left, clamped.top);
 } else {
 centerFloatingWindow(win, false);
 }
+flashWindowAttention(win);
 }
 
 function updateWindowControlLabels(win) {
@@ -15124,6 +15516,8 @@ const win = document.getElementById(winId);
 if (!win) return;
 if (win.classList.contains('is-win-maximized')) {
 win.classList.remove('is-win-maximized');
+const saved = savedPositions[win.id];
+if (saved) setWindowCoords(win, saved.left, saved.top);
 }
 win.classList.toggle('is-win-minimized');
 bringWindowToFront(win);
@@ -15140,13 +15534,14 @@ if (willMax) {
 const rect = win.getBoundingClientRect();
 savedPositions[win.id] = { left: rect.left, top: rect.top };
 win.classList.add('is-win-maximized');
+win.style.setProperty('left', '1.5vw', 'important');
+win.style.setProperty('top', '2.5vh', 'important');
 } else {
 win.classList.remove('is-win-maximized');
 const saved = savedPositions[win.id];
 if (saved) {
 const cl = clampWindowCoords(win, saved.left, saved.top);
-win.style.left = `${cl.left}px`;
-win.style.top = `${cl.top}px`;
+setWindowCoords(win, cl.left, cl.top);
 } else {
 centerFloatingWindow(win, false);
 }
@@ -15171,13 +15566,12 @@ updateWindowControlLabels(win);
 window.resetFloatingWindowPosition = resetFloatingWindowPosition;
 
 function attachFreeDragBehavior(win, headerEl) {
-if (!win || !headerEl || headerEl.__v67DragAttached) return;
-headerEl.__v67DragAttached = true;
+if (!win || !headerEl || headerEl.__v69DragAttached) return;
+headerEl.__v69DragAttached = true;
 headerEl.classList.add('floating-win-header-handle');
 
 win.addEventListener('pointerdown', () => {
 bringWindowToFront(win);
-// رصد تغيير الحجم اليدوي من زاوية النافذة
 if (win.style.height) {
 win.setAttribute('data-custom-sized', '1');
 }
@@ -15195,15 +15589,13 @@ if (!isGrip && e.target.closest('button, input, select, textarea, a, label')) {
 return;
 }
 if (win.classList.contains('is-win-maximized')) {
-// فك التكبير تلقائياً عند سحب الشريط العلوي لتصبح حرة السحب فوراً تحت المؤشر
 win.classList.remove('is-win-maximized');
 updateWindowControlLabels(win);
 const vw = window.innerWidth || 1280;
 const restoredW = Math.min(1120, Math.round(vw * 0.94));
 const newLeft = Math.max(8, Math.min(vw - restoredW - 8, Math.round(e.clientX - restoredW / 2)));
 const newTop = Math.max(8, Math.round(e.clientY - 24));
-win.style.left = `${newLeft}px`;
-win.style.top = `${newTop}px`;
+setWindowCoords(win, newLeft, newTop);
 }
 
 e.preventDefault();
@@ -15225,8 +15617,7 @@ try { headerEl.setPointerCapture(e.pointerId); } catch (err) {}
 
 const applyDragFrame = () => {
 rafId = 0;
-win.style.left = `${latestLeft}px`;
-win.style.top = `${latestTop}px`;
+setWindowCoords(win, latestLeft, latestTop);
 };
 
 const onPointerMove = (ev) => {
@@ -15245,8 +15636,7 @@ if (rafId) {
 cancelAnimationFrame(rafId);
 rafId = 0;
 }
-win.style.left = `${latestLeft}px`;
-win.style.top = `${latestTop}px`;
+setWindowCoords(win, latestLeft, latestTop);
 savedPositions[win.id] = { left: latestLeft, top: latestTop };
 win.classList.remove('is-dragging-now');
 if (headerEl.releasePointerCapture && ev.pointerId !== undefined) {
@@ -15265,8 +15655,6 @@ window.addEventListener('pointercancel', onPointerEnd);
 
 function injectWindowControlsIntoHeader(win, headerEl) {
 if (!win || !headerEl) return;
-
-// 1) شارة قبضة السحب الواضحة بجانب عنوان النافذة
 if (!headerEl.querySelector('.win-drag-grip-pill')) {
 const grip = document.createElement('span');
 grip.className = 'win-drag-grip-pill no-print';
@@ -15283,8 +15671,6 @@ titleHeading.appendChild(grip);
 headerEl.insertBefore(grip, headerEl.firstChild);
 }
 }
-
-// 2) أزرار (توسيط / تصغير / تكبير) بجانب زر الإغلاق (✕)
 if (!headerEl.querySelector('.floating-win-ctrl-group')) {
 const closeBtn = headerEl.querySelector('button[onclick*="closeDrilldownModal"], button[onclick*="closeIntlPageDetailFilter"], button[onclick*="closeActiveDelayedSection"]');
 const host = closeBtn ? closeBtn.parentElement : headerEl;
@@ -15306,6 +15692,13 @@ updateWindowControlLabels(win);
 
 function setupSingleFloatingWindow(win) {
 if (!win) return;
+// نقل جميع النوافذ العائمة مباشرة إلى document.body حتى لا تتأثر بتدفق أو تمرير أي صفحة
+if (document.body && win.parentElement !== document.body) {
+document.body.appendChild(win);
+}
+if (win.id === 'drilldown-modal') {
+win.classList.remove('inset-0', 'bg-slate-900/50', 'backdrop-blur-xs', 'p-2', 'md:p-4', 'items-center', 'justify-center');
+}
 win.classList.add('albassami-floating-window');
 const headerEl = getHeaderElementForWindow(win);
 if (headerEl) {
@@ -15321,9 +15714,9 @@ if (el) setupSingleFloatingWindow(el);
 });
 }
 
-// =========================================================================
-// تثبيت جدول متابعة الفروع والمناطق في اللوحة الرئيسية (بدون فتح أي تفاصيل أسفله)
-// =========================================================================
+/* =========================================================================
+   ثالثاً: تثبيت جدول متابعة الفروع والمناطق في اللوحة الرئيسية
+   ========================================================================= */
 function syncStickyHeaderRowHeight() {
 const secBranches = document.getElementById('sec-branches');
 const firstHeadRow = secBranches?.querySelector('.branches-pinned-scroll-wrap > table > thead > tr:first-child');
@@ -15395,7 +15788,6 @@ if (!secBranches) return null;
 if (secBranches.classList.contains('hidden')) {
 secBranches.classList.remove('hidden');
 }
-// إزالة أي حاويات سفلية قديمة إن وجدت
 document.getElementById('branches-inline-detail-dock')?.remove();
 document.getElementById('dashboard-section-inline-dock')?.remove();
 
@@ -15420,7 +15812,6 @@ syncStickyHeaderRowHeight();
 return secBranches;
 }
 
-// تظليل الفرع والرقم المضغوط في جدول الفروع لسهولة المقارنة مع النافذة العائمة
 document.addEventListener('click', function (e) {
 const inBranches = e.target.closest('#sec-branches');
 if (!inBranches) return;
@@ -15439,9 +15830,9 @@ clickedInteractive.classList.add('branch-active-drill-pill');
 }
 }, true);
 
-// =========================================================================
-// ربط دوال فتح التفاصيل في جميع الصفحات بفتح النافذة العائمة المستقلة فوراً
-// =========================================================================
+/* =========================================================================
+   رابعاً: ربط جميع أرقام وصفحات اللوحة بفتح النوافذ العائمة في منتصف الشاشة
+   ========================================================================= */
 const drilldownOpenFns = [
 'openDrilldownWithData',
 'showBranchCompletedLoadsDrilldown',
@@ -15460,7 +15851,8 @@ window[fnName] = function () {
 const res = origFn.apply(this, arguments);
 const win = document.getElementById('drilldown-modal');
 if (win) {
-win.classList.remove('is-win-minimized');
+win.classList.remove('hidden', 'is-win-minimized');
+setupSingleFloatingWindow(win);
 updateWindowControlLabels(win);
 ensureWindowPositionedAndFront(win);
 }
@@ -15478,7 +15870,7 @@ return res;
 };
 }
 
-// صفحة النقل الدولي (#view-intl): فتح التفاصيل في نافذة عائمة حرة السحب بدون النزول لأسفل الصفحة
+// صفحة النقل الدولي (#view-intl): فتح النافذة العائمة فوراً وسط الشاشة عند الضغط على أي رقم
 window.selectIntlPageDetailFilter = function (mode, key = '') {
 state.intlPageDetailFilter = { mode, key: String(key || '') };
 const searchInp = document.getElementById('intl-page-search-input');
@@ -15495,11 +15887,10 @@ ensureWindowPositionedAndFront(win);
 }
 };
 
-// صفحة السيارات والشاحنات المتأخرة (#view-delayed): فتح تفاصيل أي رقم أو مربع في نافذة عائمة حرة السحب بدون النزول لأسفل الجدول
+// صفحة السيارات والشاحنات المتأخرة (#view-delayed): فتح النافذة العائمة فوراً وسط الشاشة
 window.openDelayedSection = function (cat, branch = 'ALL') {
 state.activeDelayedFilter = { category: cat, branch };
 const labelText = branch === 'ALL' ? '(جميع الفروع)' : `(فرع: ${branch})`;
-// نقل موقع النافذة السابق إن كان المستخدم قد حرّك قسماً آخر من المتأخرات لنفس المكان المفضل
 let inheritedPos = null;
 DELAYED_CATS.forEach(k => {
 const el = document.getElementById(`sec-del-${k}`);
@@ -15507,31 +15898,27 @@ if (el && !el.classList.contains('hidden') && savedPositions[el.id]) {
 inheritedPos = { ...savedPositions[el.id] };
 }
 });
-
 DELAYED_CATS.forEach(k => {
 const el = document.getElementById(`sec-del-${k}`);
 if (el) el.classList.toggle('hidden', k !== cat);
 const lblEl = document.getElementById(`active-filter-label-${k}`);
 if (lblEl) lblEl.textContent = labelText;
 });
-
 if (typeof renderActiveDelayedTables === 'function') {
 renderActiveDelayedTables();
 }
-
 const activeWin = document.getElementById(`sec-del-${cat}`);
 if (activeWin) {
 if (inheritedPos && !savedPositions[activeWin.id]) {
 savedPositions[activeWin.id] = inheritedPos;
 }
-activeWin.classList.remove('is-win-minimized');
+activeWin.classList.remove('hidden', 'is-win-minimized');
 setupSingleFloatingWindow(activeWin);
 updateWindowControlLabels(activeWin);
 ensureWindowPositionedAndFront(activeWin);
 }
 };
 
-// الحفاظ على بقاء قسم الفروع ظاهراً في اللوحة الرئيسية وإغلاق النوافذ العائمة عند الانتقال لصفحة رئيسية مختلفة
 const origFocusShortcut = window.focusDashboardShortcut;
 if (typeof origFocusShortcut === 'function') {
 window.focusDashboardShortcut = function (mode) {
@@ -15580,7 +15967,6 @@ return res;
 };
 }
 
-// دعم زر Escape لإغلاق أعلى نافذة تفاصيل عائمة مفتوحة
 document.addEventListener('keydown', (e) => {
 if (e.key !== 'Escape') return;
 const openWins = ALL_FLOATING_WIN_IDS
@@ -15598,7 +15984,6 @@ window.closeActiveDelayedSection();
 }
 });
 
-// ضمان بقاء النوافذ العائمة المفتوحة داخل حدود الشاشة عند تغيير حجم المتصفح
 window.addEventListener('resize', () => {
 syncStickyHeaderRowHeight();
 ALL_FLOATING_WIN_IDS.forEach(id => {
@@ -15606,21 +15991,20 @@ const win = document.getElementById(id);
 if (win && !win.classList.contains('hidden') && !win.classList.contains('is-win-maximized')) {
 const rect = win.getBoundingClientRect();
 const cl = clampWindowCoords(win, rect.left, rect.top);
-win.style.left = `${cl.left}px`;
-win.style.top = `${cl.top}px`;
+setWindowCoords(win, cl.left, cl.top);
 }
 });
 });
 
-function initFloatingWindowsV67() {
+function initFloatingWindowsV69() {
 setupAllFloatingWindows();
 ensureBranchesTablePinnedStructure(true);
 }
 
 if (document.readyState === 'loading') {
-document.addEventListener('DOMContentLoaded', initFloatingWindowsV67);
+document.addEventListener('DOMContentLoaded', initFloatingWindowsV69);
 } else {
-initFloatingWindowsV67();
+initFloatingWindowsV69();
 }
 })();
 </script>
