@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v70-20261213" />
+<meta name="albassami-build-id" content="v72-20261214" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -860,7 +860,12 @@ page-break-inside: avoid !important;
 </div>
 </div>
 <div class="flex flex-wrap items-center gap-2">
-<input type="text" id="branches-table-search" oninput="renderBranchesSection()" placeholder="🔍 بحث باسم المنطقة أو الفرع..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-bold text-slate-900 focus:outline-none focus:border-[#009e49] flex-1 sm:flex-initial" />
+<label id="branches-hide-zero-wrap" class="allow-user-edit flex items-center gap-1.5 bg-white border border-emerald-300 px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-emerald-950 cursor-pointer select-none whitespace-nowrap shadow-2xs" title="إخفاء الفروع التي تكون جميع خاناتها صفرية تلقائياً وإظهارها فور وجود سيارات أو شاحنات">
+<input type="checkbox" id="branches-hide-zero-chk" checked onchange="renderBranchesSection()" class="allow-user-edit accent-[#009e49] w-3.5 h-3.5" />
+<span>إخفاء الفروع الصفرية</span>
+<span id="branches-hidden-zero-badge" class="hidden px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-900 text-[9.5px] font-black"></span>
+</label>
+<input type="search" id="branches-table-search" name="albassami_branches_filter_q" autocomplete="off" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" oninput="this.dataset.userTyped='1'; renderBranchesSection()" placeholder="🔍 بحث باسم المنطقة أو الفرع..." class="allow-user-edit bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-bold text-slate-900 focus:outline-none focus:border-[#009e49] flex-1 sm:flex-initial" />
 <button type="button" onclick="exportBranchesSummaryExcel()" class="px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow-xs">📤 تصدير إكسل</button>
 <button type="button" onclick="exportSinglePagePdf('branches')" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-xs">📄 PDF</button>
 </div>
@@ -1487,6 +1492,10 @@ page-break-inside: avoid !important;
 <th class="py-2 px-2 text-center whitespace-nowrap min-w-[155px]">رقم الجوال (واتساب)</th>
 <th class="py-2 px-2 text-center whitespace-nowrap">الدولة</th>
 <th class="py-2 px-2 text-right min-w-[140px]">البيان / الوجهة</th>
+<th class="py-2 px-2 text-center whitespace-nowrap bg-slate-100 text-slate-900">فرع الانطلاق</th>
+<th class="py-2 px-2 text-center whitespace-nowrap bg-blue-50/70 text-blue-950">فرع الوصول</th>
+<th class="py-2 px-2 text-center whitespace-nowrap bg-indigo-50/70 text-indigo-950">تاريخ بدء الجدولة</th>
+<th class="py-2 px-2 text-center whitespace-nowrap bg-emerald-50/70 text-emerald-950">تاريخ الوصول المتوقع</th>
 <th class="py-2 px-2 text-center whitespace-nowrap">تاريخ الدخول</th>
 <th class="py-2 px-2 text-center whitespace-nowrap bg-amber-50 text-amber-950">المدة بالخارج</th>
 <th class="py-2 px-2 text-right min-w-[225px] bg-amber-50/60 text-amber-950">ملاحظات الشاحنة (مرتبطة بالكود)</th>
@@ -2424,17 +2433,47 @@ const curr = safeParseStorage(STORAGE_KEYS.KIND_UPLOAD_STAMPS, {}) || {};
 if (!kind) return Number(curr._lastMs) || 0;
 return Number(curr?.[kind]?.ms) || 0;
 }
+function evaluateSavedDatasetQuality(p) {
+if (!p || typeof p !== 'object') return { valid: false, hasData: false, explicitlyCleared: false, uploadMs: 0, records: 0 };
+const records =
+(Array.isArray(p.tripsRaw) ? p.tripsRaw.length : 0) +
+(Array.isArray(p.carsRaw) ? p.carsRaw.length : 0) +
+(Array.isArray(p.intlRaw) ? p.intlRaw.length : 0) +
+(Array.isArray(p.extRaw) ? p.extRaw.length : 0) +
+(Array.isArray(p.extManualRows) ? p.extManualRows.length : 0) +
+(Array.isArray(p.maintenanceTrucks) ? p.maintenanceTrucks.length : 0);
+const fm = p.fileMeta || {};
+const explicitlyCleared = Boolean(
+fm.trips?.cleared || fm.intl?.cleared || fm.cars?.cleared || fm.ext?.cleared || fm.maint?.cleared
+);
+const uploadMs = Number(fm.lastUploadMs) || 0;
+return { valid: true, hasData: records > 0, explicitlyCleared, uploadMs, records };
+}
 async function dbGet(key) {
+const lsVal = safeParseStorage(key, null);
 try {
 const db = await openFleetDB();
-return await new Promise((resolve) => {
+const idbVal = await new Promise((resolve) => {
 const tx = db.transaction(DB_STORE, 'readonly');
 const req = tx.objectStore(DB_STORE).get(key);
-req.onsuccess = () => resolve(req.result ?? safeParseStorage(key, null));
-req.onerror = () => resolve(safeParseStorage(key, null));
+req.onsuccess = () => resolve(req.result ?? null);
+req.onerror = () => resolve(null);
 });
+if (key === STORAGE_KEYS.ACTIVE_DATA) {
+const qIdb = evaluateSavedDatasetQuality(idbVal);
+const qLs = evaluateSavedDatasetQuality(lsVal);
+if (qIdb.valid && qLs.valid) {
+if (qIdb.hasData && !qLs.hasData) return qLs.explicitlyCleared && qLs.uploadMs > qIdb.uploadMs ? lsVal : idbVal;
+if (qLs.hasData && !qIdb.hasData) return qIdb.explicitlyCleared && qIdb.uploadMs > qLs.uploadMs ? idbVal : lsVal;
+if (qLs.uploadMs > qIdb.uploadMs) return lsVal;
+if (qIdb.uploadMs > qLs.uploadMs) return idbVal;
+return qLs.records > qIdb.records ? lsVal : idbVal;
+}
+return qIdb.valid ? idbVal : lsVal;
+}
+return idbVal ?? lsVal;
 } catch (e) {
-return safeParseStorage(key, null);
+return lsVal;
 }
 }
 async function dbSet(key, val) {
@@ -3312,7 +3351,7 @@ const headerKeywords = [
 'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/الحالة', 'حالة المركبة', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنة', 'Current User Branch', 'تاريخ الإدخال', 'اسم نوع الشاحنة', 'Truck Status', 'Vehicle Status',
 'سجل السياره', 'سجل السيارة', 'رقم السجل', 'فرع التحميل', 'فرع التنزيل', 'موديل السياره', 'حجم السياره', 'اسم العميل',
 'انشئ في', 'أنشئ في', 'انشي في', 'أنشي في', 'انشي افي', 'تاريخ الانشاء', 'تاريخ الإنشاء',
-'الدوله', 'الدولة', 'البيان', 'البيان / الوجهه', 'البيان / الوجهة', 'رقم اللوحه', 'عدد الشاحنات',
+'الدوله', 'الدولة', 'البيان', 'البيان / الوجهه', 'البيان / الوجهة', 'رقم اللوحه', 'عدد الشاحنات', 'تاريخ بدء الجدولة', 'تاريخ بدا الجدولة', 'بدء الجدولة', 'تاريخ الوصول المتوقع', 'من فرع/اسم العرض',
 'فرع البدايه', 'فرع البداية', 'محطات الوصول', 'مسار المحطات', 'المحطات', 'اسم القاعدة', 'الكبستي'
 ];
 const formatDecodedExcelDateCell = (dc) => {
@@ -3738,9 +3777,9 @@ const rawType = cleanCellStr(getExactOrBestCol(src, ['نوع الشاحنة', '�
 const driverCode = cleanCellStr(getExactOrBestCol(src, ['كود السائق', 'رقم السائق', 'Driver Code', 'Driver ID'], ['كود السائق', 'رقم السائق'])) || cleanCellStr(r.driverCode) || '-';
 const driverName = cleanCellStr(getExactOrBestCol(src, ['اسم السائق', 'السائق', 'Driver Name', 'Driver'], ['اسم السائق', 'السائق'])) || cleanCellStr(r.driverName) || '-';
 const driverPhone = cleanCellStr(getExactOrBestCol(src, ['رقم الجوال', 'جوال السائق', 'الجوال', 'رقم الهاتف', 'الهاتف', 'Phone', 'Mobile'], ['جوال', 'هاتف', 'mobile', 'phone'])) || cleanCellStr(r.driverPhone);
-const rawOrigin = cleanCellStr(getExactOrBestCol(src, ['فرع الانطلاق', 'نقطة الانطلاق', 'الانطلاق', 'من فرع', 'فرع التحميل', 'Origin'], ['الانطلاق', 'من فرع'])) || cleanCellStr(r.originBranch) || '-';
+const rawOrigin = cleanCellStr(getExactOrBestCol(src, ['من فرع/اسم العرض', 'من فرع / اسم العرض', 'فرع الانطلاق/اسم العرض', 'فرع الانطلاق', 'نقطة الانطلاق', 'الانطلاق', 'من فرع', 'فرع التحميل', 'Origin', 'From Branch'], ['من فرع', 'فرع الانطلاق', 'نقطه الانطلاق'])) || cleanCellStr(r.originBranch) || '-';
 const originBranch = isDateOrNumericNoise(rawOrigin) ? '-' : rawOrigin;
-const rawDest = cleanCellStr(getExactOrBestCol(src, ['إلى فرع/اسم العرض', 'الي فرع/اسم العرض', 'فرع الوصول', 'فرع التنزيل', 'وجهة الوصول', 'الوصول', 'إلى فرع', 'الي فرع', 'محطة الوصول', 'الوجهة', 'Destination'], ['فرع/اسم العرض', 'فرع الوصول', 'فرع التنزيل', 'وجهه الوصول', 'الي فرع', 'محطه الوصول', 'الوصول', 'الوجهة'])) || cleanCellStr(r.destBranch) || '-';
+const rawDest = cleanCellStr(getExactOrBestCol(src, ['إلى فرع/اسم العرض', 'الي فرع/اسم العرض', 'فرع الوصول/اسم العرض', 'فرع الوصول', 'فرع التنزيل', 'وجهة الوصول', 'الوصول', 'إلى فرع', 'الي فرع', 'محطة الوصول', 'الوجهة', 'Destination', 'To Branch'], ['الي فرع', 'فرع الوصول', 'فرع التنزيل', 'وجهه الوصول', 'محطه الوصول', 'الوصول', 'الوجهة'])) || cleanCellStr(r.destBranch) || '-';
 const destBranch = isDateOrNumericNoise(rawDest) ? '-' : rawDest;
 const rawLastStop = cleanCellStr(getExactOrBestCol(src, ['آخر محطة', 'اخر محطه', 'المحطة الحالية', 'الفرع الحالي', 'Last Stop'], ['اخر محط', 'المحطه الحالي'])) || cleanCellStr(r.lastStop) || '';
 const cleanedLastStop = isDateOrNumericNoise(rawLastStop) ? '' : rawLastStop;
@@ -3768,7 +3807,21 @@ break;
 }
 }
 const status = cleanCellStr(getExactOrBestCol(src, ['حالة الرحلة', 'حاله الرحله', 'الحالة', 'Status', 'Trip Status'], ['حاله الرحل', 'trip status', 'الحال'])) || cleanCellStr(r.status) || '-';
-const expectedDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ الوصول المتوقع', 'Expected Arrival', 'Expected Date'], ['تاريخ الوصول المتوقع', 'الوصول المتوقع']) || r.expectedDate);
+const scheduleStartDate = parseAnyDate(getExactOrBestCol(
+src,
+[
+'تاريخ بدء الجدولة', 'تاريخ بدا الجدولة', 'تاريخ بدء الجدوله', 'تاريخ بدا الجدوله',
+'وقت بدء الجدولة', 'وقت بدا الجدولة', 'تاريخ ووقت بدء الجدولة',
+'بدء الجدولة', 'بدا الجدولة', 'بدء الجدوله', 'بدا الجدوله',
+'تاريخ بداية الجدولة', 'تاريخ بدايه الجدوله', 'بداية الجدولة', 'موعد بدء الجدولة',
+'الرحلة/تاريخ بدء الجدولة', 'تاريخ الجدولة', 'تاريخ الجدوله', 'وقت الجدولة',
+'تاريخ بدء الرحلة', 'تاريخ بدا الرحلة', 'تاريخ بداية الرحلة', 'وقت بدء الرحلة',
+'تاريخ الانطلاق', 'وقت الانطلاق', 'تاريخ المغادرة',
+'Schedule Start Date', 'Scheduled Start Date', 'Scheduled Date', 'Schedule Date', 'Planned Start Date', 'Trip Start Date', 'Start Date'
+],
+['بدء الجدول', 'بدا الجدول', 'بدايه الجدول', 'تاريخ الجدول', 'بدء الرحل', 'بدا الرحل', 'تاريخ الانطلاق', 'schedule start', 'scheduled start', 'scheduled date', 'planned start']
+) || r.scheduleStartDate);
+const expectedDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ الوصول المتوقع', 'وقت الوصول المتوقع', 'تاريخ ووقت الوصول المتوقع', 'الوصول المتوقع', 'موعد الوصول المتوقع', 'Expected Arrival Date', 'Expected Arrival', 'Expected Date', 'Planned Arrival', 'ETA'], ['تاريخ الوصول المتوقع', 'الوصول المتوقع', 'expected arrival', 'expected date']) || r.expectedDate);
 const actualDate = parseAnyDate(getExactOrBestCol(src, ['تاريخ آخر محطة وصول', 'تاريخ اخر محطه وصول', 'تاريخ آخر محطة الوصول', 'تاريخ اخر محطه الوصول', 'وقت آخر محطة وصول', 'وقت آخر محطة الوصول', 'تاريخ الوصول الفعلي', 'تاريخ الوصول', 'Actual Arrival'], ['اخر محطه وصول', 'اخر محطه الوصول', 'محطه وصول', 'محطه الوصول', 'تاريخ اخر محط', 'وقت اخر محط', 'الوصول الفعلي']) || r.actualDate);
 const rawProofArrivalVal = getExactOrBestCol(
 src,
@@ -3798,6 +3851,7 @@ status,
 truckStatus,
 tripCarsRaw,
 isTripLoaded,
+scheduleStartDate,
 expectedDate,
 actualDate,
 proofArrivalDate,
@@ -3873,15 +3927,16 @@ src,
 )) || cleanCellStr(r.statement) || rawCountry;
 const rawOrigin = cleanCellStr(getExactOrBestCol(
 src,
-['فرع الانطلاق', 'نقطة الانطلاق', 'الانطلاق', 'من فرع', 'Origin', 'From Branch'],
-['الانطلاق', 'من فرع']
+['من فرع/اسم العرض', 'من فرع / اسم العرض', 'فرع الانطلاق/اسم العرض', 'فرع الانطلاق', 'نقطة الانطلاق', 'من فرع', 'فرع التحميل', 'Origin', 'From Branch'],
+['من فرع', 'فرع الانطلاق', 'نقطه الانطلاق']
 ));
 const originBranch = (rawOrigin && !isDateOrNumericNoise(rawOrigin)) ? rawOrigin : ((r.originBranch && !isDateOrNumericNoise(r.originBranch)) ? cleanCellStr(r.originBranch) : '-');
 const rawDestCol = cleanCellStr(getExactOrBestCol(
 src,
-['إلى فرع/اسم العرض', 'الي فرع/اسم العرض', 'فرع الوصول', 'فرع التنزيل', 'وجهة الوصول', 'إلى فرع', 'الي فرع', 'الوصول', 'الوجهة', 'Destination', 'To Branch'],
-['فرع الوصول', 'فرع التنزيل', 'الي فرع', 'الوصول', 'الوجه']
+['إلى فرع/اسم العرض', 'الي فرع/اسم العرض', 'فرع الوصول/اسم العرض', 'فرع الوصول', 'فرع التنزيل', 'وجهة الوصول', 'إلى فرع', 'الي فرع', 'محطة الوصول', 'Destination', 'To Branch'],
+['الي فرع', 'فرع الوصول', 'فرع التنزيل', 'محطه الوصول', 'وجهه الوصول']
 ));
+const explicitDestBranch = (rawDestCol && !isDateOrNumericNoise(rawDestCol)) ? rawDestCol : cleanCellStr(r.explicitDestBranch || '');
 let driverCode = cleanCellStr(getExactOrBestCol(
 src,
 ['كود السائق', 'رقم السائق', 'رمز السائق', 'Driver Code', 'Driver ID'],
@@ -3905,6 +3960,23 @@ src,
 if (!/^0?\d{8,14}$/.test(driverPhone.replace(/[\s+()-]/g, ''))) {
 driverPhone = extractedPhoneFromName || '';
 }
+const scheduleStartDate = parseAnyDate(getExactOrBestCol(
+src,
+[
+'تاريخ بدء الجدولة', 'تاريخ بدا الجدولة', 'تاريخ بدء الجدوله', 'تاريخ بدا الجدوله',
+'وقت بدء الجدولة', 'وقت بدا الجدولة', 'تاريخ ووقت بدء الجدولة',
+'بدء الجدولة', 'بدا الجدولة', 'بدء الجدوله', 'بدا الجدوله',
+'تاريخ بداية الجدولة', 'تاريخ بدايه الجدوله', 'بداية الجدولة', 'موعد بدء الجدولة',
+'تاريخ الجدولة', 'تاريخ الجدوله', 'تاريخ بدء الرحلة', 'تاريخ بدا الرحلة',
+'Schedule Start Date', 'Scheduled Start Date', 'Scheduled Date', 'Schedule Date', 'Planned Start Date'
+],
+['بدء الجدول', 'بدا الجدول', 'بدايه الجدول', 'تاريخ الجدول', 'بدء الرحل', 'بدا الرحل', 'schedule start', 'scheduled start', 'scheduled date']
+) || r.scheduleStartDate);
+const expectedDate = parseAnyDate(getExactOrBestCol(
+src,
+['تاريخ الوصول المتوقع', 'وقت الوصول المتوقع', 'الوصول المتوقع', 'موعد الوصول المتوقع', 'Expected Arrival Date', 'Expected Arrival', 'Expected Date', 'Planned Arrival', 'ETA'],
+['تاريخ الوصول المتوقع', 'الوصول المتوقع', 'expected arrival', 'expected date']
+) || r.expectedDate);
 const dateFromStatement = extractDateFromStatementText(statement);
 const colDateRaw = getExactOrBestCol(
 src,
@@ -3924,7 +3996,7 @@ status = 'في الطريق';
 const detectedCountry = detectInternationalCountryName(rawCountry) || detectInternationalCountryName(`${statement} ${rawDestCol}`);
 const isOman = detectedCountry === 'سلطنة عمان';
 const country = isOman ? 'سلطنة عمان' : (detectedCountry || rawCountry);
-const destBranch = isOman ? 'ميناء الدقم ، مسقط' : ((rawDestCol && !isDateOrNumericNoise(rawDestCol)) ? rawDestCol : country);
+const destBranch = explicitDestBranch ? explicitDestBranch : (isOman ? 'ميناء الدقم ، مسقط' : country);
 const plateNo = extractTruckPlateFromRow(src, r, arr);
 const rawNotesVal = cleanCellStr(getExactOrBestCol(
 src,
@@ -3949,9 +4021,12 @@ country,
 statement,
 originBranch,
 destBranch,
+explicitDestBranch,
 driverName,
 driverCode,
 driverPhone,
+scheduleStartDate,
+expectedDate,
 entryDate,
 status,
 isIntlTagged: true
@@ -4195,13 +4270,17 @@ window.cloudSyncApi.publish(buildFullPersistentPayload(true), false);
 }
 function forceSaveOnExit() {
 try {
+if (!window.__isLocalStateLoaded) return;
 const existingRaw = safeParseStorage(STORAGE_KEYS.ACTIVE_DATA, null);
 const existingMs = Number(existingRaw?.fileMeta?.lastUploadMs) || 0;
 const currentMs = Number(state.fileMeta?.lastUploadMs) || 0;
-if (existingMs > currentMs && currentMs > 0) return;
-const payload = buildFullPersistentPayload(true);
-payload.closedAt = new Date().toISOString();
-localStorage.setItem(STORAGE_KEYS.ACTIVE_DATA, JSON.stringify(payload));
+if (existingMs > currentMs) return;
+const qExisting = evaluateSavedDatasetQuality(existingRaw);
+const currentPayload = buildFullPersistentPayload(true);
+const qCurrent = evaluateSavedDatasetQuality(currentPayload);
+if (!qCurrent.hasData && qExisting.hasData && !qCurrent.explicitlyCleared) return;
+currentPayload.closedAt = new Date().toISOString();
+localStorage.setItem(STORAGE_KEYS.ACTIVE_DATA, JSON.stringify(currentPayload));
 localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_REGISTRY, JSON.stringify(state.intlTruckRegistry || []));
 localStorage.setItem(STORAGE_KEYS.INTL_EDITS, JSON.stringify(state.intlEdits || {}));
 localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_NOTES, JSON.stringify(state.intlTruckNotes || {}));
@@ -4226,6 +4305,7 @@ state.tripsRaw = data.tripsRaw.map(r => (r && r.truckCode && !r.rawRow)
 truckStatus: cleanCellStr(r.truckStatus || ''),
 tripCarsRaw: cleanCellStr(r.tripCarsRaw || ''),
 isTripLoaded: typeof r.isTripLoaded === 'boolean' ? r.isTripLoaded : parseTripCarsLoadInfo(r.tripCarsRaw).hasCars,
+scheduleStartDate: parseAnyDate(r.scheduleStartDate),
 expectedDate: parseAnyDate(r.expectedDate),
 actualDate: parseAnyDate(r.actualDate),
 proofArrivalDate: parseAnyDate(r.proofArrivalDate),
@@ -4242,6 +4322,9 @@ return {
 ...r,
 country: r.country || 'دولي',
 statement: r.statement || r.country || 'دولي',
+explicitDestBranch: cleanCellStr(r.explicitDestBranch || ''),
+scheduleStartDate: parseAnyDate(r.scheduleStartDate),
+expectedDate: parseAnyDate(r.expectedDate),
 entryDate: parseAnyDate(r.entryDate),
 isIntlTagged: true
 };
@@ -4730,8 +4813,8 @@ showToast('✅ تم تحميل البيانات التجريبية وحفظها 
 }
 function downloadTemplate(kind) {
 let headers = [];
-if (kind === 'trips') headers = [['كود الشاحنة', 'رقم الرحلة', 'نوع الشاحنة', 'كود السائق', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'آخر محطة', 'تاريخ آخر محطة وصول', 'تاريخ الوصول المتوقع', 'حالة الرحلة', 'حالة الشاحنة', 'السيارات في الرحلة']];
-else if (kind === 'intl') headers = [['كود الشاحنة', 'رقم اللوحة', 'رقم الرحلة', 'الدولة', 'البيان', 'نوع الشاحنة', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'تاريخ الدخول', 'الحالة', 'ملاحظات']];
+if (kind === 'trips') headers = [['كود الشاحنة', 'رقم الرحلة', 'نوع الشاحنة', 'كود السائق', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'آخر محطة', 'تاريخ بدء الجدولة', 'تاريخ آخر محطة وصول', 'تاريخ الوصول المتوقع', 'حالة الرحلة', 'حالة الشاحنة', 'السيارات في الرحلة']];
+else if (kind === 'intl') headers = [['كود الشاحنة', 'رقم اللوحة', 'رقم الرحلة', 'الدولة', 'البيان', 'نوع الشاحنة', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'تاريخ بدء الجدولة', 'تاريخ الوصول المتوقع', 'تاريخ الدخول', 'الحالة', 'ملاحظات']];
 else if (kind === 'cars') headers = [['سجل السيارة', 'اسم العميل', 'موديل السيارة', 'حجم السيارة', 'نوع الشحن', 'فرع التحميل', 'فرع التنزيل', 'أنشئ في', 'تاريخ الوصول المتوقع', 'رقم اللوحة', 'رقم الهيكل']];
 else if (kind === 'ext') headers = [['اسم العميل', 'عدد الشاحنات', 'نوع الشاحنات', 'الفرع', 'ملاحظات']];
 else if (kind === 'maint') headers = [['استيكر الشاحنة/اسم العرض', 'كود السائق', 'اسم الشاحنة/الاسم', 'إذن دخول للورشة/اسم السائق/رقم الجوال', 'رقم التيدر/اسم العرض', 'اسم نوع الشاحنة', 'المرجع', 'تاريخ الإدخال', 'تاريخ الخروج', 'حالة المركبة', 'Current User Branch', 'إذن دخول للورشة/كرت الصيانة ل']];
@@ -5370,10 +5453,13 @@ if (autoSyncedFromSavedTrips > 0) {
 setTimeout(() => { persistActiveDataset(false); }, 50);
 }
 const tripByCodeMap = new Map();
+const tripByTripNoMap = new Map();
 const tripByPhoneMap = new Map();
 allFleetFromTrips.forEach(t => {
 const k = normalizeCodeOrPlateKey(t.truckCode);
 if (k) tripByCodeMap.set(k, t);
+const tn = cleanCellStr(t.tripNo);
+if (tn && tn !== '-' && !tripByTripNoMap.has(tn)) tripByTripNoMap.set(tn, t);
 const ph = formatSaPhone(t.driverPhone);
 if (ph && t.driverName && t.driverName !== '-') tripByPhoneMap.set(ph, t);
 });
@@ -5414,7 +5500,11 @@ driverName: resolvedDriverCode !== '-' && resolvedDriverName !== '-' ? `${resolv
 driverCode: resolvedDriverCode,
 driverPhone: matchedIntl.driverPhone || t.driverPhone || '',
 originBranch: (matchedIntl.originBranch && matchedIntl.originBranch !== '-') ? matchedIntl.originBranch : (t.originBranch || '-'),
-destBranch: (matchedIntl.destBranch && matchedIntl.destBranch !== '-') ? matchedIntl.destBranch : (t.destBranch || matchedIntl.country),
+destBranch: matchedIntl.explicitDestBranch
+? matchedIntl.explicitDestBranch
+: ((t.destBranch && t.destBranch !== '-' && !isDateOrNumericNoise(t.destBranch)) ? t.destBranch : (matchedIntl.destBranch || matchedIntl.country || '-')),
+scheduleStartDate: matchedIntl.scheduleStartDate || t.scheduleStartDate || null,
+expectedDate: matchedIntl.expectedDate || t.expectedDate || null,
 entryDate: entryDt,
 delayDays,
 delayHours: delayDays * 24,
@@ -5431,9 +5521,11 @@ if (k && k !== '-' && matchedIntlCodes.has(k)) return;
 if (k && k !== '-') matchedIntlCodes.add(k);
 const entryDt = it.entryDate || refStart;
 const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
+const byTripNo = (it.tripNo && it.tripNo !== '-') ? tripByTripNoMap.get(cleanCellStr(it.tripNo)) : null;
 const byPhone = it.driverPhone ? tripByPhoneMap.get(formatSaPhone(it.driverPhone)) : null;
-const rawDrvName = (it.driverName && it.driverName !== '-') ? it.driverName : (byPhone?.driverName || '-');
-const resolvedDrvCode = (it.driverCode && it.driverCode !== '-') ? it.driverCode : (byPhone?.driverCode || '-');
+const refTrip = byTripNo || byPhone || null;
+const rawDrvName = (it.driverName && it.driverName !== '-') ? it.driverName : (refTrip?.driverName || '-');
+const resolvedDrvCode = (it.driverCode && it.driverCode !== '-') ? it.driverCode : (refTrip?.driverCode || '-');
 const drvName = (resolvedDrvCode !== '-' && rawDrvName !== '-' && !String(rawDrvName).includes(resolvedDrvCode))
 ? `${rawDrvName} (${resolvedDrvCode})`
 : rawDrvName;
@@ -5442,6 +5534,12 @@ allIntlTrucks.push({
 id: it.id || `INTL_ONLY_${idx}_${it.truckCode}`,
 driverName: drvName,
 driverCode: resolvedDrvCode,
+originBranch: (it.originBranch && it.originBranch !== '-') ? it.originBranch : (refTrip?.originBranch || '-'),
+destBranch: it.explicitDestBranch
+? it.explicitDestBranch
+: ((refTrip?.destBranch && refTrip.destBranch !== '-' && !isDateOrNumericNoise(refTrip.destBranch)) ? refTrip.destBranch : (it.destBranch || it.country || '-')),
+scheduleStartDate: it.scheduleStartDate || refTrip?.scheduleStartDate || null,
+expectedDate: it.expectedDate || refTrip?.expectedDate || null,
 entryDate: entryDt,
 delayDays,
 delayHours: delayDays * 24,
@@ -6214,6 +6312,11 @@ normalizeArabicText(formatDriverNameWithCode(t)).includes(qTruck) ||
 normalizeArabicText(t.driverPhone).includes(qTruck) ||
 normalizeArabicText(c).includes(qTruck) ||
 normalizeArabicText(t.statement).includes(qTruck) ||
+normalizeArabicText(t.originBranch).includes(qTruck) ||
+normalizeArabicText(t.destBranch).includes(qTruck) ||
+normalizeArabicText(formatDateYMD(t.scheduleStartDate)).includes(qTruck) ||
+normalizeArabicText(formatDateYMD(t.expectedDate)).includes(qTruck) ||
+normalizeArabicText(formatDateYMD(t.entryDate)).includes(qTruck) ||
 normalizeArabicText(noteTxt).includes(qTruck) ||
 normalizeArabicText(resolveTruckTripLoadInfo(t).label).includes(qTruck)
 );
@@ -6225,7 +6328,7 @@ window.__currentFilteredIntlPageTrucks = filteredTrucks;
 const masterChk = document.getElementById('intl-page-master-wa-chk');
 if (masterChk) masterChk.checked = filteredTrucks.length > 0;
 if (!filteredTrucks.length) {
-pageTrucksBody.innerHTML = `<tr><td colspan="14" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مطابقة ضمن التفاصيل المحددة</td></tr>`;
+pageTrucksBody.innerHTML = `<tr><td colspan="18" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مطابقة ضمن التفاصيل المحددة</td></tr>`;
 } else {
 pageTrucksBody.innerHTML = filteredTrucks.map((t, i) => {
 const safeRowId = escapeJsAttrStr(t.id || '');
@@ -6262,6 +6365,10 @@ return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-amber-50/35 text-
               </td>
               <td class="py-1.5 px-2 text-center font-black text-amber-900 whitespace-nowrap">${t.country || '-'}</td>
               <td class="py-1.5 px-2 font-bold text-slate-800">${t.statement || '-'}</td>
+              <td class="py-1.5 px-2 text-center font-bold text-slate-800 whitespace-nowrap">${t.originBranch || '-'}</td>
+              <td class="py-1.5 px-2 text-center font-black text-blue-900 whitespace-nowrap">${t.destBranch || '-'}</td>
+              <td class="py-1.5 px-2 text-center font-bold text-indigo-900 whitespace-nowrap" title="${t.scheduleStartDate ? formatDateTimeStr(t.scheduleStartDate) : ''}">${formatDateYMD(t.scheduleStartDate)}</td>
+              <td class="py-1.5 px-2 text-center font-bold text-emerald-900 whitespace-nowrap" title="${t.expectedDate ? formatDateTimeStr(t.expectedDate) : ''}">${formatDateYMD(t.expectedDate)}</td>
               <td class="py-1.5 px-2 text-center font-bold whitespace-nowrap">${formatDateYMD(t.entryDate)}</td>
               <td class="py-1.5 px-2 text-center font-black whitespace-nowrap ${daysOut >= 6 ? 'text-rose-700 bg-rose-50/70' : 'text-amber-900 bg-amber-50/50'}">${daysOut} يوم</td>
               <td class="py-1 px-1.5">
@@ -6447,8 +6554,8 @@ options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { po
 const barCanvas = document.getElementById('branchesDeficitBarChart');
 if (barCanvas && window.Chart) {
 if (state.charts.branchesBar) state.charts.branchesBar.destroy();
-const topB = [...branchRows]
-.filter(isBranchRowActive)
+const activeChartBranches = branchRows.filter(isBranchRowActive);
+const topB = [...(activeChartBranches.length ? activeChartBranches : branchRows)]
 .sort((a, b) => (b.reqTrailers + b.reqFlatbeds) - (a.reqTrailers + a.reqFlatbeds) || (b.tTotal + b.fTotal) - (a.tTotal + a.fTotal))
 .slice(0, 8);
 state.charts.branchesBar = new Chart(barCanvas.getContext('2d'), {
@@ -7725,7 +7832,8 @@ showToast('✅ تم استيراد قواعد الكبستي');
 } finally { e.target.value = ''; }
 }
 function exportBranchesSummaryExcel() {
-const rows = (state.computed.branchRows || []).filter(isBranchRowActive).map(b => ({
+const { visiblePool } = getEffectiveVisibleBranchRows(state.computed.branchRows);
+const rows = visiblePool.map(b => ({
 'الفرع': b.name, 'المنطقة': b.region, 'سيارات نقل': b.trailerCarsQty, 'حمولة نقل': b.carReqTrailers,
 'سيارات سطحات': b.flatbedCarsQty, 'حمولة سطحات': b.carReqFlatbeds, 'سيارات فردية': b.individualCarsCount,
 'متاح نقل': b.tTotal, 'مطلوب نقل': b.reqTrailers, 'صافي نقل': b.netTrailers,
@@ -7884,7 +7992,8 @@ bodyHtml = `<table>
         </table>`;
 } else if (pageKey === 'branches') {
 pageTitle = 'متابعة الفروع والمناطق (الحمولات والفائض والعجز)';
-const bRows = (branchRows || []).filter(isBranchRowActive).map((b, i) => `
+const { visiblePool } = getEffectiveVisibleBranchRows(branchRows);
+const bRows = visiblePool.map((b, i) => `
           <tr>
             <td>${i + 1}</td>
             <td style="text-align:right;font-weight:900;">${b.name}</td>
@@ -10532,10 +10641,13 @@ const detailsRows = (state.computed.allIntlTrucks || []).map((t, i) => ({
 'السائق': formatDriverNameWithCode(t),
 'الجوال': t.driverPhone || '-',
 'الدولة': t.country || '-',
-'البيان': t.statement || '-',
-'الانطلاق': t.originBranch || '-',
-'الوصول': t.destBranch || '-',
+'البيان / الوجهة': t.statement || '-',
+'فرع الانطلاق': t.originBranch || '-',
+'فرع الوصول': t.destBranch || '-',
+'تاريخ بدء الجدولة': formatDateYMD(t.scheduleStartDate),
+'تاريخ الوصول المتوقع': formatDateYMD(t.expectedDate),
 'تاريخ الدخول': formatDateYMD(t.entryDate),
+'المدة بالخارج (يوم)': Number(t.delayDays) || 0,
 'الحالة': t.status || '-',
 'ملاحظات': resolveIntlTruckNote(t) || '-',
 'الحمولة': resolveTruckTripLoadInfo(t).label
@@ -12029,14 +12141,46 @@ return (
 );
 }
 window.isBranchRowActive = isBranchRowActive;
+function getEffectiveVisibleBranchRows(branchRowsInput) {
+const allRows = Array.isArray(branchRowsInput) ? branchRowsInput : (state.computed.branchRows || []);
+const activeRows = allRows.filter(isBranchRowActive);
+const hasAnyActive = activeRows.length > 0;
+const hideZeroChk = document.getElementById('branches-hide-zero-chk');
+const shouldHideZero = (!hideZeroChk || hideZeroChk.checked) && hasAnyActive;
+return {
+allRows,
+activeRows,
+hasAnyActive,
+shouldHideZero,
+hiddenZeroCount: hasAnyActive ? (allRows.length - activeRows.length) : 0,
+visiblePool: shouldHideZero ? activeRows : allRows
+};
+}
 function renderBranchesSection() {
 const tbody = document.getElementById('branches-table-body');
 const tfoot = document.getElementById('branches-table-foot');
 if (!tbody) return;
-const q = normalizeArabicText(document.getElementById('branches-table-search')?.value || '');
-const rows = (state.computed.branchRows || []).filter(b =>
-isBranchRowActive(b) &&
-(!q || normalizeArabicText(b.name).includes(q) || normalizeArabicText(b.region).includes(q) || normalizeArabicText(getMergedSubBranchesText(b.name)).includes(q))
+const searchInp = document.getElementById('branches-table-search');
+if (searchInp && searchInp.value && searchInp.dataset.userTyped !== '1') {
+const rawVal = searchInp.value.trim().toLowerCase();
+if ((state.users || []).some(u => String(u.username || '').toLowerCase() === rawVal)) {
+searchInp.value = '';
+}
+}
+const { shouldHideZero, hiddenZeroCount, visiblePool } = getEffectiveVisibleBranchRows(state.computed.branchRows);
+const zeroBadgeEl = document.getElementById('branches-hidden-zero-badge');
+if (zeroBadgeEl) {
+if (shouldHideZero && hiddenZeroCount > 0) {
+zeroBadgeEl.textContent = `مخفي: ${hiddenZeroCount}`;
+zeroBadgeEl.classList.remove('hidden');
+} else {
+zeroBadgeEl.textContent = '';
+zeroBadgeEl.classList.add('hidden');
+}
+}
+const q = normalizeArabicText(searchInp?.value || '');
+const rows = visiblePool.filter(b =>
+!q || normalizeArabicText(b.name).includes(q) || normalizeArabicText(b.region).includes(q) || normalizeArabicText(getMergedSubBranchesText(b.name)).includes(q)
 );
 const byRegion = {};
 rows.forEach(b => {
@@ -12058,7 +12202,7 @@ tot.tBr += b.tBranch.length; tot.tTd += b.tToday.length; tot.tTm += b.tTomorrow.
 tot.fBr += b.fBranch.length; tot.fTd += b.fToday.length; tot.fTm += b.fTomorrow.length; tot.fAf += b.fAfter.length; tot.fAll += b.fTotal;
 tot.reqT += b.reqTrailers; tot.netT += b.netTrailers;
 tot.reqF += b.reqFlatbeds; tot.netF += b.netFlatbeds;
-const safeB = b.name.replace(/'/g, "\\'");
+const safeB = escapeJsAttrStr(b.name);
 return `<tr class="hover:bg-emerald-50/30 text-center">
             <td class="py-2 px-2.5 text-right border-l border-slate-300">${renderBranchWithSubNamesHtml(b.name)}</td>
             <td class="py-1.5 px-1"><span onclick="openDrilldownWithData('سيارات نقل — ${safeB}', state.computed.branchRows.find(x=>x.name==='${safeB}')?.trailerCarsList||[])" class="num-pill bg-indigo-100 text-indigo-900">${b.trailerCarsQty}</span></td>
@@ -12725,6 +12869,7 @@ renderUsersSettings();
 processAllData();
 renderFleetReportPage();
 }
+window.__isLocalStateLoaded = true;
 if (typeof __resolveLocalStateReady === 'function') {
 __resolveLocalStateReady(true);
 }
@@ -13985,6 +14130,14 @@ return String(val ?? '-')
 .replace(/"/g, '&quot;')
 .replace(/'/g, '&#39;');
 }
+function escapeJsSingleStr(val) {
+return String(val ?? '')
+.replace(/\\/g, '\\\\')
+.replace(/'/g, "\\'")
+.replace(/"/g, '&quot;')
+.replace(/\r/g, '\\r')
+.replace(/\n/g, '\\n');
+}
 function canCurrentUserSendEmail() {
 const u = state.currentUser;
 if (!u || u.role === 'admin' || u.access === 'edit') return true;
@@ -14000,21 +14153,53 @@ const parts = String(rawStr)
 .filter(s => s && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
 return Array.from(new Set(parts));
 }
+
+// =========================================================================
+// مطابقة دقيقة ومستقلة لكل فرع منفرد (تمنع تماماً تداخل إيميل أو سيارات القادسية مع الشفا أو أي فرع آخر)
+// =========================================================================
+function normalizeSingleBranchEmailId(rawBranch) {
+const clean = String(rawBranch || '').trim();
+if (!clean || clean === '-' || clean === 'غير محدد' || clean === 'undefined' || clean === 'null') return '';
+const detCountry = detectInternationalCountryName(clean);
+if (detCountry === 'سلطنة عمان') return 'سلطنه عمان';
+let n = normalizeBranchCanonicalKey(clean);
+if (!n) return '';
+n = n.replace(/^(فرع|مكتب|معارض|محطه|منطقه)\s+/, '').trim();
+if (n.includes('القادسيه')) return 'الرياض القادسيه';
+if (n.includes('الشفا')) return 'الشفا القديم 31';
+if ((n.includes('جده') && n.includes('شمال')) || n === 'شمال جده') return 'جده شمال';
+if ((n.includes('جده') && n.includes('جنوب')) || n === 'جنوب جده') return 'جده جنوب';
+if (n.includes('الخمره')) return 'الخمره';
+if (n.includes('ميناء جده') || n.includes('مينا جده')) return 'ميناء جده';
+if (n.includes('تبوك')) return 'تبوك طريق المدينه 11';
+if (n.includes('الطائف') || n.includes('الحويه')) return 'الطائف الحويه';
+if (n.includes('الباحه') || n.includes('بني سار')) return 'الباحه بني سار';
+if (n.includes('سكاكا') || n.includes('الجوف')) return 'سكاكا/الجوف';
+if (n.includes('البطحاء') || n.includes('بطحاء')) return 'منفذ البطحاء الامارات';
+if (n === 'المدينه' || n.includes('المدينه المنوره')) return 'المدينه المنوره';
+if (n === 'مكه' || n.includes('مكه المكرمه')) return 'مكه المكرمه';
+return n;
+}
+window.normalizeSingleBranchEmailId = normalizeSingleBranchEmailId;
+
+function isExplicitBranchClusterTitle(rawBranch) {
+const norm = normalizeArabicText(rawBranch);
+if (!norm || !state.branchClustersEnabled || !Array.isArray(state.branchClusters)) return false;
+return state.branchClusters.some(cl => normalizeArabicText(cl.name) === norm);
+}
+
 function resolveBranchEmailTargets(branchName, matchedCars = []) {
 const cleanBr = String(branchName || 'ALL').trim();
 const dir = Array.isArray(state.branchDirectory) ? state.branchDirectory : [];
 if (!cleanBr || cleanBr === 'ALL') {
-const branchCanonsInCars = new Set();
+const branchIdsInCars = new Set();
 const branchNamesInCars = [];
 (matchedCars || []).forEach(c => {
 const lb = String(c?.loadBranch || '').trim();
-if (!lb || lb === '-') return;
-const detC = detectInternationalCountryName(lb);
-const normLbl = detC === 'سلطنة عمان' ? 'سلطنة عمان' : lb;
-const ck = normalizeBranchCanonicalKey(normLbl);
-if (ck && !branchCanonsInCars.has(ck)) {
-branchCanonsInCars.add(ck);
-branchNamesInCars.push(normLbl);
+const bid = normalizeSingleBranchEmailId(lb);
+if (bid && !branchIdsInCars.has(bid)) {
+branchIdsInCars.add(bid);
+branchNamesInCars.push(lb);
 }
 });
 if (branchNamesInCars.length === 1) {
@@ -14022,8 +14207,8 @@ return resolveBranchEmailTargets(branchNamesInCars[0], matchedCars);
 }
 const allEmails = [];
 dir.forEach(b => {
-const bCanon = normalizeBranchCanonicalKey(b.name);
-if (branchCanonsInCars.size === 0 || branchCanonsInCars.has(bCanon)) {
+const bId = normalizeSingleBranchEmailId(b.name);
+if (branchIdsInCars.size === 0 || (bId && branchIdsInCars.has(bId))) {
 allEmails.push(...parseCleanEmailList(b.emails));
 }
 });
@@ -14034,61 +14219,141 @@ emails: Array.from(new Set(allEmails)),
 directoryIndex: -1
 };
 }
+
 const detCountry = detectInternationalCountryName(cleanBr);
 const targetLabel = detCountry === 'سلطنة عمان' ? 'سلطنة عمان' : cleanBr;
-const targetCanon = normalizeBranchCanonicalKey(targetLabel);
-const membersCanons = (typeof getBranchMembers === 'function' ? getBranchMembers(targetLabel) : [targetLabel])
-.map(m => normalizeBranchCanonicalKey(m))
-.filter(Boolean);
-let exactDirIdx = dir.findIndex(b => normalizeBranchCanonicalKey(b.name) === targetCanon);
+
+// إذا كان الاسم المطلوب صراحةً اسم مجموعة مدمجة (مثل: فروع الرياض / فروع جدة) فقط حينها نجمع إيميلات فروع المجموعة
+if (isExplicitBranchClusterTitle(targetLabel)) {
+const clusterObj = (state.branchClusters || []).find(cl => normalizeArabicText(cl.name) === normalizeArabicText(targetLabel));
+const memberIds = new Set((clusterObj?.branches || []).map(m => normalizeSingleBranchEmailId(m)).filter(Boolean));
+const clusterEmails = [];
+let firstIdx = -1;
+dir.forEach((b, idx) => {
+const bId = normalizeSingleBranchEmailId(b.name);
+if (normalizeArabicText(b.name) === normalizeArabicText(targetLabel) || (bId && memberIds.has(bId))) {
+if (firstIdx < 0) firstIdx = idx;
+clusterEmails.push(...parseCleanEmailList(b.emails));
+}
+});
+return {
+branchLabel: targetLabel,
+regionLabel: clusterObj?.region || '',
+emails: Array.from(new Set(clusterEmails)),
+directoryIndex: firstIdx
+};
+}
+
+// فرع منفرد: مطابقة صارمة مع هذا الفرع فقط دون أخذ إيميل أي فرع شقيق (مثل عدم أخذ إيميل القادسية للشفا!)
+const targetSingleId = normalizeSingleBranchEmailId(targetLabel);
+const targetCanonExact = normalizeBranchCanonicalKey(targetLabel);
+let exactDirIdx = dir.findIndex(b => normalizeBranchCanonicalKey(b.name) === targetCanonExact);
+if (exactDirIdx < 0 && targetSingleId) {
+exactDirIdx = dir.findIndex(b => normalizeSingleBranchEmailId(b.name) === targetSingleId);
+}
 const collectedEmails = [];
 let regionLabel = '';
+let displayLabel = targetLabel;
 if (exactDirIdx >= 0) {
 regionLabel = dir[exactDirIdx].region || '';
 collectedEmails.push(...parseCleanEmailList(dir[exactDirIdx].emails));
 }
-if (!collectedEmails.length) {
+// جمع أي سجل إضافي لنفس الفرع المحدد فقط إن تكرر بنفس المعرّف
+if (targetSingleId) {
 dir.forEach((b, idx) => {
-const bCanon = normalizeBranchCanonicalKey(b.name);
-if (bCanon === targetCanon || membersCanons.includes(bCanon)) {
+if (idx === exactDirIdx) return;
+if (normalizeSingleBranchEmailId(b.name) === targetSingleId) {
 if (!regionLabel && b.region) regionLabel = b.region;
-if (exactDirIdx < 0) exactDirIdx = idx;
 collectedEmails.push(...parseCleanEmailList(b.emails));
 }
 });
 }
 return {
-branchLabel: targetLabel,
+branchLabel: displayLabel,
 regionLabel,
 emails: Array.from(new Set(collectedEmails)),
 directoryIndex: exactDirIdx
 };
 }
+
 function filterCarsForBranchEmail(carsList, branchName) {
 const list = Array.isArray(carsList) ? carsList : [];
 const cleanBr = String(branchName || 'ALL').trim();
 if (!cleanBr || cleanBr === 'ALL') return [...list];
 const detTarget = detectInternationalCountryName(cleanBr);
 const targetLabel = detTarget === 'سلطنة عمان' ? 'سلطنة عمان' : cleanBr;
-const targetCanon = normalizeBranchCanonicalKey(targetLabel);
-const isClusterTitle = Boolean(
-state.branchClustersEnabled &&
-Array.isArray(state.branchClusters) &&
-state.branchClusters.some(cl => normalizeArabicText(cl.name) === normalizeArabicText(targetLabel))
-);
-const validCanons = isClusterTitle
-? new Set((getBranchMembers(targetLabel) || [targetLabel]).map(m => normalizeBranchCanonicalKey(m)))
-: new Set([targetCanon]);
+if (isExplicitBranchClusterTitle(targetLabel)) {
+const validIds = new Set((getBranchMembers(targetLabel) || [targetLabel]).map(m => normalizeSingleBranchEmailId(m)).filter(Boolean));
 return list.filter(c => {
-const rawLb = String(c?.loadBranch || '').trim();
-if (!rawLb) return false;
-const detC = detectInternationalCountryName(rawLb);
-const valCanon = detC === 'سلطنة عمان'
-? normalizeBranchCanonicalKey('سلطنة عمان')
-: normalizeBranchCanonicalKey(rawLb);
-return validCanons.has(valCanon);
+const cid = normalizeSingleBranchEmailId(c?.loadBranch);
+return Boolean(cid && validIds.has(cid));
 });
 }
+const targetSingleId = normalizeSingleBranchEmailId(targetLabel);
+if (!targetSingleId) return [];
+return list.filter(c => normalizeSingleBranchEmailId(c?.loadBranch) === targetSingleId);
+}
+
+// استخراج قائمة جميع الفروع التي لديها سيارات متأخرة أو شارفت على التأخير (كل فرع منفرداً بما يخصه)
+function buildPerBranchEmailPayloadsList(mode = 'both') {
+const includeDelayed = mode === 'both' || mode === 'delayed';
+const includeNear = mode === 'both' || mode === 'near';
+const delayedPool = includeDelayed ? (state.computed?.delayedCars || []) : [];
+const nearPool = includeNear ? (state.computed?.nearDelayedCars || []) : [];
+const dir = Array.isArray(state.branchDirectory) ? state.branchDirectory : [];
+
+// خريطة أسماء العرض المعتمدة لكل معرّف فرع منفرد
+const branchMetaById = new Map();
+const ensureBranchEntry = (rawLabel) => {
+const clean = String(rawLabel || '').trim();
+if (!clean || clean === '-' || clean === 'غير محدد') return null;
+const det = detectInternationalCountryName(clean);
+const normalizedDisplay = det === 'سلطنة عمان' ? 'سلطنة عمان' : clean;
+const bid = normalizeSingleBranchEmailId(normalizedDisplay);
+if (!bid) return null;
+if (!branchMetaById.has(bid)) {
+const dirMatch = dir.find(d => normalizeBranchCanonicalKey(d.name) === normalizeBranchCanonicalKey(normalizedDisplay))
+|| dir.find(d => normalizeSingleBranchEmailId(d.name) === bid);
+branchMetaById.set(bid, {
+branchId: bid,
+branchName: dirMatch ? dirMatch.name : normalizedDisplay,
+hasCars: false
+});
+}
+return branchMetaById.get(bid);
+};
+
+delayedPool.forEach(c => {
+const entry = ensureBranchEntry(c?.loadBranch);
+if (entry) entry.hasCars = true;
+});
+nearPool.forEach(c => {
+const entry = ensureBranchEntry(c?.loadBranch);
+if (entry) entry.hasCars = true;
+});
+
+const payloads = [];
+branchMetaById.forEach(entry => {
+if (!entry.hasCars) return;
+const p = buildBranchSupervisorEmailPayload(entry.branchName, mode);
+if (p && p.totalCars > 0) {
+payloads.push({
+...p,
+branchId: entry.branchId,
+_status: 'pending'
+});
+}
+});
+
+// ترتيب الفروع حسب إجمالي السيارات تنازلياً ثم المتأخرة ثم الاسم
+payloads.sort((a, b) =>
+(b.totalCars - a.totalCars) ||
+((b.delayedList?.length || 0) - (a.delayedList?.length || 0)) ||
+String(a.branchLabel || '').localeCompare(String(b.branchLabel || ''), 'ar')
+);
+return payloads;
+}
+
 function buildHtmlCarsTableSection(title, subtitleColor, headerBgColor, badgeText, carsArr) {
 if (!carsArr || !carsArr.length) return '';
 const rowsHtml = carsArr.map((c, idx) => {
@@ -14144,8 +14409,9 @@ lines.push(
 lines.push('');
 return lines;
 }
-function buildFittedBodyForMaxUrlLength(baseUrlPrefix, introLines, outroLines, allRowsWithSection, totalCars, maxUrlLen) {
-const pasteHintLine = `📋 ملاحظة: تم نسخ الجدول المنسق الكامل (${totalCars} سيارة) تلقائياً — يمكنك ضغط (Ctrl+A ثم Ctrl+V) داخل الرسالة للصق الجدول الملون بالحدود كاملة.`;
+function buildFittedBodyForMaxUrlLength(baseUrlPrefix, introLines, outroLines, allRowsWithSection, totalCars, maxUrlLen, branchLabel = '') {
+const brHint = branchLabel ? `الخاص بفرع (${branchLabel}) ` : '';
+const pasteHintLine = `📋 ملاحظة: تم نسخ الجدول المنسق الكامل ${brHint}(${totalCars} سيارة) تلقائياً — اضغط (Ctrl+A ثم Ctrl+V) داخل الرسالة للصق الجدول الملون بالحدود كاملة.`;
 let safeBodyLines = [...introLines];
 let truncated = false;
 for (const item of allRowsWithSection) {
@@ -14190,15 +14456,15 @@ const regText = targetInfo.regionLabel ? ` (${targetInfo.regionLabel})` : '';
 const refDateStr = state.refDate || '';
 let subject = '';
 if (includeDelayed && includeNear) {
-subject = `متابعة السيارات المتأخرة والتي شارفت على التأخير — ${brTitle} (${refDateStr})`;
+subject = `متابعة السيارات المتأخرة والتي شارفت على التأخير — فرع ${brTitle} (${refDateStr})`;
 } else if (includeDelayed) {
-subject = `متابعة السيارات المتأخرة بالفرع — ${brTitle} (${refDateStr})`;
+subject = `متابعة السيارات المتأخرة بالفرع — فرع ${brTitle} (${refDateStr})`;
 } else {
-subject = `متابعة السيارات التي شارفت على التأخير (48 ساعة) — ${brTitle} (${refDateStr})`;
+subject = `متابعة السيارات التي شارفت على التأخير (48 ساعة) — فرع ${brTitle} (${refDateStr})`;
 }
 const delayedHtmlTable = includeDelayed
 ? buildHtmlCarsTableSection(
-includeNear && nearList.length ? 'أولاً: جدول السيارات المتأخرة بالفرع' : 'جدول السيارات المتأخرة بالفرع',
+includeNear && nearList.length ? `أولاً: جدول السيارات المتأخرة — فرع ${brTitle}` : `جدول السيارات المتأخرة — فرع ${brTitle}`,
 '#be123c',
 '#be123c',
 `${delayedList.length} سيارة`,
@@ -14207,7 +14473,7 @@ delayedList
 : '';
 const nearHtmlTable = includeNear
 ? buildHtmlCarsTableSection(
-includeDelayed && delayedList.length ? 'ثانياً: جدول السيارات التي شارفت على التأخير (المتبقي 48 ساعة)' : 'جدول السيارات التي شارفت على التأخير (المتبقي 48 ساعة)',
+includeDelayed && delayedList.length ? `ثانياً: جدول السيارات التي شارفت على التأخير (48 ساعة) — فرع ${brTitle}` : `جدول السيارات التي شارفت على التأخير (48 ساعة) — فرع ${brTitle}`,
 '#c2410c',
 '#ea580c',
 `${nearList.length} سيارة`,
@@ -14217,8 +14483,10 @@ nearList
 const summaryBadgesHtml = `
           <table dir="rtl" cellpadding="8" cellspacing="0" style="border-collapse:collapse;margin:10px 0 14px 0;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;font-size:12.5px;">
             <tr>
+              <td style="background-color:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-weight:900;padding:7px 14px;">🏢 الفرع: ${escapeEmailHtml(brTitle)}<\/td>
+              <td style="width:8px;"><\/td>
               ${includeDelayed ? `<td style="background-color:#fff1f2;border:1px solid #fecdd3;color:#9f1239;font-weight:800;padding:7px 14px;">🚗 السيارات المتأخرة بالفرع: ${delayedList.length} سيارة<\/td>` : ''}
-              ${includeDelayed && includeNear ? `<td style="width:10px;"><\/td>` : ''}
+              ${includeDelayed && includeNear ? `<td style="width:8px;"><\/td>` : ''}
               ${includeNear ? `<td style="background-color:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-weight:800;padding:7px 14px;">⏳ سيارات شارفت على التأخير (48 ساعة): ${nearList.length} سيارة<\/td>` : ''}
             <\/tr>
           <\/table>`;
@@ -14228,16 +14496,16 @@ const htmlInnerBody = `
   <div dir="rtl" style="max-width:980px;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;text-align:right;">
     <div style="border-bottom:3px solid #009e49;padding-bottom:10px;margin-bottom:14px;">
       <div style="font-size:16px;font-weight:900;color:#0f172a;">مجموعة أعمال البسامي الدولية — قطاع نقل السيارات (إدارة التشغيل)<\/div>
-      <div style="font-size:12px;font-weight:700;color:#009e49;margin-top:2px;">بيان متابعة الفروع للسيارات المتأخرة والتي شارفت على التأخير | التاريخ: ${escapeEmailHtml(refDateStr)}<\/div>
+      <div style="font-size:12px;font-weight:700;color:#009e49;margin-top:2px;">بيان متابعة فرع (${escapeEmailHtml(brTitle)}) للسيارات المتأخرة والتي شارفت على التأخير | التاريخ: ${escapeEmailHtml(refDateStr)}<\/div>
     <\/div>
     <p style="margin:0 0 6px 0;font-size:13.5px;font-weight:800;color:#0f172a;">السلام عليكم ورحمة الله وبركاته،<\/p>
     <p style="margin:0 0 10px 0;font-size:13.5px;font-weight:800;color:#0f172a;">السادة / مشرفي وإدارة فرع <span style="color:#009e49;">${escapeEmailHtml(brTitle)}${escapeEmailHtml(regText)}<\/span> المحترمين،<\/p>
-    <p style="margin:0 0 8px 0;font-size:12.5px;color:#334155;font-weight:700;">نرفق لكم جدول المتابعة الخاص بالسيارات المسجلة لدى فرعكم حتى تاريخ (${escapeEmailHtml(refDateStr)}) لسرعة التحميل والشحن:<\/p>
+    <p style="margin:0 0 8px 0;font-size:12.5px;color:#334155;font-weight:700;">نرفق لكم جدول المتابعة الخاص بالسيارات المسجلة لدى فرعكم (${escapeEmailHtml(brTitle)}) فقط حتى تاريخ (${escapeEmailHtml(refDateStr)}) لسرعة التحميل والشحن:<\/p>
     ${summaryBadgesHtml}
     ${delayedHtmlTable}
     ${nearHtmlTable}
     ${(!delayedList.length && !nearList.length) ? `<div style="padding:12px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;">لا توجد سيارات متأخرة أو شارفت على التأخير مسجلة حالياً على هذا الفرع.<\/div>` : ''}
-    <p style="margin:16px 0 6px 0;font-size:13px;font-weight:800;color:#0f172a;">نأمل التكرم بسرعة شحن السيارات الموضحة أعلاه وإفادتنا بما تم.<\/p>
+    <p style="margin:16px 0 6px 0;font-size:13px;font-weight:800;color:#0f172a;">نأمل التكرم بسرعة شحن السيارات الخاصة بفرعكم والموضحة أعلاه وإفادتنا بما تم.<\/p>
     <p style="margin:0;font-size:12px;font-weight:800;color:#475569;">مع تحيات إدارة التشغيل — قطاع نقل السيارات | مجموعة أعمال البسامي الدولية<\/p>
   <\/div>`;
 const htmlContent = openDocTag + htmlInnerBody + closeDocTag;
@@ -14245,10 +14513,10 @@ const introLines = [
 `السلام عليكم ورحمة الله وبركاته،`,
 `السادة / مشرفي وإدارة فرع ${brTitle}${regText} المحترمين،`,
 ``,
-`نرفق لكم بيان متابعة السيارات المسجلة لدى فرعكم حتى تاريخ (${refDateStr}):`
+`نرفق لكم بيان متابعة السيارات الخاصة بفرعكم (${brTitle}) حتى تاريخ (${refDateStr}):`
 ];
-if (includeDelayed) introLines.push(`• السيارات المتأخرة بالفرع: ${delayedList.length} سيارة`);
-if (includeNear) introLines.push(`• السيارات التي شارفت على التأخير (48 ساعة): ${nearList.length} سيارة`);
+if (includeDelayed) introLines.push(`• السيارات المتأخرة بفرع ${brTitle}: ${delayedList.length} سيارة`);
+if (includeNear) introLines.push(`• السيارات التي شارفت على التأخير (48 ساعة) بفرع ${brTitle}: ${nearList.length} سيارة`);
 introLines.push('');
 const outroLines = [
 `نأمل التكرم بسرعة الشحن والمتابعة والإفادة.`,
@@ -14256,14 +14524,14 @@ const outroLines = [
 ];
 const fullPlainLines = [
 ...introLines,
-...(includeDelayed ? buildPlainCarsTableLines('جدول السيارات المتأخرة بالفرع', delayedList) : []),
-...(includeNear ? buildPlainCarsTableLines('جدول السيارات التي شارفت على التأخير (48 ساعة)', nearList) : []),
+...(includeDelayed ? buildPlainCarsTableLines(`جدول السيارات المتأخرة — فرع ${brTitle}`, delayedList) : []),
+...(includeNear ? buildPlainCarsTableLines(`جدول السيارات التي شارفت على التأخير (48 ساعة) — فرع ${brTitle}`, nearList) : []),
 ...outroLines
 ];
 const fullPlainText = fullPlainLines.join('\r\n');
 const allRowsWithSection = [];
 if (includeDelayed && delayedList.length) {
-allRowsWithSection.push({ isHeader: true, text: `■ جدول السيارات المتأخرة بالفرع (${delayedList.length} سيارة):` });
+allRowsWithSection.push({ isHeader: true, text: `■ جدول السيارات المتأخرة — فرع ${brTitle} (${delayedList.length} سيارة):` });
 allRowsWithSection.push({ isHeader: true, text: `م | رقم السجل | اسم العميل | فرع التحميل | فرع الوصول | تاريخ الوصول المتوقع للعميل | موديل السيارة | رقم اللوحة` });
 allRowsWithSection.push({ isHeader: true, text: `---------------------------------------------------------------------------------------------------------` });
 delayedList.forEach((c, idx) => {
@@ -14275,7 +14543,7 @@ text: `${idx + 1} | ${c.recordNo || '-'} | ${c.customerName || '-'} | ${c.loadBr
 allRowsWithSection.push({ isHeader: true, text: `` });
 }
 if (includeNear && nearList.length) {
-allRowsWithSection.push({ isHeader: true, text: `■ جدول السيارات التي شارفت على التأخير (${nearList.length} سيارة):` });
+allRowsWithSection.push({ isHeader: true, text: `■ جدول السيارات التي شارفت على التأخير — فرع ${brTitle} (${nearList.length} سيارة):` });
 allRowsWithSection.push({ isHeader: true, text: `م | رقم السجل | اسم العميل | فرع التحميل | فرع الوصول | تاريخ الوصول المتوقع للعميل | موديل السيارة | رقم اللوحة` });
 allRowsWithSection.push({ isHeader: true, text: `---------------------------------------------------------------------------------------------------------` });
 nearList.forEach((c, idx) => {
@@ -14304,29 +14572,23 @@ totalCars: combinedCars.length,
 htmlContent,
 htmlInnerBody,
 fullPlainText,
-gmailUrl: buildFittedBodyForMaxUrlLength(gmailPrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200),
-outlook365Url: buildFittedBodyForMaxUrlLength(outlook365Prefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200),
-outlookLiveUrl: buildFittedBodyForMaxUrlLength(outlookLivePrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200),
-mailtoUrl: buildFittedBodyForMaxUrlLength(mailtoPrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 1900)
+gmailUrl: buildFittedBodyForMaxUrlLength(gmailPrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200, brTitle),
+outlook365Url: buildFittedBodyForMaxUrlLength(outlook365Prefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200, brTitle),
+outlookLiveUrl: buildFittedBodyForMaxUrlLength(outlookLivePrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200, brTitle),
+mailtoUrl: buildFittedBodyForMaxUrlLength(mailtoPrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 1900, brTitle)
 };
 }
-async function copyRichEmailTableToClipboard(payload) {
+
+// =========================================================================
+// نسخ فوري مضمون للحافظة (متزامن + غير متزامن) *قبل* فتح نافذة الإيميل حتى لا تفقد الصفحة التركيز ولا يعلق جدول القادسية بالحافظة!
+// =========================================================================
+function copyRichHtmlToClipboardSync(payload) {
 if (!payload) return false;
-if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
 try {
-const htmlBlob = new Blob([payload.htmlContent], { type: 'text/html' });
-const textBlob = new Blob([payload.fullPlainText], { type: 'text/plain' });
-await navigator.clipboard.write([
-new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })
-]);
-return true;
-} catch (e) {}
-}
-try {
+const prevActive = document.activeElement;
 const host = document.createElement('div');
-host.setAttribute('contenteditable', 'true');
 host.setAttribute('dir', 'rtl');
-host.style.cssText = 'position:fixed;left:-99999px;top:0;width:900px;opacity:0;pointer-events:none;background:#fff;color:#000;';
+host.style.cssText = 'position:fixed;right:-99999px;top:0;width:920px;opacity:0.01;background:#ffffff;color:#0f172a;z-index:-1;';
 host.innerHTML = payload.htmlInnerBody || payload.htmlContent;
 document.body.appendChild(host);
 const sel = window.getSelection();
@@ -14337,29 +14599,69 @@ sel.addRange(range);
 const ok = document.execCommand('copy');
 sel.removeAllRanges();
 host.remove();
-if (ok) return true;
-} catch (e2) {}
-try {
-await navigator.clipboard.writeText(payload.fullPlainText);
-return true;
-} catch (e3) {
+if (prevActive && typeof prevActive.focus === 'function') {
+try { prevActive.focus({ preventScroll: true }); } catch (e) {}
+}
+return Boolean(ok);
+} catch (err) {
 return false;
 }
 }
-function executeOpenEmailClientTarget(payload, clientKey) {
+
+async function copyRichEmailTableToClipboard(payload) {
+if (!payload) return false;
+// 1) نسخ متزامن فوري أثناء ضغطة المستخدم ووجود التركيز 100% داخل الصفحة
+const syncCopied = copyRichHtmlToClipboardSync(payload);
+// 2) تعزيز النسخ بـ ClipboardItem الحديث طالما أن الصفحة لا تزال محتفظة بالتركيز
+if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined' && document.hasFocus()) {
+try {
+const htmlBlob = new Blob([payload.htmlContent], { type: 'text/html' });
+const textBlob = new Blob([payload.fullPlainText], { type: 'text/plain' });
+await navigator.clipboard.write([
+new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })
+]);
+return true;
+} catch (e) {}
+}
+if (syncCopied) return true;
+if (navigator.clipboard && document.hasFocus()) {
+try {
+await navigator.clipboard.writeText(payload.fullPlainText);
+return true;
+} catch (e3) {}
+}
+return false;
+}
+
+async function executeOpenEmailClientTarget(payload, clientKey) {
 if (!payload) return;
+window.__lastBranchEmailPayload = payload;
+// نسخ جدول هذا الفرع المحدد إلى الحافظة *قبل* فتح التبويب الجديد أو برنامج Outlook حتى لا يُرفض النسخ بسبب انتقال التركيز!
+copyRichHtmlToClipboardSync(payload);
+if (navigator.clipboard && typeof window.ClipboardItem !== 'undefined' && document.hasFocus()) {
+try {
+const htmlBlob = new Blob([payload.htmlContent], { type: 'text/html' });
+const textBlob = new Blob([payload.fullPlainText], { type: 'text/plain' });
+const clipPromise = navigator.clipboard.write([
+new ClipboardItem({ 'text/html': htmlBlob, 'text/plain': textBlob })
+]);
+await Promise.race([clipPromise, new Promise(res => setTimeout(res, 85))]);
+} catch (e) {}
+}
+
 let clientNameAr = '';
+// فتح كل فرع في نافذة/تبويب إنشاء مستقل (_blank) حتى لا يعلق المتصفح على مسودة فرع القادسية المفتوحة سابقاً
 if (clientKey === 'gmail') {
 clientNameAr = 'جيميل المفتوح بالمتصفح (Gmail)';
-const w = window.open(payload.gmailUrl, 'albassami_open_email_tab');
+const w = window.open(payload.gmailUrl, '_blank');
 if (w && typeof w.focus === 'function') { try { w.focus(); } catch (e) {} }
 } else if (clientKey === 'outlook365') {
 clientNameAr = 'أوتلوك العمل المفتوح بالمتصفح (Outlook 365)';
-const w = window.open(payload.outlook365Url, 'albassami_open_email_tab');
+const w = window.open(payload.outlook365Url, '_blank');
 if (w && typeof w.focus === 'function') { try { w.focus(); } catch (e) {} }
 } else if (clientKey === 'outlook_live') {
 clientNameAr = 'أوتلوك الشخصي المفتوح بالمتصفح (Outlook.com)';
-const w = window.open(payload.outlookLiveUrl, 'albassami_open_email_tab');
+const w = window.open(payload.outlookLiveUrl, '_blank');
 if (w && typeof w.focus === 'function') { try { w.focus(); } catch (e) {} }
 } else {
 clientNameAr = 'تطبيق أوتلوك الكمبيوتر (Outlook App)';
@@ -14370,10 +14672,10 @@ document.body.appendChild(a);
 a.click();
 setTimeout(() => a.remove(), 150);
 }
-copyRichEmailTableToClipboard(payload);
 showQuickEmailFloatingAssistant(payload, clientNameAr, clientKey);
-showToast(`📧 تم فتح الرسالة والجدول مباشرة في ${clientNameAr}`);
+showToast(`📧 تم نسخ جدول فرع (${payload.branchLabel}) وفتح إيميل الفرع (${payload.totalCars} سيارة)`);
 }
+
 function encodeUtf8ToBase64Lines(str, wrapAt = 76) {
 const bytes = new TextEncoder().encode(str);
 let binary = '';
@@ -14417,7 +14719,7 @@ setTimeout(() => {
 URL.revokeObjectURL(url);
 a.remove();
 }, 1500);
-showToast(`📩 تم تجهيز مسودة Outlook بالجدول المنسق — افتح الملف للإرسال مباشرة`);
+showToast(`📩 تم تجهيز مسودة Outlook لفرع (${p.branchLabel}) بالجدول المنسق الكامل`);
 };
 window.switchAndLaunchCurrentPayloadInClient = function (clientKey, rememberChoice = false) {
 const p = window.__lastBranchEmailPayload;
@@ -14441,7 +14743,7 @@ modal.innerHTML = `
             <div class="bg-gradient-to-l from-blue-700 to-indigo-800 text-white px-5 py-4 flex items-center justify-between gap-2">
               <div>
                 <h3 class="text-sm md:text-base font-black">✉️ اختر الإيميل المفتوح لديك الآن</h3>
-                <p class="text-[11px] text-blue-100 font-bold mt-0.5">فرع: ${escapeEmailHtml(payload.branchLabel)} (${payload.totalCars} سيارة في الجدول)</p>
+                <p class="text-[11px] text-blue-100 font-bold mt-0.5">فرع: ${escapeEmailHtml(payload.branchLabel)} (${payload.totalCars} سيارة خاصة بهذا الفرع فقط)</p>
               <\/div>
               <button type="button" onclick="document.getElementById('open-email-picker-modal')?.remove()" class="allow-user-edit w-8 h-8 rounded-xl bg-white/15 hover:bg-rose-600 text-white font-black">✕<\/button>
             <\/div>
@@ -14449,7 +14751,7 @@ modal.innerHTML = `
               <button type="button" onclick="switchAndLaunchCurrentPayloadInClient('gmail', document.getElementById('remember-open-email-chk')?.checked)" class="allow-user-edit w-full p-3.5 rounded-xl bg-white hover:bg-red-50 border-2 border-slate-200 hover:border-red-500 text-right flex items-center justify-between gap-3 transition shadow-2xs">
                 <div>
                   <div class="text-xs sm:text-sm font-black text-slate-900">📨 جيميل المفتوح بالمتصفح (Gmail)<\/div>
-                  <div class="text-[10.5px] font-bold text-slate-500 mt-0.5">يفتح الرسالة والجدول مباشرة داخل حساب Gmail المفتوح<\/div>
+                  <div class="text-[10.5px] font-bold text-slate-500 mt-0.5">يفتح الرسالة وجدول الفرع مباشرة داخل حساب Gmail المفتوح<\/div>
                 <\/div>
                 <span class="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-black shrink-0">فتح Gmail<\/span>
               <\/button>
@@ -14457,7 +14759,7 @@ modal.innerHTML = `
               <button type="button" onclick="switchAndLaunchCurrentPayloadInClient('outlook365', document.getElementById('remember-open-email-chk')?.checked)" class="allow-user-edit w-full p-3.5 rounded-xl bg-white hover:bg-blue-50 border-2 border-slate-200 hover:border-blue-600 text-right flex items-center justify-between gap-3 transition shadow-2xs">
                 <div>
                   <div class="text-xs sm:text-sm font-black text-slate-900">📘 أوتلوك العمل المفتوح بالمتصفح (Outlook 365)<\/div>
-                  <div class="text-[10.5px] font-bold text-slate-500 mt-0.5">يفتح الرسالة والجدول مباشرة داخل حساب أوتلوك الشركات المفتوح<\/div>
+                  <div class="text-[10.5px] font-bold text-slate-500 mt-0.5">يفتح الرسالة وجدول الفرع مباشرة داخل حساب أوتلوك الشركات المفتوح<\/div>
                 <\/div>
                 <span class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-black shrink-0">فتح Outlook<\/span>
               <\/button>
@@ -14487,11 +14789,15 @@ modal.innerHTML = `
         `;
 }
 function showQuickEmailFloatingAssistant(payload, clientNameAr, activeClientKey) {
+if (Array.isArray(state.branchEmailQueue) && state.branchEmailQueue.length > 1 && window.__multiBranchNavigatorActive) {
+renderMultiBranchFloatingNavigator();
+return;
+}
 let bar = document.getElementById('supervisor-email-assistant-bar');
 if (!bar) {
 bar = document.createElement('div');
 bar.id = 'supervisor-email-assistant-bar';
-bar.className = 'no-print fixed bottom-4 left-4 z-[85] max-w-[95vw] w-[540px] bg-slate-900 text-white rounded-2xl shadow-2xl border border-blue-500/60 p-3.5 space-y-2.5';
+bar.className = 'no-print fixed bottom-4 left-4 z-[85] max-w-[95vw] w-[550px] bg-slate-900 text-white rounded-2xl shadow-2xl border border-blue-500/60 p-3.5 space-y-2.5';
 document.body.appendChild(bar);
 }
 const emailStatusHtml = payload.emails.length
@@ -14500,17 +14806,16 @@ const emailStatusHtml = payload.emails.length
 bar.innerHTML = `
           <div class="flex items-start justify-between gap-2">
             <div class="text-xs leading-relaxed">
-              <div class="font-black text-emerald-400">📧 تم فتح (${escapeEmailHtml(clientNameAr)}) بجدول (${payload.totalCars} سيارة) — ${escapeEmailHtml(payload.branchLabel)}<\/div>
-              <div class="text-[11px] text-slate-300 font-bold mt-0.5">المستلم: ${emailStatusHtml}<\/div>
-              <div class="text-[11px] text-amber-200 font-extrabold mt-1">💡 الجدول مدرج داخل الرسالة، وللصق الجدول الملوّن بالحدود اضغط <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-white">Ctrl+A<\/kbd> ثم <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-white">Ctrl+V<\/kbd> داخل الإيميل.<\/div>
+              <div class="font-black text-emerald-400">📧 تم فتح (${escapeEmailHtml(clientNameAr)}) ونسخ جدول فرع: <span class="text-amber-300">${escapeEmailHtml(payload.branchLabel)}<\/span> (${payload.totalCars} سيارة)<\/div>
+              <div class="text-[11px] text-slate-300 font-bold mt-0.5">المستلم الخاص بالفرع: ${emailStatusHtml}<\/div>
+              <div class="text-[11px] text-amber-200 font-extrabold mt-1">💡 جدول فرع (${escapeEmailHtml(payload.branchLabel)}) منسوخ بالحافظة الآن — اضغط <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-white">Ctrl+A<\/kbd> ثم <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-white">Ctrl+V<\/kbd> داخل الإيميل للصق الجدول الملوّن.<\/div>
             <\/div>
             <button type="button" onclick="document.getElementById('supervisor-email-assistant-bar')?.remove()" class="allow-user-edit w-7 h-7 shrink-0 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-black text-xs">✕<\/button>
           <\/div>
           <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-700/80">
-            <span class="text-[10.5px] font-bold text-slate-400">تحويل فوري إلى:<\/span>
+            <button type="button" onclick="recopyLastSupervisorEmailTable()" class="allow-user-edit px-2.5 py-1 rounded-lg bg-[#009e49] hover:bg-emerald-600 text-white text-[10.5px] font-black transition">📋 إعادة نسخ جدول (${escapeEmailHtml(payload.branchLabel)})<\/button>
             ${activeClientKey !== 'gmail' ? `<button type="button" onclick="switchAndLaunchCurrentPayloadInClient('gmail', true)" class="allow-user-edit px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[10.5px] font-black transition">📨 Gmail<\/button>` : ''}
             ${activeClientKey !== 'outlook365' ? `<button type="button" onclick="switchAndLaunchCurrentPayloadInClient('outlook365', true)" class="allow-user-edit px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10.5px] font-black transition">📘 Outlook 365<\/button>` : ''}
-            ${activeClientKey !== 'outlook_live' ? `<button type="button" onclick="switchAndLaunchCurrentPayloadInClient('outlook_live', true)" class="allow-user-edit px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10.5px] font-black transition">🌐 Outlook.com<\/button>` : ''}
             <button type="button" onclick="openOutlookReadyHtmlDraftEml()" class="allow-user-edit px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10.5px] font-black transition">📩 ملف Outlook (.eml)<\/button>
             <button type="button" onclick="openSupervisorEmailPreviewModal()" class="allow-user-edit px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[10.5px] font-black transition">👁️ معاينة الجدول<\/button>
           <\/div>
@@ -14518,21 +14823,23 @@ bar.innerHTML = `
 if (window.__emailAssistantTimer) clearTimeout(window.__emailAssistantTimer);
 window.__emailAssistantTimer = setTimeout(() => {
 document.getElementById('supervisor-email-assistant-bar')?.remove();
-}, 25000);
+}, 28000);
 }
 window.recopyLastSupervisorEmailTable = async function () {
 if (!window.__lastBranchEmailPayload) return;
-await copyRichEmailTableToClipboard(window.__lastBranchEmailPayload);
-showToast('✅ تم نسخ الجدول المنسق إلى الحافظة — اضغط Ctrl+V داخل الإيميل');
-};
-window.openSupervisorEmailPreviewModal = function () {
 const p = window.__lastBranchEmailPayload;
+await copyRichEmailTableToClipboard(p);
+showToast(`✅ تم نسخ جدول فرع (${p.branchLabel}) إلى الحافظة — اضغط Ctrl+V داخل الإيميل`);
+};
+window.openSupervisorEmailPreviewModal = function (customPayload = null) {
+const p = customPayload || window.__lastBranchEmailPayload;
 if (!p) return;
+window.__lastBranchEmailPayload = p;
 let modal = document.getElementById('supervisor-email-preview-modal');
 if (!modal) {
 modal = document.createElement('div');
 modal.id = 'supervisor-email-preview-modal';
-modal.className = 'no-print fixed inset-0 z-[90] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 md:p-5';
+modal.className = 'no-print fixed inset-0 z-[96] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 md:p-5';
 document.body.appendChild(modal);
 }
 const canSaveBranchEmail = p.branchLabel && p.branchLabel !== 'جميع الفروع المعنية';
@@ -14546,7 +14853,8 @@ modal.innerHTML = `
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" onclick="switchAndLaunchCurrentPayloadInClient('gmail', true)" class="allow-user-edit px-3 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-black">📨 فتح في Gmail<\/button>
                 <button type="button" onclick="switchAndLaunchCurrentPayloadInClient('outlook365', true)" class="allow-user-edit px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-black">📘 فتح في Outlook<\/button>
-                <button type="button" onclick="recopyLastSupervisorEmailTable()" class="allow-user-edit px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-600 text-white text-xs font-black">📋 نسخ الجدول<\/button>
+                <button type="button" onclick="openOutlookReadyHtmlDraftEml()" class="allow-user-edit px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black">📩 ملف (.eml)<\/button>
+                <button type="button" onclick="recopyLastSupervisorEmailTable()" class="allow-user-edit px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-600 text-white text-xs font-black">📋 نسخ جدول (${escapeEmailHtml(p.branchLabel)})<\/button>
                 <button type="button" onclick="document.getElementById('supervisor-email-preview-modal')?.remove()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕<\/button>
               <\/div>
             <\/div>
@@ -14566,30 +14874,396 @@ window.saveBranchEmailFromPreviewModal = async function () {
 const p = window.__lastBranchEmailPayload;
 if (!p) return;
 const val = (document.getElementById('preview-modal-branch-email-inp')?.value || '').trim();
+await saveSupervisorEmailForSingleBranch(p.branchLabel, p.regionLabel, val);
+document.getElementById('supervisor-email-preview-modal')?.remove();
+sendBranchSupervisorCarsEmail(p.branchName, p.mode);
+};
+
+async function saveSupervisorEmailForSingleBranch(branchLabel, regionLabel, rawEmailsVal) {
+const cleanVal = String(rawEmailsVal || '').trim();
 if (!Array.isArray(state.branchDirectory)) state.branchDirectory = [];
-const targetCanon = normalizeBranchCanonicalKey(p.branchLabel);
-const found = state.branchDirectory.find(b => normalizeBranchCanonicalKey(b.name) === targetCanon);
+const targetExact = normalizeBranchCanonicalKey(branchLabel);
+const targetId = normalizeSingleBranchEmailId(branchLabel);
+let found = state.branchDirectory.find(b => normalizeBranchCanonicalKey(b.name) === targetExact);
+if (!found && targetId) {
+found = state.branchDirectory.find(b => normalizeSingleBranchEmailId(b.name) === targetId);
+}
 if (found) {
-found.emails = val;
+found.emails = cleanVal;
 } else {
-state.branchDirectory.push({ name: p.branchLabel, region: p.regionLabel || 'غير محدد', emails: val });
+state.branchDirectory.push({ name: branchLabel, region: regionLabel || 'غير محدد', emails: cleanVal });
 }
 if (typeof renderDirectoryTable === 'function') renderDirectoryTable();
 if (typeof renderDelayedPage === 'function') renderDelayedPage();
 await persistActiveDataset();
-document.getElementById('supervisor-email-preview-modal')?.remove();
-sendBranchSupervisorCarsEmail(p.branchName, p.mode);
+}
+
+// =========================================================================
+// مركز إرسال إيميلات الفروع (كل فرع بما يخصه — جدول مستقل وإيميل مستقل ونسخ مستقل لكل فرع)
+// =========================================================================
+let branchEmailCursorIdx = 0;
+
+function resolveEffectiveEmailClientForQueue(forcedClient = '') {
+const pref = forcedClient || getSavedOpenEmailPref();
+return (pref && pref !== 'ask') ? pref : 'outlook365';
+}
+
+window.onMultiBranchModalClientChange = function (val) {
+setSavedOpenEmailPref(val);
+renderMultiBranchEmailQueueModalRows();
 };
+
+window.saveQueueRowBranchEmail = async function (idx, valInput) {
+const queue = state.branchEmailQueue || [];
+const item = queue[idx];
+if (!item) return;
+const inp = document.getElementById(`mb-email-inp-${idx}`);
+const val = valInput !== undefined ? String(valInput).trim() : String(inp?.value || '').trim();
+await saveSupervisorEmailForSingleBranch(item.branchLabel, item.regionLabel, val);
+const rebuilt = buildBranchSupervisorEmailPayload(item.branchName, item.mode);
+queue[idx] = { ...rebuilt, branchId: item.branchId, _status: item._status };
+renderMultiBranchEmailQueueModalRows();
+showToast(`✅ تم حفظ إيميل فرع (${item.branchLabel})`);
+};
+
+window.copySingleQueueBranchTableOnly = async function (idx) {
+const queue = state.branchEmailQueue || [];
+const item = queue[idx];
+if (!item) return;
+window.__lastBranchEmailPayload = item;
+await copyRichEmailTableToClipboard(item);
+branchEmailCursorIdx = idx;
+renderMultiBranchEmailQueueModalRows();
+if (window.__multiBranchNavigatorActive) renderMultiBranchFloatingNavigator();
+showToast(`📋 تم نسخ جدول فرع (${item.branchLabel}) فقط (${item.totalCars} سيارة) — جاهز للصق Ctrl+V`);
+};
+
+window.previewSingleQueueBranchEmail = function (idx) {
+const queue = state.branchEmailQueue || [];
+const item = queue[idx];
+if (!item) return;
+window.openSupervisorEmailPreviewModal(item);
+};
+
+window.downloadSingleQueueBranchEml = function (idx) {
+const queue = state.branchEmailQueue || [];
+const item = queue[idx];
+if (!item) return;
+window.openOutlookReadyHtmlDraftEml(item);
+item._status = 'sent';
+renderMultiBranchEmailQueueModalRows();
+};
+
+window.downloadAllBranchesSeparateEmlDrafts = async function () {
+const queue = state.branchEmailQueue || [];
+if (!queue.length) return;
+showToast(`📩 جاري تجهيز وتنزيل (${queue.length}) ملف مسودة Outlook مستقل — كل فرع بما يخصه...`);
+for (let i = 0; i < queue.length; i++) {
+const item = queue[i];
+window.openOutlookReadyHtmlDraftEml(item);
+item._status = 'sent';
+renderMultiBranchEmailQueueModalRows();
+await new Promise(r => setTimeout(r, 340));
+}
+showToast(`✅ تم تنزيل (${queue.length}) مسودة إيميل Outlook مستقلة — كل فرع بجدوله وإيميله الخاص`);
+};
+
+window.sendSingleQueueBranchEmailNow = async function (idx, forcedClient = '') {
+const queue = state.branchEmailQueue || [];
+const item = queue[idx];
+if (!item) return;
+const inp = document.getElementById(`mb-email-inp-${idx}`);
+if (inp) {
+const typed = inp.value.trim();
+const currentJoined = (item.emails || []).join(', ');
+if (typed !== currentJoined) {
+await saveSupervisorEmailForSingleBranch(item.branchLabel, item.regionLabel, typed);
+const rebuilt = buildBranchSupervisorEmailPayload(item.branchName, item.mode);
+queue[idx] = { ...rebuilt, branchId: item.branchId, _status: item._status };
+}
+}
+const freshItem = queue[idx];
+const savedPref = forcedClient || getSavedOpenEmailPref();
+if (savedPref === 'ask') {
+window.__lastBranchEmailPayload = freshItem;
+await copyRichEmailTableToClipboard(freshItem);
+freshItem._status = 'sent';
+branchEmailCursorIdx = idx;
+renderMultiBranchEmailQueueModalRows();
+showFirstTimeOpenEmailPickerModal(freshItem);
+return;
+}
+freshItem._status = 'sent';
+branchEmailCursorIdx = idx;
+window.__multiBranchNavigatorActive = true;
+await executeOpenEmailClientTarget(freshItem, savedPref);
+renderMultiBranchEmailQueueModalRows();
+renderMultiBranchFloatingNavigator();
+};
+
+window.sendNextPendingBranchEmailInQueue = async function () {
+const queue = state.branchEmailQueue || [];
+if (!queue.length) return;
+let nextIdx = queue.findIndex(x => x._status !== 'sent');
+if (nextIdx < 0) {
+showToast('✅ تم فتح ونسخ إيميلات جميع الفروع في القائمة بالكامل!');
+renderMultiBranchEmailQueueModalRows();
+renderMultiBranchFloatingNavigator();
+return;
+}
+await window.sendSingleQueueBranchEmailNow(nextIdx);
+document.getElementById(`mb-email-row-${nextIdx}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+};
+
+window.resetAllBranchesQueueStatus = function () {
+(state.branchEmailQueue || []).forEach(x => { x._status = 'pending'; });
+branchEmailCursorIdx = 0;
+renderMultiBranchEmailQueueModalRows();
+if (window.__multiBranchNavigatorActive) renderMultiBranchFloatingNavigator();
+showToast('↺ تمت إعادة ضبط حالة الإرسال لجميع الفروع');
+};
+
+window.closeMultiBranchEmailModal = function () {
+document.getElementById('multi-branch-email-modal')?.classList.add('hidden');
+};
+
+window.reopenMultiBranchEmailModal = function () {
+const modal = document.getElementById('multi-branch-email-modal');
+if (modal) {
+modal.classList.remove('hidden');
+renderMultiBranchEmailQueueModalRows();
+}
+};
+
+window.closeMultiBranchFloatingNavigator = function () {
+window.__multiBranchNavigatorActive = false;
+document.getElementById('multi-branch-email-floating-nav')?.remove();
+};
+
+function renderMultiBranchFloatingNavigator() {
+const queue = state.branchEmailQueue || [];
+if (!queue.length || !window.__multiBranchNavigatorActive) {
+document.getElementById('multi-branch-email-floating-nav')?.remove();
+return;
+}
+document.getElementById('supervisor-email-assistant-bar')?.remove();
+let nav = document.getElementById('multi-branch-email-floating-nav');
+if (!nav) {
+nav = document.createElement('div');
+nav.id = 'multi-branch-email-floating-nav';
+nav.className = 'no-print fixed bottom-4 left-4 z-[88] max-w-[95vw] w-[540px] bg-slate-900 text-white rounded-2xl shadow-2xl border-2 border-emerald-500/80 p-3.5 space-y-2.5';
+document.body.appendChild(nav);
+}
+const sentCount = queue.filter(x => x._status === 'sent').length;
+const currentItem = queue[branchEmailCursorIdx] || window.__lastBranchEmailPayload || queue[0];
+const nextIdx = queue.findIndex(x => x._status !== 'sent');
+const nextItem = nextIdx >= 0 ? queue[nextIdx] : null;
+nav.innerHTML = `
+  <div class="flex items-start justify-between gap-2">
+    <div class="text-xs leading-relaxed">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-black">تم إنجاز ${sentCount} من ${queue.length} فرع</span>
+        <span class="font-black text-amber-300">📋 المنسوخ بالحافظة الآن: فرع ${escapeEmailHtml(currentItem.branchLabel)} (${currentItem.totalCars} سيارة)</span>
+      </div>
+      <div class="text-[11px] text-slate-300 font-bold mt-1">اضغط <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-white">Ctrl+A</kbd> ثم <kbd class="px-1.5 py-0.5 rounded bg-white/15 text-white">Ctrl+V</kbd> داخل إيميل فرع (${escapeEmailHtml(currentItem.branchLabel)})، ثم اضغط الفرع التالي بالأسفل.</div>
+    </div>
+    <button type="button" onclick="closeMultiBranchFloatingNavigator()" class="allow-user-edit w-7 h-7 shrink-0 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-black text-xs">✕</button>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-slate-700">
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button type="button" onclick="recopyLastSupervisorEmailTable()" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-black transition">📋 إعادة نسخ (${escapeEmailHtml(currentItem.branchLabel)})</button>
+      <button type="button" onclick="reopenMultiBranchEmailModal()" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-600 text-white text-[11px] font-black transition">🗂️ قائمة الفروع (${sentCount}/${queue.length})</button>
+    </div>
+    ${nextItem
+      ? `<button type="button" onclick="sendNextPendingBranchEmailInQueue()" class="allow-user-edit px-3.5 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-600 text-white text-xs font-black shadow transition">⏭️ التالي: إرسال ونسخ (${escapeEmailHtml(nextItem.branchLabel)} — ${nextItem.totalCars})</button>`
+      : `<span class="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-black">✅ اكتملت جميع الفروع</span>`
+    }
+  </div>
+`;
+}
+
+function renderMultiBranchEmailQueueModalRows() {
+const modal = document.getElementById('multi-branch-email-modal');
+if (!modal) return;
+const queue = state.branchEmailQueue || [];
+const totalBranches = queue.length;
+const sentBranches = queue.filter(x => x._status === 'sent').length;
+const pendingBranches = Math.max(0, totalBranches - sentBranches);
+const totalCarsAll = queue.reduce((s, x) => s + (Number(x.totalCars) || 0), 0);
+const pct = totalBranches > 0 ? Math.round((sentBranches / totalBranches) * 100) : 0;
+
+const statTotEl = document.getElementById('mb-email-stat-total');
+const statSentEl = document.getElementById('mb-email-stat-sent');
+const statPendEl = document.getElementById('mb-email-stat-pending');
+const statCarsEl = document.getElementById('mb-email-stat-cars');
+const barEl = document.getElementById('mb-email-progress-bar');
+const nextBtnEl = document.getElementById('mb-email-next-btn');
+
+if (statTotEl) statTotEl.textContent = totalBranches;
+if (statSentEl) statSentEl.textContent = sentBranches;
+if (statPendEl) statPendEl.textContent = pendingBranches;
+if (statCarsEl) statCarsEl.textContent = totalCarsAll;
+if (barEl) barEl.style.width = `${pct}%`;
+
+const nextPendingIdx = queue.findIndex(x => x._status !== 'sent');
+if (nextBtnEl) {
+if (nextPendingIdx >= 0) {
+const nb = queue[nextPendingIdx];
+nextBtnEl.innerHTML = `⏭️ إرسال ونسخ الفرع التالي (${nextPendingIdx + 1}/${totalBranches}): ${escapeEmailHtml(nb.branchLabel)} (${nb.totalCars} سيارة)`;
+nextBtnEl.classList.remove('opacity-60');
+} else {
+nextBtnEl.innerHTML = `✅ تم فتح ونسخ جميع الفروع (${totalBranches}/${totalBranches})`;
+nextBtnEl.classList.add('opacity-60');
+}
+}
+
+const listContainer = document.getElementById('mb-email-rows-body');
+if (!listContainer) return;
+
+listContainer.innerHTML = queue.map((item, idx) => {
+const isSent = item._status === 'sent';
+const isCurrentClipboard = window.__lastBranchEmailPayload && window.__lastBranchEmailPayload.branchId === item.branchId;
+const delCnt = item.delayedList?.length || 0;
+const nearCnt = item.nearList?.length || 0;
+const emailsStr = (item.emails || []).join(', ');
+return `
+  <div id="mb-email-row-${idx}" class="rounded-2xl border-2 p-3.5 transition ${isCurrentClipboard ? 'bg-emerald-50/70 border-emerald-500 shadow-xs' : (isSent ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-200 hover:border-blue-400')}">
+    <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="w-7 h-7 rounded-lg ${isSent ? 'bg-[#009e49] text-white' : 'bg-slate-900 text-white'} text-xs font-black flex items-center justify-center">${idx + 1}</span>
+        <div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs sm:text-sm font-black text-slate-900">🏢 فرع ${escapeEmailHtml(item.branchLabel)}</span>
+            ${item.regionLabel ? `<span class="text-[10.5px] font-bold text-slate-500">(${escapeEmailHtml(item.regionLabel)})</span>` : ''}
+            ${delCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 text-[10.5px] font-black">🚗 متأخرة: ${delCnt}</span>` : ''}
+            ${nearCnt > 0 ? `<span class="px-2 py-0.5 rounded-full bg-orange-100 text-orange-900 text-[10.5px] font-black">⏳ شارفت: ${nearCnt}</span>` : ''}
+            <span class="px-2 py-0.5 rounded-full bg-slate-800 text-white text-[10.5px] font-black">الإجمالي: ${item.totalCars} سيارة</span>
+            ${isCurrentClipboard ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">📋 منسوخ بالحافظة الآن</span>` : (isSent ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10px] font-black">✅ تم الفتح</span>` : '')}
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="sendSingleQueueBranchEmailNow(${idx})" class="allow-user-edit px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-2xs transition">📧 إرسال ونسخ هذا الفرع</button>
+        <button type="button" onclick="copySingleQueueBranchTableOnly(${idx})" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-[11px] font-black transition" title="نسخ جدول هذا الفرع فقط للحافظة">📋 نسخ الجدول</button>
+        <button type="button" onclick="downloadSingleQueueBranchEml(${idx})" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black transition" title="تنزيل مسودة Outlook جاهزة بالجدول المنسق لهذا الفرع">📩 .eml</button>
+        <button type="button" onclick="previewSingleQueueBranchEmail(${idx})" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[11px] font-black transition">👁️ معاينة</button>
+      </div>
+    </div>
+    <div class="mt-2.5 pt-2 border-t border-slate-200/80 flex flex-wrap items-center gap-2">
+      <span class="text-[11px] font-black ${item.emails.length ? 'text-emerald-800' : 'text-rose-700'}">${item.emails.length ? '✉️ إيميل مشرف الفرع:' : '⚠️ أدخل إيميل الفرع:'}</span>
+      <input type="text" id="mb-email-inp-${idx}" dir="ltr" value="${escapeEmailHtml(emailsStr)}" onchange="saveQueueRowBranchEmail(${idx}, this.value)" placeholder="branch.supervisor@albassami.com" class="allow-user-edit flex-1 min-w-[220px] px-2.5 py-1 h-7 rounded-lg border ${item.emails.length ? 'border-slate-300 bg-white' : 'border-amber-400 bg-amber-50/50'} text-xs font-bold text-slate-900 text-left focus:outline-none focus:border-blue-600" />
+      <button type="button" onclick="saveQueueRowBranchEmail(${idx})" class="allow-user-edit px-2.5 h-7 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[10.5px] font-black">💾 حفظ الإيميل</button>
+    </div>
+  </div>`;
+}).join('');
+}
+
+function openMultiBranchEmailDispatchCenter(mode = 'both', forcedClient = '') {
+if (!canCurrentUserSendEmail()) {
+showToast('⚠️ ليس لديك صلاحية إرسال الإيميلات', 'error');
+return;
+}
+const payloads = buildPerBranchEmailPayloadsList(mode);
+if (!payloads.length) {
+showToast('ℹ️ لا توجد فروع لديها سيارات متأخرة أو شارفت على التأخير حالياً', 'error');
+return;
+}
+if (payloads.length === 1) {
+sendBranchSupervisorCarsEmail(payloads[0].branchName, mode, forcedClient);
+return;
+}
+state.branchEmailQueue = payloads;
+branchEmailCursorIdx = 0;
+
+let modal = document.getElementById('multi-branch-email-modal');
+if (!modal) {
+modal = document.createElement('div');
+modal.id = 'multi-branch-email-modal';
+modal.className = 'no-print fixed inset-0 z-[92] bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-2.5 md:p-4';
+document.body.appendChild(modal);
+}
+const modeTitleAr = mode === 'delayed'
+? 'السيارات المتأخرة فقط'
+: (mode === 'near' ? 'سيارات شارفت على التأخير (48س) فقط' : 'شامل: السيارات المتأخرة + شارفت على التأخير');
+const curPref = getSavedOpenEmailPref();
+
+modal.innerHTML = `
+  <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-blue-300 overflow-hidden">
+    <div class="bg-gradient-to-l from-blue-800 via-indigo-800 to-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <h3 class="text-sm md:text-base font-black">📧 مركز إرسال إيميلات الفروع — كل فرع بما يخصه</h3>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-300/40 text-emerald-200 text-[10.5px] font-black">${modeTitleAr}</span>
+        </div>
+        <p class="text-[11px] text-blue-100 font-semibold mt-0.5">يُرسل وينسخ لكل فرع جدوله المستقل فقط وإلى إيميل مشرفه الخاص دون دمج أو خلط مع الفروع الأخرى</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select onchange="onMultiBranchModalClientChange(this.value)" class="open-email-client-selector allow-user-edit px-2.5 py-1.5 rounded-xl bg-white text-slate-900 border border-blue-200 text-xs font-black focus:outline-none cursor-pointer">
+          <option value="ask" ${curPref === 'ask' ? 'selected' : ''}>✉️ البريد: سؤال عند الفتح</option>
+          <option value="gmail" ${curPref === 'gmail' ? 'selected' : ''}>📨 البريد: Gmail ويب</option>
+          <option value="outlook365" ${curPref === 'outlook365' ? 'selected' : ''}>📘 البريد: Outlook 365 ويب</option>
+          <option value="outlook_live" ${curPref === 'outlook_live' ? 'selected' : ''}>🌐 البريد: Outlook.com ويب</option>
+          <option value="desktop" ${curPref === 'desktop' ? 'selected' : ''}>💻 البريد: تطبيق Outlook</option>
+        </select>
+        <button type="button" onclick="closeMultiBranchEmailModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
+      </div>
+    </div>
+
+    <div class="bg-blue-50/90 border-b border-blue-200 px-5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="mb-email-next-btn" onclick="sendNextPendingBranchEmailInQueue()" class="allow-user-edit px-4 py-2 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition">
+          ⏭️ إرسال ونسخ الفرع التالي بالترتيب
+        </button>
+        <button type="button" onclick="downloadAllBranchesSeparateEmlDrafts()" class="allow-user-edit px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black shadow-sm transition" title="تنزيل مسودة Outlook مستقلة (.eml) لكل فرع وبداخلها الجدول الملوّن جاهزاً للإرسال بدون لصق">
+          📩 تنزيل مسودات Outlook لكل فرع (.eml مستقل لكل فرع)
+        </button>
+      </div>
+      <button type="button" onclick="resetAllBranchesQueueStatus()" class="allow-user-edit px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[11px] font-black transition">
+        ↺ تصفير العداد
+      </button>
+    </div>
+
+    <div class="bg-slate-50 border-b border-slate-200 px-5 py-2.5 space-y-1.5 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 font-black">
+        <span class="text-slate-800">📊 تقدم مراسلة الفروع المستحقة (كل فرع ببياناته المستقلة):</span>
+        <div class="flex flex-wrap items-center gap-3 text-[11px]">
+          <span class="text-slate-800">عدد الفروع: <strong id="mb-email-stat-total">0</strong></span>
+          <span class="text-indigo-800">إجمالي السيارات: <strong id="mb-email-stat-cars">0</strong></span>
+          <span class="text-emerald-700">✅ تم الفتح والنسخ: <strong id="mb-email-stat-sent">0</strong></span>
+          <span class="text-amber-700">⏳ متبقي: <strong id="mb-email-stat-pending">0</strong></span>
+        </div>
+      </div>
+      <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+        <div id="mb-email-progress-bar" class="h-full bg-[#009e49] transition-all duration-300" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <div id="mb-email-rows-body" class="p-4 overflow-auto custom-scroll flex-1 space-y-2.5 bg-slate-100/70"></div>
+  </div>
+`;
+modal.classList.remove('hidden');
+renderMultiBranchEmailQueueModalRows();
+}
+window.openMultiBranchEmailDispatchCenter = openMultiBranchEmailDispatchCenter;
+
 function sendBranchSupervisorCarsEmail(branchName = 'ALL', mode = 'both', forcedClient = '') {
 if (!canCurrentUserSendEmail()) {
 showToast('⚠️ ليس لديك صلاحية إرسال الإيميلات', 'error');
 return;
 }
-const payload = buildBranchSupervisorEmailPayload(branchName, mode);
-if (payload.totalCars === 0) {
-showToast(`ℹ️ لا توجد سيارات متأخرة أو شارفت على التأخير لفرع (${payload.branchLabel}) حالياً`, 'error');
+const cleanBr = String(branchName || 'ALL').trim();
+// عند طلب الإرسال لجميع الفروع (ALL)، يفتح مركز إرسال الفروع بحيث يُرسل ويُنسخ لكل فرع ما يخصه فقط!
+if (!cleanBr || cleanBr === 'ALL') {
+openMultiBranchEmailDispatchCenter(mode, forcedClient);
 return;
 }
+const payload = buildBranchSupervisorEmailPayload(cleanBr, mode);
+if (payload.totalCars === 0) {
+showToast(`ℹ️ لا توجد سيارات متأخرة أو شارفت على التأخير مسجلة على فرع (${payload.branchLabel}) حالياً`, 'error');
+return;
+}
+window.__multiBranchNavigatorActive = false;
+document.getElementById('multi-branch-email-floating-nav')?.remove();
 window.__lastBranchEmailPayload = payload;
 const clientPref = forcedClient || getSavedOpenEmailPref();
 if (clientPref === 'ask') {
@@ -14600,12 +15274,16 @@ return;
 executeOpenEmailClientTarget(payload, clientPref);
 }
 window.sendBranchSupervisorCarsEmail = sendBranchSupervisorCarsEmail;
+
 window.sendActiveBranchCarsEmail = function (mode = 'both', forcedClient = '') {
-const activeBr = state.activeDelayedFilter?.branch || 'ALL';
+const activeCat = state.activeDelayedFilter?.category || 'cars';
+const inlineSel = document.getElementById(`inline-delayed-branch-sel-${activeCat}`);
+const activeBr = inlineSel?.value || state.activeDelayedFilter?.branch || 'ALL';
 sendBranchSupervisorCarsEmail(activeBr, mode, forcedClient);
 };
 window.sendDelayedCarsEmailForActiveBranch = function () {
-const activeBr = state.activeDelayedFilter?.branch || 'ALL';
+const inlineSel = document.getElementById('inline-delayed-branch-sel-cars');
+const activeBr = inlineSel?.value || state.activeDelayedFilter?.branch || 'ALL';
 sendBranchSupervisorCarsEmail(activeBr, 'both');
 };
 window.sendEmailToBranchDirectory = function (idx) {
@@ -14635,8 +15313,8 @@ const clean = String(raw || '').trim();
 if (!clean || clean === '-' || clean === 'غير محدد') return;
 const det = detectInternationalCountryName(clean);
 const lbl = det === 'سلطنة عمان' ? 'سلطنة عمان' : clean;
-const ck = normalizeBranchCanonicalKey(lbl);
-if (ck && !map.has(ck)) map.set(ck, lbl);
+const bid = normalizeSingleBranchEmailId(lbl);
+if (bid && !map.has(bid)) map.set(bid, lbl);
 };
 (state.computed?.delayedCars || []).forEach(c => addBr(c.loadBranch));
 (state.computed?.nearDelayedCars || []).forEach(c => addBr(c.loadBranch));
@@ -14645,28 +15323,52 @@ return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'ar'));
 }
 function enhanceDelayedEmailControlsUI() {
 const activeBr = state.activeDelayedFilter?.branch || 'ALL';
+const activeBrId = activeBr === 'ALL' ? 'ALL' : normalizeSingleBranchEmailId(activeBr);
 const branches = getAvailableDelayedBranchesList();
-const optionsHtml = `<option value="ALL">جميع الفروع<\/option>` + branches.map(b =>
-`<option value="${escapeEmailHtml(b)}" ${normalizeBranchCanonicalKey(b) === normalizeBranchCanonicalKey(activeBr) && activeBr !== 'ALL' ? 'selected' : ''}>${escapeEmailHtml(b)}<\/option>`
+const optionsHtml = `<option value="ALL">جميع الفروع (كل فرع بما يخصه)<\/option>` + branches.map(b =>
+`<option value="${escapeEmailHtml(b)}" ${activeBr !== 'ALL' && normalizeSingleBranchEmailId(b) === activeBrId ? 'selected' : ''}>${escapeEmailHtml(b)}<\/option>`
 ).join('');
+
 const matrixSearchInp = document.getElementById('delayed-matrix-search');
-if (matrixSearchInp && matrixSearchInp.parentElement && !document.getElementById('matrix-open-email-pref-wrap')) {
+if (matrixSearchInp && matrixSearchInp.parentElement) {
+if (!document.getElementById('matrix-open-email-pref-wrap')) {
 const span = document.createElement('span');
 span.id = 'matrix-open-email-pref-wrap';
-span.innerHTML = buildOpenEmailSelectorHtml('py-1.5');
+span.className = 'inline-flex flex-wrap items-center gap-1.5';
 matrixSearchInp.parentElement.insertBefore(span, matrixSearchInp);
-} else {
-const existingMatrixWrap = document.getElementById('matrix-open-email-pref-wrap');
-if (existingMatrixWrap) existingMatrixWrap.innerHTML = buildOpenEmailSelectorHtml('py-1.5');
 }
+const wrapM = document.getElementById('matrix-open-email-pref-wrap');
+if (wrapM) {
+wrapM.innerHTML = `
+  <button type="button" onclick="openMultiBranchEmailDispatchCenter('both')" class="allow-user-edit px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-2xs transition whitespace-nowrap" title="إرسال ونسخ إيميلات المتأخرات للفروع بحيث يأخذ كل فرع سياراته وإيميله فقط">📧 إرسال إيميلات الفروع (كل فرع بما يخصه)<\/button>
+  ${buildOpenEmailSelectorHtml('py-1.5')}
+`;
+}
+}
+
 const dirTab = document.getElementById('data-tab-directory');
 const dirBtnsWrap = dirTab?.querySelector('.flex.flex-wrap.items-center.gap-2');
-if (dirBtnsWrap && !document.getElementById('dir-open-email-pref-wrap')) {
+if (dirBtnsWrap) {
+if (!document.getElementById('dir-open-email-pref-wrap')) {
 const span = document.createElement('span');
 span.id = 'dir-open-email-pref-wrap';
-span.innerHTML = buildOpenEmailSelectorHtml('py-1.5');
+span.className = 'inline-flex flex-wrap items-center gap-1.5';
 dirBtnsWrap.insertBefore(span, dirBtnsWrap.firstChild);
 }
+const dirWrap = document.getElementById('dir-open-email-pref-wrap');
+if (dirWrap) {
+dirWrap.innerHTML = `
+  <button type="button" onclick="openMultiBranchEmailDispatchCenter('both')" class="allow-user-edit px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black shadow-2xs transition whitespace-nowrap">📧 إرسال للفروع المستحقة (كل فرع بما يخصه)<\/button>
+  ${buildOpenEmailSelectorHtml('py-1.5')}
+`;
+}
+}
+
+const isAllSelected = activeBr === 'ALL';
+const btnDelayedLbl = isAllSelected ? '📧 إيميلات الفروع (المتأخرة — كل فرع بما يخصه)' : `📧 إيميل فرع (${escapeEmailHtml(activeBr)})`;
+const btnNearLbl = isAllSelected ? '📧 إيميلات الفروع (شارفت — كل فرع بما يخصه)' : `📧 إيميل فرع (${escapeEmailHtml(activeBr)})`;
+const btnBothLbl = isAllSelected ? '📨 إيميل شامل للفروع (كل فرع بما يخصه)' : '📨 إيميل شامل للفرع (المتأخرة + شارفت)';
+
 const secCars = document.getElementById('sec-del-cars');
 if (secCars) {
 const oldBtn = secCars.querySelector('button[onclick*="sendDelayedCarsEmailForActiveBranch"]');
@@ -14679,12 +15381,12 @@ oldBtn.replaceWith(wrap);
 const wrapCars = document.getElementById('enhanced-email-controls-cars');
 if (wrapCars) {
 wrapCars.innerHTML = `
-              <select onchange="onInlineDelayedBranchSelectChange('cars', this.value)" class="allow-user-edit px-2.5 py-1 rounded-xl bg-white border border-rose-300 text-xs font-extrabold text-rose-950 focus:outline-none cursor-pointer" title="اختر الفرع لمراسلة مشرفه">
+              <select id="inline-delayed-branch-sel-cars" onchange="onInlineDelayedBranchSelectChange('cars', this.value)" class="allow-user-edit px-2.5 py-1 rounded-xl bg-white border border-rose-300 text-xs font-extrabold text-rose-950 focus:outline-none cursor-pointer" title="اختر الفرع لمراسلة مشرفه أو جميع الفروع كل فرع بما يخصه">
                 ${optionsHtml}
               <\/select>
               ${buildOpenEmailSelectorHtml()}
-              <button type="button" onclick="sendActiveBranchCarsEmail('delayed')" class="allow-user-edit px-3 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-2xs transition">📧 إيميل (المتأخرة)<\/button>
-              <button type="button" onclick="sendActiveBranchCarsEmail('both')" class="allow-user-edit px-3 py-1 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black shadow-2xs transition" title="إرسال جدول المتأخرة وجدول شارفت على التأخير معاً للإيميل المفتوح">📨 إيميل شامل (المتأخرة + شارفت)<\/button>
+              <button type="button" onclick="sendActiveBranchCarsEmail('delayed')" class="allow-user-edit px-3 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-2xs transition">${btnDelayedLbl}<\/button>
+              <button type="button" onclick="sendActiveBranchCarsEmail('both')" class="allow-user-edit px-3 py-1 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black shadow-2xs transition" title="إرسال جدول المتأخرة وجدول شارفت على التأخير">${btnBothLbl}<\/button>
             `;
 }
 }
@@ -14702,12 +15404,12 @@ pdfBtn.insertAdjacentElement('afterend', wrapNear);
 }
 if (wrapNear) {
 wrapNear.innerHTML = `
-              <select onchange="onInlineDelayedBranchSelectChange('nearcars', this.value)" class="allow-user-edit px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-xs font-extrabold text-orange-950 focus:outline-none cursor-pointer" title="اختر الفرع لمراسلة مشرفه">
+              <select id="inline-delayed-branch-sel-nearcars" onchange="onInlineDelayedBranchSelectChange('nearcars', this.value)" class="allow-user-edit px-2.5 py-1 rounded-xl bg-white border border-orange-300 text-xs font-extrabold text-orange-950 focus:outline-none cursor-pointer" title="اختر الفرع لمراسلة مشرفه أو جميع الفروع كل فرع بما يخصه">
                 ${optionsHtml}
               <\/select>
               ${buildOpenEmailSelectorHtml()}
-              <button type="button" onclick="sendActiveBranchCarsEmail('near')" class="allow-user-edit px-3 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-2xs transition">📧 إيميل (شارفت)<\/button>
-              <button type="button" onclick="sendActiveBranchCarsEmail('both')" class="allow-user-edit px-3 py-1 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black shadow-2xs transition" title="إرسال جدول المتأخرة وجدول شارفت على التأخير معاً للإيميل المفتوح">📨 إيميل شامل (المتأخرة + شارفت)<\/button>
+              <button type="button" onclick="sendActiveBranchCarsEmail('near')" class="allow-user-edit px-3 py-1 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-2xs transition">${btnNearLbl}<\/button>
+              <button type="button" onclick="sendActiveBranchCarsEmail('both')" class="allow-user-edit px-3 py-1 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-black shadow-2xs transition" title="إرسال جدول المتأخرة وجدول شارفت على التأخير">${btnBothLbl}<\/button>
             `;
 }
 }
@@ -14718,34 +15420,46 @@ const headRow = matrixTable?.querySelector('thead tr');
 if (headRow && !headRow.querySelector('.th-supervisor-email')) {
 const th = document.createElement('th');
 th.className = 'th-supervisor-email py-3 px-2.5 bg-blue-50 text-blue-950 border-r border-slate-200 whitespace-nowrap';
-th.textContent = 'إيميل المشرف';
+th.textContent = 'إيميل الفرع';
 headRow.appendChild(th);
 }
 if (matrixBody) {
+const delayedAll = state.computed?.delayedCars || [];
+const nearAll = state.computed?.nearDelayedCars || [];
 Array.from(matrixBody.querySelectorAll('tr')).forEach(tr => {
-if (tr.querySelector('.td-supervisor-email')) return;
 const firstTd = tr.querySelector('td');
 const brName = (firstTd?.textContent || '').trim();
-const td = document.createElement('td');
+let td = tr.querySelector('.td-supervisor-email');
+if (!td) {
+td = document.createElement('td');
 td.className = 'td-supervisor-email py-2 px-2 text-center border-r border-slate-200';
+tr.appendChild(td);
+}
 if (brName) {
-const safeBr = brName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+const safeBr = escapeJsSingleStr(brName);
 const targetInfo = resolveBranchEmailTargets(brName, []);
 const hasSavedEmail = targetInfo.emails.length > 0;
-td.innerHTML = `<button type="button" onclick="sendBranchSupervisorCarsEmail('${safeBr}', 'both')" title="${hasSavedEmail ? 'فتح الإيميل المفتوح مباشرة إلى: ' + escapeEmailHtml(targetInfo.emails.join(', ')) : 'فتح الإيميل المفتوح مباشرة لفرع ' + escapeEmailHtml(brName)}" class="allow-user-edit px-2.5 py-1 rounded-lg ${hasSavedEmail ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-blue-50 hover:bg-blue-600 text-blue-800 hover:text-white border border-blue-200'} text-[11px] font-black shadow-2xs transition whitespace-nowrap">📧 إيميل<\/button>`;
+const brCarsCnt = filterCarsForBranchEmail(delayedAll, brName).length + filterCarsForBranchEmail(nearAll, brName).length;
+if (brCarsCnt > 0) {
+td.innerHTML = `<button type="button" onclick="sendBranchSupervisorCarsEmail('${safeBr}', 'both')" title="${hasSavedEmail ? 'إرسال ونسخ جدول فرع (' + escapeEmailHtml(brName) + ') فقط إلى: ' + escapeEmailHtml(targetInfo.emails.join(', ')) : 'فتح ونسخ جدول فرع (' + escapeEmailHtml(brName) + ') فقط (' + brCarsCnt + ' سيارة)'}" class="allow-user-edit px-2.5 py-1 rounded-lg ${hasSavedEmail ? 'bg-blue-600 hover:bg-blue-700 text-white' : 'bg-blue-50 hover:bg-blue-600 text-blue-800 hover:text-white border border-blue-200'} text-[11px] font-black shadow-2xs transition whitespace-nowrap">📧 إيميل (${brCarsCnt})<\/button>`;
+} else {
+td.innerHTML = `<span class="text-[10.5px] text-slate-300 font-bold">-<\/span>`;
+}
 } else {
 td.textContent = '-';
 }
-tr.appendChild(td);
 });
 }
 if (matrixFoot) {
 const footTr = matrixFoot.querySelector('tr');
-if (footTr && !footTr.querySelector('.td-supervisor-email-foot')) {
-const tdF = document.createElement('td');
+if (footTr) {
+let tdF = footTr.querySelector('.td-supervisor-email-foot');
+if (!tdF) {
+tdF = document.createElement('td');
 tdF.className = 'td-supervisor-email-foot py-2.5 px-2 text-center';
-tdF.innerHTML = `<button type="button" onclick="sendBranchSupervisorCarsEmail('ALL', 'both')" class="allow-user-edit px-2.5 py-1 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-[10.5px] font-black whitespace-nowrap" title="فتح إيميل شامل بجميع السيارات المتأخرة والتي شارفت على التأخير">📧 إيميل الكل<\/button>`;
 footTr.appendChild(tdF);
+}
+tdF.innerHTML = `<button type="button" onclick="openMultiBranchEmailDispatchCenter('both')" class="allow-user-edit px-2.5 py-1 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-[10.5px] font-black whitespace-nowrap" title="فتح مركز إرسال إيميلات الفروع بحيث يُرسل ويُنسخ لكل فرع ما يخصه فقط">📧 إيميل الفروع (كل فرع بما يخصه)<\/button>`;
 }
 }
 }
@@ -14960,6 +15674,7 @@ max-height: 100% !important;
 
 /* تخصيص نافذة تفاصيل صفحة النقل الدولي (#intl-page-detail-section) */
 #intl-page-detail-section.albassami-floating-window:not(.hidden) {
+width: min(1450px, 96vw);
 background: #ffffff !important;
 border: 2.5px solid #d97706 !important;
 }
@@ -15399,11 +16114,19 @@ manualLoads: state.manualLoads
 let __deferredLsTimer = null;
 window.dbSet = async function (key, val) {
 if (key === STORAGE_KEYS.ACTIVE_DATA) {
+const qNew = typeof evaluateSavedDatasetQuality === 'function' ? evaluateSavedDatasetQuality(val) : null;
+if (qNew && !qNew.hasData && !qNew.explicitlyCleared) {
+const existingLs = safeParseStorage(key, null);
+const qEx = typeof evaluateSavedDatasetQuality === 'function' ? evaluateSavedDatasetQuality(existingLs) : null;
+if (qEx && qEx.hasData) {
+return false;
+}
+}
 if (__deferredLsTimer) clearTimeout(__deferredLsTimer);
 __deferredLsTimer = setTimeout(() => {
 __deferredLsTimer = null;
 try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
-}, 900);
+}, 400);
 } else {
 try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
 }
@@ -15765,11 +16488,15 @@ const tbody = document.getElementById('branches-table-body');
 if (!tbody) return;
 const trs = Array.from(tbody.querySelectorAll('tr'));
 if (!trs.length) {
-const hasSearchQuery = Boolean((document.getElementById('branches-table-search')?.value || '').trim());
+const sInp = document.getElementById('branches-table-search');
+const hasSearchQuery = Boolean((sInp?.value || '').trim());
+const resetBtnHtml = hasSearchQuery
+? ` <button type="button" onclick="const el=document.getElementById('branches-table-search');if(el){el.value='';renderBranchesSection();}" class="allow-user-edit mr-2 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black">↺ مسح البحث وإظهار الجدول<\/button>`
+: '';
 const emptyMsg = hasSearchQuery
-? 'لا توجد فروع نشطة مطابقة للبحث الحالي (الفروع الصفرية مخفية تلقائياً)'
-: 'لا توجد فروع نشطة تحتوي على سيارات أو شاحنات حالياً';
-tbody.innerHTML = `<tr class="region-header-row"><td colspan="22" class="py-6 text-center text-xs font-bold text-slate-400">${emptyMsg}<\/td><\/tr>`;
+? 'لا توجد فروع مطابقة لعبارة البحث الحالية'
+: 'لا توجد فروع مضافة في قائمة الفروع حالياً';
+tbody.innerHTML = `<tr class="region-header-row"><td colspan="22" class="py-6 text-center text-xs font-bold text-slate-500">${emptyMsg}${resetBtnHtml}<\/td><\/tr>`;
 return;
 }
 trs.forEach(tr => {
