@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v72-20261214" />
+<meta name="albassami-build-id" content="v74-20261215" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -86,7 +86,7 @@ padding-left: 3.5rem;
 animation-play-state: paused;
 }
 body.read-only-mode :where(input:not([type="checkbox"]):not(.allow-user-edit):not(#ref-date-input):not(#intl-search-input):not(#intl-page-group-search):not(#intl-page-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#maint-search-input):not(#maint-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#branches-table-search):not(#intl-registry-search):not(#manual-load-dest-label)),
-body.read-only-mode :where(select:not(.allow-user-edit):not(#modal-origin-filter):not(#modal-load-filter):not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location):not(#maint-filter-status):not(#intl-page-country-filter):not(#intl-page-type-filter)),
+body.read-only-mode :where(select:not(.allow-user-edit):not(#modal-origin-filter):not(#modal-load-filter):not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location):not(#maint-filter-status):not(#intl-page-country-filter):not(#intl-page-type-filter):not(#ext-page-type-filter)),
 body.read-only-mode:not(.can-upload-files) input[type="file"] {
 pointer-events: none !important;
 opacity: 0.65;
@@ -662,7 +662,7 @@ page-break-inside: avoid !important;
 <div class="min-w-0">
 <div class="text-[11px] font-black text-teal-900 leading-snug">إجمالي الطلبات الخارجية</div>
 <div id="card-total-external" class="text-lg lg:text-[18.5px] font-black text-teal-700 mt-0.5">0</div>
-<div id="card-total-external-sub" class="text-[10px] font-bold text-teal-800/80 mt-0.5">0 طلب</div>
+<div id="card-total-external-sub" class="text-[10px] font-bold text-teal-800/90 mt-0.5 leading-snug">نقل سيارات: 0 | سطحات كبيرة: 0</div>
 </div>
 <span class="text-xl shrink-0">🏭</span>
 </div>
@@ -1514,12 +1514,13 @@ page-break-inside: avoid !important;
 <div class="flex items-center gap-2.5">
 <span class="w-8 h-8 rounded-xl bg-teal-600 text-white font-black flex items-center justify-center text-base shadow-xs shrink-0">🏭</span>
 <div>
-<h2 class="text-xs sm:text-sm md:text-base font-black text-slate-900">إضافة طلب خارجي جديد (الشركات)</h2>
-<p class="text-[10px] sm:text-[11px] text-slate-600 font-semibold">تُضاف الطلبات الجديدة إلى الجدول أدناه وتُحفظ تلقائياً في التطبيق وتُحتسب ضمن الفروع</p>
+<h2 class="text-xs sm:text-sm md:text-base font-black text-slate-900">إدارة وملخص الطلبات الخارجية (الشركات)</h2>
+<p class="text-[10px] sm:text-[11px] text-slate-600 font-semibold">إجمالي وتفصيل طلبات نقل السيارات والسطحات الكبيرة — اضغط على أي بطاقة بالأعلى لفلترة الجدول أو أضف طلباً جديداً</p>
 </div>
 </div>
 <button type="button" onclick="switchMainView('dashboard')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">← العودة إلى لوحة المعلومات</button>
 </div>
+<div id="ext-page-summary-kpis" class="p-3 sm:p-4 bg-white border-b border-teal-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
 <form onsubmit="return addManualExternalRequest(event)" class="p-3.5 sm:p-4 bg-slate-50/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
 <div class="lg:col-span-3">
 <label class="block text-[10.5px] font-black text-slate-700 mb-1">اسم العميل *</label>
@@ -1562,6 +1563,11 @@ page-break-inside: avoid !important;
 </div>
 <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
 <input type="text" id="ext-page-search-input" oninput="renderExternalSection()" placeholder="بحث باسم العميل أو الفرع..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500 flex-1 sm:flex-initial sm:min-w-[185px]" />
+<select id="ext-page-type-filter" onchange="setExternalPageTypeFilter(this.value)" class="allow-user-edit bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] font-extrabold text-slate-800 focus:outline-none focus:border-teal-500 cursor-pointer">
+<option value="ALL">كل الأنواع</option>
+<option value="TRAILER">🚚 نقل سيارات فقط</option>
+<option value="FLATBED">🛻 سطحات كبيرة فقط</option>
+</select>
 <button type="button" onclick="exportExternalRequestsExcel()" class="px-2.5 py-1 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📤 تصدير إكسل</button>
 <button type="button" onclick="exportSinglePagePdf('external')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📄 PDF</button>
 <button type="button" onclick="switchMainView('data', 'upload')" class="px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-[10.5px] font-bold shadow-xs whitespace-nowrap">📤 رفع ملف الطلبات الخارجية</button>
@@ -5896,9 +5902,9 @@ monthBadgeEl.className = 'mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 roun
 monthBadgeEl.innerHTML = `<span>📅 منشئ في الشهر (${ym}): ${cnt}</span>`;
 }
 }
-const extTrucksTotal = (externalRows || []).reduce((s, x) => s + (Number(x.truckCount) || 0), 0);
-setTxt('card-total-external', extTrucksTotal);
-setTxt('card-total-external-sub', `${(externalRows || []).length} طلب`);
+const extStatsDash = computeExternalRequestsBreakdown(externalRows || []);
+setTxt('card-total-external', extStatsDash.totalTrucks);
+setTxt('card-total-external-sub', `نقل سيارات: ${extStatsDash.trailerTrucks} | سطحات كبيرة: ${extStatsDash.flatbedTrucks}`);
 const maintCount = (state.maintenanceTrucks || []).length;
 setTxt('card-total-maintenance', maintCount);
 setTxt('card-total-maintenance-sub', maintCount > 0 ? `${maintCount} شاحنة بالورش المعتمدة` : 'لا توجد شاحنات بالصيانة');
@@ -7246,13 +7252,24 @@ function showBranchExternalDrilldown(branchName) {
 const b = state.computed.branchRows.find(x => x.name === branchName);
 if (!b) return;
 hideModalTruckFiltersUI();
+const extSt = computeExternalRequestsBreakdown(b.bExt || []);
 const body = document.getElementById('modal-body');
 document.getElementById('modal-title').textContent = `الطلبات الخارجية المخصصة — ${branchName}`;
-document.getElementById('modal-subtitle').textContent = `عدد الطلبات: ${(b.bExt || []).length}`;
+document.getElementById('modal-subtitle').textContent = `الإجمالي: ${extSt.totalTrucks} شاحنة (نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks}) — ${extSt.totalOrdersCount} سجل`;
 if (body) {
 body.innerHTML = (b.bExt || []).length ? `<table class="w-full text-xs border-collapse text-right">
           <thead><tr class="bg-slate-100 border-b font-black"><th class="py-2 px-3">#</th><th class="py-2 px-3">العميل</th><th class="py-2 px-3 text-center">عدد الشاحنات</th><th class="py-2 px-3 text-center">النوع</th><th class="py-2 px-3">ملاحظات</th></tr></thead>
           <tbody class="divide-y">${b.bExt.map((x, i) => `<tr><td class="py-2 px-3">${i + 1}</td><td class="py-2 px-3 font-black">${x.clientName}</td><td class="py-2 px-3 text-center font-black">${x.truckCount}</td><td class="py-2 px-3 text-center">${x.truckType}</td><td class="py-2 px-3">${x.notes || '-'}</td></tr>`).join('')}</tbody>
+          <tfoot class="bg-slate-100 border-t-2 border-slate-300 font-black">
+            <tr>
+              <td colspan="2" class="py-2 px-3">الإجمالي (${extSt.totalOrdersCount} طلب)</td>
+              <td class="py-2 px-3 text-center">
+                <div class="text-teal-800">${extSt.totalTrucks}</div>
+                <div class="text-[10px] font-bold text-slate-600">نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks}</div>
+              </td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
         </table>` : `<div class="py-8 text-center text-xs font-bold text-slate-400">لا توجد طلبات خارجية لهذا الفرع</div>`;
 }
 document.getElementById('drilldown-modal')?.classList.remove('hidden');
@@ -7955,7 +7972,10 @@ XLSX.utils.book_append_sheet(wb, ws, 'السيارات_المتأخرة');
 XLSX.writeFile(wb, `السيارات_المتأخرة_${state.refDate}.xlsx`);
 }
 function exportExternalRequestsExcel() {
-const rows = (state.computed.externalRows || []).map((e, i) => ({
+const rawList = state.computed.externalRows || [];
+if (!rawList.length) return showToast('⚠️ لا توجد طلبات خارجية للتصدير', 'error');
+const extSt = computeExternalRequestsBreakdown(rawList);
+const rows = rawList.map((e, i) => ({
 '#': i + 1,
 'اسم العميل': e.clientName || '-',
 'عدد الشاحنات': Number(e.truckCount) || 0,
@@ -7963,7 +7983,14 @@ const rows = (state.computed.externalRows || []).map((e, i) => ({
 'الفرع': e.branchName || '-',
 'ملاحظات': e.notes || '-'
 }));
-if (!rows.length) return showToast('⚠️ لا توجد طلبات خارجية للتصدير', 'error');
+rows.push({
+'#': '',
+'اسم العميل': `الإجمالي الكلي (${extSt.totalOrdersCount} طلب)`,
+'عدد الشاحنات': extSt.totalTrucks,
+'نوع الشاحنات': `نقل سيارات: ${extSt.trailerTrucks} (${extSt.trailerOrdersCount} طلب) | سطحات كبيرة: ${extSt.flatbedTrucks} (${extSt.flatbedOrdersCount} طلب)`,
+'الفرع': '',
+'ملاحظات': ''
+});
 const ws = XLSX.utils.json_to_sheet(rows);
 const wb = XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(wb, ws, 'الطلبات_الخارجية');
@@ -8099,13 +8126,21 @@ bodyHtml = `<table>
           </tr>`).join('')}</tbody>
         </table>`;
 } else if (pageKey === 'external') {
-pageTitle = 'الطلبات الخارجية (الشركات)';
+const extSt = computeExternalRequestsBreakdown(externalRows || []);
+pageTitle = `الطلبات الخارجية (الشركات) — الإجمالي: ${extSt.totalTrucks} (نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks})`;
 bodyHtml = `<table>
           <thead><tr><th>#</th><th>اسم العميل</th><th>عدد الشاحنات</th><th>نوع الشاحنات</th><th>الفرع</th><th>ملاحظات</th></tr></thead>
           <tbody>${(externalRows || []).map((e, i) => `<tr>
             <td>${i + 1}</td><td style="text-align:right;font-weight:900;">${e.clientName || '-'}</td>
-            <td>${e.truckCount || 0}</td><td>${e.truckType || '-'}</td><td>${e.branchName || '-'}</td><td style="text-align:right;">${e.notes || '-'}</td>
+            <td><strong>${e.truckCount || 0}</strong></td><td>${e.truckType || '-'}</td><td>${e.branchName || '-'}</td><td style="text-align:right;">${e.notes || '-'}</td>
           </tr>`).join('')}</tbody>
+          <tfoot>
+            <tr style="background:#ccfbf1;font-weight:900;">
+              <td colspan="2" style="text-align:right;">الإجمالي الكلي (${extSt.totalOrdersCount} طلب)</td>
+              <td>${extSt.totalTrucks}<div style="font-size:9.5px;color:#334155;margin-top:2px;">نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks}</div></td>
+              <td colspan="3" style="text-align:right;font-size:10px;">طلبات نقل السيارات: ${extSt.trailerTrucks} (${extSt.trailerOrdersCount} سجل) | طلبات السطحات الكبيرة: ${extSt.flatbedTrucks} (${extSt.flatbedOrdersCount} سجل)</td>
+            </tr>
+          </tfoot>
         </table>`;
 } else if (pageKey === 'maintenance') {
 pageTitle = 'شاحنات متواجدة بالصيانة';
@@ -10192,8 +10227,11 @@ sheet.innerHTML = `
                 <tfoot>
                   <tr class="bg-teal-100 text-teal-950 font-black border-t-2 border-teal-300 pdf-keep-together">
                     <td colspan="2" class="py-2 px-2.5 text-right">إجمالي شاحنات الطلبات الخارجية (الشركات)</td>
-                    <td class="py-2 px-2 text-teal-900 bg-teal-200/70">${extTotalTrucks}</td>
-                    <td colspan="3"></td>
+                    <td class="py-2 px-2 text-teal-900 bg-teal-200/70">
+                      <div>${extTotalTrucks}</div>
+                      <div class="text-[9px] font-bold text-slate-700 whitespace-nowrap">نقل سيارات: ${computeExternalRequestsBreakdown(externalRows || []).trailerTrucks} | سطحات كبيرة: ${computeExternalRequestsBreakdown(externalRows || []).flatbedTrucks}</div>
+                    </td>
+                    <td colspan="3" class="py-2 px-2.5 text-right text-[9.5px] font-extrabold text-teal-950">نقل سيارات: ${computeExternalRequestsBreakdown(externalRows || []).trailerTrucks} (${computeExternalRequestsBreakdown(externalRows || []).trailerOrdersCount} طلب) | سطحات كبيرة: ${computeExternalRequestsBreakdown(externalRows || []).flatbedTrucks} (${computeExternalRequestsBreakdown(externalRows || []).flatbedOrdersCount} طلب)</td>
                   </tr>
                 </tfoot>
               </table>
@@ -10791,12 +10829,51 @@ async function saveSurplusBranchNote(branchName, val) {
 state.surplusNotes[branchName] = String(val || '').trim();
 await persistActiveDataset();
 }
+function isExternalRowFlatbed(item) {
+if (!item || typeof item !== 'object') return false;
+return item.truckType === 'سطحات كبيرة' || classifyTruckCategory(item.truckType) === 'سطحة كبيرة';
+}
+function computeExternalRequestsBreakdown(rowsInput) {
+const rows = Array.isArray(rowsInput) ? rowsInput : (state.computed?.externalRows || []);
+let totalTrucks = 0, trailerTrucks = 0, flatbedTrucks = 0;
+let trailerOrdersCount = 0, flatbedOrdersCount = 0;
+rows.forEach(x => {
+const cnt = Number(x?.truckCount) || 0;
+totalTrucks += cnt;
+if (isExternalRowFlatbed(x)) {
+flatbedTrucks += cnt;
+flatbedOrdersCount += 1;
+} else {
+trailerTrucks += cnt;
+trailerOrdersCount += 1;
+}
+});
+return {
+totalOrdersCount: rows.length,
+totalTrucks,
+trailerTrucks,
+trailerOrdersCount,
+flatbedTrucks,
+flatbedOrdersCount
+};
+}
+window.computeExternalRequestsBreakdown = computeExternalRequestsBreakdown;
+function setExternalPageTypeFilter(mode) {
+const clean = ['ALL', 'TRAILER', 'FLATBED'].includes(mode) ? mode : 'ALL';
+state.extPageTypeFilter = clean;
+const sel = document.getElementById('ext-page-type-filter');
+if (sel && sel.value !== clean) sel.value = clean;
+renderExternalSection();
+}
+window.setExternalPageTypeFilter = setExternalPageTypeFilter;
 function renderExternalSection() {
 const sec = document.getElementById('sec-external');
 const tbody = document.getElementById('ext-table-body');
 const tfoot = document.getElementById('ext-table-foot');
 const pageBody = document.getElementById('ext-page-table-body');
 const pageFoot = document.getElementById('ext-page-table-foot');
+const kpisEl = document.getElementById('ext-page-summary-kpis');
+const typeSel = document.getElementById('ext-page-type-filter');
 const branchSel = document.getElementById('new-ext-branch');
 const canEditExt = canCurrentUserEditExternalOrders();
 const extViewEl = document.getElementById('view-external');
@@ -10810,11 +10887,53 @@ branchSel.innerHTML = `<option value="-">-- اختر الفرع --</option>` + n
 }
 const list = state.computed.externalRows || [];
 if (sec) sec.classList.add('hidden');
+const activeTypeFilter = ['ALL', 'TRAILER', 'FLATBED'].includes(state.extPageTypeFilter) ? state.extPageTypeFilter : 'ALL';
+if (typeSel && typeSel.value !== activeTypeFilter) typeSel.value = activeTypeFilter;
 const qDash = normalizeArabicText(document.getElementById('ext-search-input')?.value || '');
 const qPage = normalizeArabicText(document.getElementById('ext-page-search-input')?.value || '');
+const searchMatchedPageList = list.filter(x =>
+!qPage ||
+normalizeArabicText(x.clientName).includes(qPage) ||
+normalizeArabicText(x.branchName).includes(qPage) ||
+normalizeArabicText(x.notes).includes(qPage) ||
+normalizeArabicText(x.truckType).includes(qPage)
+);
+const kpiStats = computeExternalRequestsBreakdown(searchMatchedPageList);
+if (kpisEl) {
+const isAll = activeTypeFilter === 'ALL';
+const isTr = activeTypeFilter === 'TRAILER';
+const isFl = activeTypeFilter === 'FLATBED';
+kpisEl.innerHTML = `
+  <div onclick="setExternalPageTypeFilter('ALL')" title="اضغط لعرض جميع الطلبات الخارجية" class="cursor-pointer select-none rounded-xl p-3 bg-teal-50/80 hover:bg-teal-100/80 border ${isAll ? 'border-teal-600 ring-2 ring-teal-400 shadow-xs' : 'border-teal-200'} transition">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-black text-teal-950">🏭 إجمالي الطلبات الخارجية</span>
+      <span class="px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-black">${kpiStats.totalOrdersCount} سجل طلب</span>
+    </div>
+    <div class="text-2xl font-black text-teal-700 mt-1 leading-none">${kpiStats.totalTrucks}</div>
+    <div class="text-[10.5px] font-extrabold text-teal-900/90 mt-1.5 leading-snug">نقل سيارات: ${kpiStats.trailerTrucks} | سطحات كبيرة: ${kpiStats.flatbedTrucks}</div>
+  </div>
+  <div onclick="setExternalPageTypeFilter('${isTr ? 'ALL' : 'TRAILER'}')" title="اضغط لفلترة طلبات نقل السيارات" class="cursor-pointer select-none rounded-xl p-3 bg-blue-50/80 hover:bg-blue-100/80 border ${isTr ? 'border-blue-600 ring-2 ring-blue-400 shadow-xs' : 'border-blue-200'} transition">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-black text-blue-950">🚚 طلبات نقل السيارات</span>
+      <span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black">${kpiStats.trailerOrdersCount} سجل طلب</span>
+    </div>
+    <div class="text-2xl font-black text-blue-700 mt-1 leading-none">${kpiStats.trailerTrucks}</div>
+    <div class="text-[10.5px] font-extrabold text-blue-900/85 mt-1.5 leading-snug">إجمالي شاحنات نقل السيارات المطلوبة (${kpiStats.trailerOrdersCount} طلبات)</div>
+  </div>
+  <div onclick="setExternalPageTypeFilter('${isFl ? 'ALL' : 'FLATBED'}')" title="اضغط لفلترة طلبات السطحات الكبيرة" class="cursor-pointer select-none rounded-xl p-3 bg-amber-50/80 hover:bg-amber-100/80 border ${isFl ? 'border-amber-600 ring-2 ring-amber-400 shadow-xs' : 'border-amber-200'} transition">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-black text-amber-950">🛻 طلبات السطحات الكبيرة</span>
+      <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-black">${kpiStats.flatbedOrdersCount} سجل طلب</span>
+    </div>
+    <div class="text-2xl font-black text-amber-700 mt-1 leading-none">${kpiStats.flatbedTrucks}</div>
+    <div class="text-[10.5px] font-extrabold text-amber-900/85 mt-1.5 leading-snug">إجمالي السطحات الكبيرة المطلوبة (${kpiStats.flatbedOrdersCount} طلبات)</div>
+  </div>
+`;
+}
 const branchOpts = Array.from(new Set((state.branchDirectory || []).map(b => b.name)));
 const buildExtRow = (item, idx, showDelete) => {
-const safeId = String(item.id || idx).replace(/'/g, "\\'");
+const safeId = escapeJsAttrStr(item.id || idx);
+const isFlat = isExternalRowFlatbed(item);
 const optsHtml = [`<option value="-">-</option>`, ...branchOpts.map(bn => `<option value="${bn}" ${normalizeArabicText(bn) === normalizeArabicText(item.branchName) ? 'selected' : ''}>${bn}</option>`)].join('');
 const disAttr = canEditExt ? '' : 'disabled';
 const lockCls = canEditExt ? 'allow-user-edit' : 'opacity-80 cursor-not-allowed bg-slate-50';
@@ -10824,8 +10943,8 @@ return `<tr class="hover:bg-teal-50/30 text-[10.5px]">
           <td class="py-1 px-1.5 text-center"><input type="number" min="1" value="${item.truckCount || 1}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckCount', Number(this.value))" class="w-14 px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-black text-center text-teal-800 bg-white ${lockCls}" /></td>
           <td class="py-1 px-1.5 text-center">
             <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckType', this.value)" class="min-w-[92px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold bg-white ${lockCls}">
-              <option value="نقل سيارات" ${item.truckType !== 'سطحات كبيرة' ? 'selected' : ''}>نقل سيارات</option>
-              <option value="سطحات كبيرة" ${item.truckType === 'سطحات كبيرة' ? 'selected' : ''}>سطحات كبيرة</option>
+              <option value="نقل سيارات" ${!isFlat ? 'selected' : ''}>نقل سيارات</option>
+              <option value="سطحات كبيرة" ${isFlat ? 'selected' : ''}>سطحات كبيرة</option>
             </select>
           </td>
           <td class="py-1 px-1.5 text-center">
@@ -10836,13 +10955,39 @@ return `<tr class="hover:bg-teal-50/30 text-[10.5px]">
         </tr>`;
 };
 const filteredDash = list.filter(x => !qDash || normalizeArabicText(x.clientName).includes(qDash) || normalizeArabicText(x.branchName).includes(qDash));
-const totalDash = filteredDash.reduce((s, x) => s + (Number(x.truckCount) || 0), 0);
+const dashStats = computeExternalRequestsBreakdown(filteredDash);
 if (tbody) tbody.innerHTML = filteredDash.map((x, i) => buildExtRow(x, i, false)).join('');
-if (tfoot) tfoot.innerHTML = `<tr><td colspan="2" class="py-2 px-2.5 text-right">الإجمالي</td><td class="py-2 px-2 text-center text-teal-800">${totalDash}</td><td colspan="3"></td></tr>`;
-const filteredPage = list.filter(x => !qPage || normalizeArabicText(x.clientName).includes(qPage) || normalizeArabicText(x.branchName).includes(qPage));
-const totalPage = filteredPage.reduce((s, x) => s + (Number(x.truckCount) || 0), 0);
-if (pageBody) pageBody.innerHTML = filteredPage.map((x, i) => buildExtRow(x, i, true)).join('');
-if (pageFoot) pageFoot.innerHTML = `<tr><td colspan="2" class="py-2 px-2.5 text-right">الإجمالي</td><td class="py-2 px-2 text-center text-teal-800">${totalPage}</td><td colspan="4"></td></tr>`;
+if (tfoot) tfoot.innerHTML = `<tr>
+  <td colspan="2" class="py-2 px-2.5 text-right">الإجمالي</td>
+  <td class="py-2 px-2 text-center">
+    <div class="text-teal-800 font-black text-xs leading-none">${dashStats.totalTrucks}</div>
+    <div class="text-[9.5px] font-bold text-slate-600 whitespace-nowrap mt-0.5">نقل سيارات: ${dashStats.trailerTrucks} | سطحات كبيرة: ${dashStats.flatbedTrucks}</div>
+  </td>
+  <td colspan="3"></td>
+</tr>`;
+const filteredPage = searchMatchedPageList.filter(x => {
+if (activeTypeFilter === 'TRAILER') return !isExternalRowFlatbed(x);
+if (activeTypeFilter === 'FLATBED') return isExternalRowFlatbed(x);
+return true;
+});
+const pageStats = computeExternalRequestsBreakdown(filteredPage);
+if (pageBody) {
+pageBody.innerHTML = filteredPage.length
+? filteredPage.map((x, i) => buildExtRow(x, i, true)).join('')
+: `<tr><td colspan="7" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد طلبات خارجية مطابقة للفلتر الحالي</td></tr>`;
+}
+if (pageFoot) {
+pageFoot.innerHTML = `<tr>
+  <td colspan="2" class="py-2.5 px-2.5 text-right align-middle">الإجمالي (${pageStats.totalOrdersCount} طلب)</td>
+  <td class="py-2 px-2 text-center align-middle">
+    <div class="text-teal-800 font-black text-xs leading-none">${pageStats.totalTrucks}</div>
+    <div class="text-[9.5px] font-extrabold text-slate-600 whitespace-nowrap mt-1">نقل سيارات: <span class="text-blue-800">${pageStats.trailerTrucks}</span> | سطحات كبيرة: <span class="text-amber-800">${pageStats.flatbedTrucks}</span></div>
+  </td>
+  <td colspan="4" class="py-2 px-2.5 text-right align-middle text-[10px] font-extrabold text-slate-600">
+    🚚 طلبات نقل السيارات: <span class="text-blue-800">${pageStats.trailerTrucks}</span> (${pageStats.trailerOrdersCount} سجل) &nbsp;|&nbsp; 🛻 طلبات السطحات الكبيرة: <span class="text-amber-800">${pageStats.flatbedTrucks}</span> (${pageStats.flatbedOrdersCount} سجل)
+  </td>
+</tr>`;
+}
 }
 async function addManualExternalRequest(e) {
 if (e) e.preventDefault();
@@ -16768,6 +16913,1301 @@ if (document.readyState === 'loading') {
 document.addEventListener('DOMContentLoaded', initFloatingWindowsV69);
 } else {
 initFloatingWindowsV69();
+}
+})();
+</script>
+<!-- منظومة إظهار ساعة التوقف بالفرع للشاحنات في جميع النوافذ + الإرسال الجماعي للواتساب بضغطة واحدة (v73/v74) -->
+<style id="albassami-v73-stop-hours-and-multi-wa-styles">
+#intl-page-detail-section.albassami-floating-window:not(.hidden) {
+width: min(1520px, 97vw);
+}
+#drilldown-modal.albassami-floating-window:not(.hidden) {
+width: min(1340px, 96vw);
+}
+.v73-wa-tpl-chip {
+cursor: pointer;
+transition: all 0.12s ease;
+}
+.v73-wa-tpl-chip.is-active {
+background-color: #009e49 !important;
+color: #ffffff !important;
+border-color: #065f46 !important;
+}
+</style>
+<script id="albassami-v73-stop-hours-and-multi-wa-controller">
+(function () {
+const WA_ONECLICK_MODE_KEY = 'bassami_wa_oneclick_mode_v73';
+const MAX_SIMULTANEOUS_TABS = 15;
+
+function getWaOneClickMode() {
+try {
+const saved = localStorage.getItem(WA_ONECLICK_MODE_KEY);
+if (saved && ['simultaneous', 'autopilot', 'desktop', 'api'].includes(saved)) {
+return saved;
+}
+} catch (e) {}
+return 'simultaneous';
+}
+
+function setWaOneClickMode(mode) {
+const clean = ['simultaneous', 'autopilot', 'desktop', 'api'].includes(mode) ? mode : 'simultaneous';
+try { localStorage.setItem(WA_ONECLICK_MODE_KEY, clean); } catch (e) {}
+document.querySelectorAll('.wa-oneclick-mode-select').forEach(sel => {
+sel.value = clean;
+});
+const labels = {
+simultaneous: '⚡ فتح جميع السائقين بوقت واحد (واتساب ويب)',
+autopilot: '▶️ إرسال تتابعي تلقائي بضغطة واحدة (واتساب ويب)',
+desktop: '💻 فتح سريع عبر تطبيق واتساب (WhatsApp App)',
+api: '🤖 إرسال آلي فوري بالخلفية بوقت واحد (API)'
+};
+if (typeof showToast === 'function') {
+showToast('📲 وضع الضغطة الواحدة للواتساب: ' + (labels[clean] || clean));
+}
+}
+window.getWaOneClickMode = getWaOneClickMode;
+window.setWaOneClickMode = setWaOneClickMode;
+
+function buildWaOneClickModeSelectHtml(extraCls = '') {
+const cur = getWaOneClickMode();
+return `<select onchange="setWaOneClickMode(this.value)" title="اختر طريقة الإرسال الجماعي بضغطة واحدة لأكثر من سائق" class="wa-oneclick-mode-select allow-user-edit px-2.5 py-1 rounded-xl bg-white border border-emerald-400 text-[11px] font-black text-emerald-950 focus:outline-none cursor-pointer ${extraCls}">
+<option value="simultaneous" ${cur === 'simultaneous' ? 'selected' : ''}>⚡ بضغطة واحدة: فتح الجميع بوقت واحد (ويب)<\/option>
+<option value="autopilot" ${cur === 'autopilot' ? 'selected' : ''}>▶️ بضغطة واحدة: إرسال تتابعي تلقائي (ويب)<\/option>
+<option value="desktop" ${cur === 'desktop' ? 'selected' : ''}>💻 بضغطة واحدة: تطبيق واتساب سطح المكتب<\/option>
+<option value="api" ${cur === 'api' ? 'selected' : ''}>🤖 بضغطة واحدة: إرسال خلفي متزامن (API)<\/option>
+<\/select>`;
+}
+window.buildWaOneClickModeSelectHtml = buildWaOneClickModeSelectHtml;
+
+const tripStopLookupCache = { ref: null, len: -1, byCode: new Map(), byTripNo: new Map() };
+function getFastTripStopLookup() {
+const pool = (Array.isArray(state.tripsRaw) && state.tripsRaw.length)
+? state.tripsRaw
+: (state.computed?.allFleetFromTrips || []);
+if (tripStopLookupCache.ref === pool && tripStopLookupCache.len === pool.length) {
+return tripStopLookupCache;
+}
+tripStopLookupCache.ref = pool;
+tripStopLookupCache.len = pool.length;
+tripStopLookupCache.byCode.clear();
+tripStopLookupCache.byTripNo.clear();
+for (let i = 0; i < pool.length; i++) {
+const tr = pool[i];
+if (!tr) continue;
+const ck = normalizeCodeOrPlateKey(tr.truckCode);
+const tn = cleanCellStr(tr.tripNo);
+if (ck && ck !== '-' && !tripStopLookupCache.byCode.has(ck)) tripStopLookupCache.byCode.set(ck, tr);
+if (tn && tn !== '-' && !tripStopLookupCache.byTripNo.has(tn)) tripStopLookupCache.byTripNo.set(tn, tr);
+}
+return tripStopLookupCache;
+}
+
+function getSystemNowMsForStopCalc() {
+const now = new Date();
+const refDt = parseAnyDate(state.refDate) || now;
+if (formatDateYMD(refDt) === formatDateYMD(now)) {
+return now.getTime();
+}
+return new Date(
+refDt.getFullYear(),
+refDt.getMonth(),
+refDt.getDate(),
+now.getHours(),
+now.getMinutes(),
+now.getSeconds()
+).getTime();
+}
+
+function resolveTruckBranchStopInfo(t) {
+if (!t || typeof t !== 'object') {
+return { isStopped: false, stopKind: 'NONE', stopHours: 0, stopMins: 0, stopDate: null, timeStr: '', hoursText: '-', daysPart: '', shortLabel: '-', excelLabel: '-' };
+}
+const maps = getFastTripStopLookup();
+const ck = normalizeCodeOrPlateKey(t.truckCode);
+const tn = cleanCellStr(t.tripNo);
+const matchedTrip = t.matchedTrip || (tn && tn !== '-' && maps.byTripNo.get(tn)) || (ck && ck !== '-' && maps.byCode.get(ck)) || null;
+
+const eff = matchedTrip ? {
+...matchedTrip,
+...t,
+actualDate: t.actualDate || matchedTrip.actualDate,
+proofArrivalDate: t.proofArrivalDate || matchedTrip.proofArrivalDate,
+proofArrivalText: cleanCellStr(t.proofArrivalText) || cleanCellStr(matchedTrip.proofArrivalText),
+expectedDate: t.expectedDate || matchedTrip.expectedDate,
+status: (t.status && t.status !== '-') ? t.status : (matchedTrip.status || '-'),
+lastStop: (t.lastStop && t.lastStop !== '-') ? t.lastStop : (matchedTrip.lastStop || '')
+} : t;
+
+const nowMs = getSystemNowMsForStopCalc();
+const isMaintRow = Boolean(t.workshop && (t.downtimeHours !== undefined || t.downtimeLabel));
+const maintRec = isMaintRow ? t : (typeof getTruckMaintenanceInfo === 'function' ? getTruckMaintenanceInfo(t) : null);
+const hasProof = typeof hasProofOfArrivalRecord === 'function' ? hasProofOfArrivalRecord(eff) : false;
+const atBranch = typeof isTruckCurrentlyAtBranch === 'function' ? isTruckCurrentlyAtBranch(eff) : false;
+
+let isStopped = false;
+let stopKind = 'ROAD';
+let stopDate = null;
+let stopHours = 0;
+
+if (isMaintRow) {
+isStopped = true;
+stopKind = 'MAINT';
+stopDate = parseAnyDate(t.expectedDateObj) || parseAnyDate(t.customEntryDate) || parseAnyDate(eff.actualDate) || parseAnyDate(t.lastActualDateSnapshot);
+stopHours = Number.isFinite(Number(t.downtimeHours))
+? Number(t.downtimeHours)
+: (stopDate ? Math.max(0, Math.floor((nowMs - stopDate.getTime()) / 3600000)) : 0);
+} else if (hasProof) {
+isStopped = true;
+stopKind = 'PROOF';
+stopDate = parseAnyDate(eff.proofArrivalDate) || parseAnyDate(eff.proofArrivalText) || parseAnyDate(eff.actualDate);
+stopHours = stopDate
+? Math.max(0, Math.floor((nowMs - stopDate.getTime()) / 3600000))
+: (Number(t.hoursSinceProof) || 0);
+} else if (atBranch) {
+isStopped = true;
+stopKind = 'BRANCH';
+stopDate = parseAnyDate(eff.actualDate) || parseAnyDate(eff.proofArrivalDate) || parseAnyDate(eff.proofArrivalText);
+if (!stopDate && eff.expectedDate) {
+const expDt = parseAnyDate(eff.expectedDate);
+if (expDt && expDt.getTime() <= nowMs) {
+stopDate = expDt;
+}
+}
+stopHours = stopDate
+? Math.max(0, Math.floor((nowMs - stopDate.getTime()) / 3600000))
+: (Number(t.stopHours) || 0);
+} else if (maintRec) {
+isStopped = true;
+stopKind = 'MAINT';
+stopDate = parseAnyDate(maintRec.customEntryDate) || parseAnyDate(eff.actualDate) || parseAnyDate(maintRec.lastActualDateSnapshot);
+stopHours = stopDate ? Math.max(0, Math.floor((nowMs - stopDate.getTime()) / 3600000)) : 0;
+}
+
+if (!isStopped) {
+return {
+isStopped: false,
+stopKind: 'ROAD',
+stopHours: 0,
+stopMins: 0,
+stopDate: null,
+timeStr: '',
+hoursText: 'في الطريق',
+daysPart: '',
+shortLabel: 'في الطريق',
+excelLabel: 'في الطريق'
+};
+}
+
+const diffMs = stopDate ? Math.max(0, nowMs - stopDate.getTime()) : (stopHours * 3600000);
+const stopMins = stopDate ? Math.max(0, Math.floor((diffMs % 3600000) / 60000)) : 0;
+const days = Math.floor(stopHours / 24);
+const remHours = stopHours % 24;
+let hoursText = `${stopHours} ساعة`;
+if (stopHours === 0 && stopDate && stopMins > 0) {
+hoursText = `أقل من ساعة (${stopMins} د)`;
+} else if (stopHours === 0 && !stopDate) {
+hoursText = 'بالفرع (0 ساعة)';
+}
+const daysPart = days > 0
+? (remHours > 0 ? `(${days}ي و ${remHours}س)` : `(${days} يوم)`)
+: '';
+const timeStr = stopDate ? formatDateTimeStr(stopDate) : '';
+const shortLabel = `${hoursText}${daysPart ? ' ' + daysPart : ''}`;
+const excelLabel = timeStr ? `${shortLabel} | منذ: ${timeStr}` : shortLabel;
+
+return {
+isStopped: true,
+stopKind,
+stopHours,
+stopMins,
+stopDate,
+timeStr,
+hoursText,
+daysPart,
+shortLabel,
+excelLabel
+};
+}
+window.resolveTruckBranchStopInfo = resolveTruckBranchStopInfo;
+
+function renderBranchStopHoursCellHtml(t) {
+const info = resolveTruckBranchStopInfo(t);
+if (!info.isStopped) {
+return `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-400 text-[10px] font-bold whitespace-nowrap">🛣️ في الطريق<\/span>`;
+}
+let badgeCls = 'bg-emerald-100 text-emerald-950 border-emerald-300';
+if (info.stopHours >= 24) {
+badgeCls = 'bg-rose-100 text-rose-900 border-rose-300';
+} else if (info.stopHours >= 3) {
+badgeCls = 'bg-purple-100 text-purple-950 border-purple-300';
+}
+const kindPrefix = info.stopKind === 'PROOF' ? '✅ ' : (info.stopKind === 'MAINT' ? '🔧 ' : '⏱️ ');
+return `<div class="inline-flex flex-col items-center leading-tight">
+<span class="px-2 py-0.5 rounded-md border text-[10.5px] font-black whitespace-nowrap ${badgeCls}">
+${kindPrefix}${info.hoursText}${info.daysPart ? ` <span class="text-[9.5px] opacity-85">${info.daysPart}<\/span>` : ''}
+<\/span>
+${info.timeStr ? `<span class="text-[9px] font-bold text-slate-500 mt-0.5 whitespace-nowrap" dir="ltr" title="تاريخ وساعة بداية التوقف بالفرع">منذ ${info.timeStr}<\/span>` : ''}
+<\/div>`;
+}
+window.renderBranchStopHoursCellHtml = renderBranchStopHoursCellHtml;
+
+const origBuildDriverWaMessage = window.buildDriverWaMessage;
+if (typeof origBuildDriverWaMessage === 'function') {
+window.buildDriverWaMessage = function (template, item = {}) {
+let enrichedItem = item;
+if (item && typeof item === 'object' && item.stopHours === undefined && item.delayHours === undefined && item.hoursSinceProof === undefined) {
+const stopInfo = resolveTruckBranchStopInfo(item);
+if (stopInfo.isStopped && stopInfo.stopHours > 0) {
+enrichedItem = { ...item, stopHours: stopInfo.stopHours };
+}
+}
+return origBuildDriverWaMessage.call(this, template, enrichedItem);
+};
+}
+
+function openWhatsAppDesktopProtocol(phone, text) {
+const cleanPhone = String(phone || '').replace(/\D/g, '');
+if (!cleanPhone) return false;
+const url = `whatsapp://send?phone=${cleanPhone}&text=${encodeURIComponent(String(text || ''))}`;
+const a = document.createElement('a');
+a.href = url;
+a.style.display = 'none';
+document.body.appendChild(a);
+a.click();
+setTimeout(() => a.remove(), 120);
+return true;
+}
+
+window.launchAllRemainingSimultaneousWaWeb = function () {
+const list = state.waQueue || [];
+const pendingItems = [];
+list.forEach((item, idx) => {
+if (!item._status || item._status === 'pending' || item._status === 'failed') {
+pendingItems.push({ item, idx });
+}
+});
+if (!pendingItems.length) {
+showToast('✅ تم فتح جميع محادثات السائقين المحددين بالفعل');
+return;
+}
+const batch = pendingItems.slice(0, MAX_SIMULTANEOUS_TABS);
+let openedNow = 0;
+let blockedDetected = false;
+
+for (let b = 0; b < batch.length; b++) {
+const { item, idx } = batch[b];
+const cleanPhone = String(item.phone || '').replace(/\D/g, '');
+if (!cleanPhone) continue;
+const waWebUrl = `https://web.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(String(item.text || ''))}`;
+const win = window.open(waWebUrl, `albassami_wa_multi_${idx}_${Date.now()}`);
+if (win) {
+item._status = 'opened';
+openedNow++;
+} else {
+blockedDetected = true;
+break;
+}
+}
+
+if (blockedDetected && pendingItems.length > openedNow) {
+if (openedNow === 0 && batch[0]) {
+const firstIt = batch[0].item;
+openDirectWhatsAppWebChat(firstIt.phone, firstIt.text);
+firstIt._status = 'opened';
+openedNow = 1;
+}
+if (typeof window.startSequentialDesktopWaStepper === 'function') {
+window.startSequentialDesktopWaStepper();
+}
+renderWaPopupHintBanner();
+showToast(`▶️ تم فتح السائق الأول وتفعيل الإرسال التلقائي لـ (${list.length}) سائق — اسمح بالـ Popups لفتح الجميع بنفس اللحظة`);
+} else {
+const stillLeft = list.filter(x => !x._status || x._status === 'pending').length;
+if (stillLeft > 0) {
+showToast(`⚡ تم فتح (${openedNow}) محادثة بوقت واحد — متبقي (${stillLeft}) سائق بالدفعة التالية`);
+} else {
+showToast(`⚡ تم فتح جميع محادثات السائقين (${openedNow} سائق) بوقت واحد وبضغطة واحدة!`);
+}
+}
+refreshWaModalAndFloatingUI();
+};
+
+function renderWaPopupHintBanner() {
+setTimeout(() => {
+const nav = document.getElementById('wa-web-floating-navigator');
+if (nav && !nav.querySelector('.v73-popup-tip')) {
+const tip = document.createElement('div');
+tip.className = 'v73-popup-tip bg-amber-500/20 border border-amber-400/50 text-amber-200 rounded-xl px-2.5 py-1.5 text-[10.5px] font-bold leading-relaxed';
+tip.innerHTML = '💡 لفتح جميع السائقين في تبويبات متزامنة بآنٍ واحد: اسمح بـ <strong>النوافذ المنبثقة (Popups)<\/strong> من أيقونة العنوان أعلى المتصفح، أو اترك التتابع التلقائي يعمل الآن.';
+nav.appendChild(tip);
+}
+}, 60);
+}
+
+function refreshWaModalAndFloatingUI() {
+const modal = document.getElementById('wa-queue-modal');
+const list = state.waQueue || [];
+const total = list.length;
+const sent = list.filter(x => x._status === 'sent' || x._status === 'opened').length;
+const failed = list.filter(x => x._status === 'failed').length;
+const pending = Math.max(0, total - sent - failed);
+const pct = total > 0 ? Math.round(((sent + failed) / total) * 100) : 0;
+
+const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+setTxt('wa-stat-total', total);
+setTxt('wa-stat-sent', sent);
+setTxt('wa-stat-failed', failed);
+setTxt('wa-stat-pending', pending);
+const bar = document.getElementById('wa-bulk-progress-bar');
+if (bar) bar.style.width = `${pct}%`;
+
+const body = document.getElementById('wa-queue-body');
+if (body && modal && !modal.classList.contains('hidden')) {
+body.innerHTML = list.map((item, idx) => {
+const st = item._status || 'pending';
+const isDone = st === 'sent' || st === 'opened';
+const badge = st === 'sent'
+? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-400 text-emerald-900 text-[10.5px] font-black">✅ أُرسلت آلياً<\/span>'
+: (st === 'opened'
+? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-400 text-emerald-900 text-[10.5px] font-black">⚡ فُتحت بالواتساب<\/span>'
+: (st === 'failed'
+? '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 border border-rose-400 text-rose-900 text-[10.5px] font-black">❌ تعذر<\/span>'
+: '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10.5px] font-black">⏳ بالانتظار<\/span>'));
+return `<div id="wa-q-row-${idx}" class="border rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs ${isDone ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-slate-50'}">
+<div class="min-w-0 flex-1">
+<div class="flex flex-wrap items-center gap-2">
+<span class="font-black text-slate-900">${idx + 1}. ${item.driverName} — شاحنة (${item.truckCode}) | (${item.tripNo})<\/span>
+${badge}
+<\/div>
+<div class="text-slate-600 font-bold mt-0.5" dir="ltr">${item.rawPhone}<\/div>
+<\/div>
+<div class="flex items-center gap-1.5 shrink-0">
+<button type="button" onclick="openSingleWaQueueRowManual(${idx})" class="allow-user-edit px-3.5 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-[11px] font-black">📲 فتح المحادثة<\/button>
+<\/div>
+<\/div>`;
+}).join('');
+}
+
+let nav = document.getElementById('wa-web-floating-navigator');
+if (total <= 1) {
+nav?.remove();
+return;
+}
+if (!nav) {
+nav = document.createElement('div');
+nav.id = 'wa-web-floating-navigator';
+nav.className = 'no-print fixed bottom-4 right-4 z-[84] max-w-[95vw] w-[490px] bg-slate-900 text-white rounded-2xl shadow-2xl border-2 border-[#009e49] p-3.5 space-y-2.5';
+document.body.appendChild(nav);
+}
+const nextIdx = list.findIndex(x => !x._status || x._status === 'pending');
+const nextDriver = nextIdx >= 0 ? list[nextIdx] : null;
+nav.innerHTML = `
+<div class="flex items-start justify-between gap-2">
+<div class="text-xs min-w-0 flex-1">
+<div class="font-black text-emerald-400 flex items-center gap-1.5">
+<span>🚀 إرسال واتساب متعدد السائقين (${sent} من ${total})<\/span>
+<\/div>
+${nextDriver
+? `<div class="text-[11px] text-amber-300 font-bold mt-0.5 truncate">المتبقي: ${pending} سائق — التالي: ${nextDriver.driverName} (${nextDriver.rawPhone})<\/div>`
+: `<div class="text-[11px] text-emerald-300 font-black mt-0.5">🎉 اكتمل فتح/إرسال جميع محادثات السائقين المحددين (${total} سائق)!<\/div>`}
+<\/div>
+<button type="button" onclick="closeFloatingWaWebNavigator()" class="allow-user-edit w-7 h-7 shrink-0 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-black text-xs">✕<\/button>
+<\/div>
+<div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-700/80">
+${pending > 0 ? `
+<button type="button" onclick="launchAllRemainingSimultaneousWaWeb()" class="allow-user-edit flex-1 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow transition">
+⚡ فتح كل المتبقين معاً (${pending})
+<\/button>
+<button type="button" onclick="sendNextInWaQueue()" class="allow-user-edit px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-600 text-white text-xs font-black shadow transition">
+⏭️ التالي
+<\/button>
+` : ''}
+<button type="button" onclick="startSequentialDesktopWaStepper()" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-[11px] font-black transition">
+▶️ تلقائي
+<\/button>
+<button type="button" onclick="document.getElementById('wa-queue-modal')?.classList.remove('hidden'); refreshWaModalAndFloatingUI();" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-black transition">
+📋 القائمة (${total})
+<\/button>
+<\/div>
+`;
+}
+window.refreshWaModalAndFloatingUI = refreshWaModalAndFloatingUI;
+
+let desktopProtocolTimer = null;
+function launchDesktopAppMultiWa(prepared) {
+if (desktopProtocolTimer) {
+clearInterval(desktopProtocolTimer);
+desktopProtocolTimer = null;
+}
+let idx = 0;
+const step = () => {
+if (idx >= prepared.length) {
+clearInterval(desktopProtocolTimer);
+desktopProtocolTimer = null;
+refreshWaModalAndFloatingUI();
+showToast(`✅ تم إرسال جميع المحادثات (${prepared.length} سائق) إلى تطبيق واتساب سطح المكتب!`);
+return;
+}
+const item = prepared[idx];
+openWhatsAppDesktopProtocol(item.phone, item.text);
+item._status = 'opened';
+idx++;
+refreshWaModalAndFloatingUI();
+};
+step();
+if (prepared.length > 1) {
+desktopProtocolTimer = setInterval(step, 2400);
+showToast(`💻 جاري فتح (${prepared.length}) محادثة تلقائياً في تطبيق واتساب سطح المكتب...`);
+}
+}
+
+const origOpenWaDispatchCenter = window.openWaDispatchCenterWithList;
+window.openWaDispatchCenterWithList = async function (validList, forcedMode = '') {
+if (desktopProtocolTimer) {
+clearInterval(desktopProtocolTimer);
+desktopProtocolTimer = null;
+}
+if (typeof window.stopActiveWaBulkRunner === 'function') {
+window.stopActiveWaBulkRunner();
+}
+const prepared = (validList || []).map(x => ({ ...x, _status: 'pending', _error: '' }));
+if (!prepared.length) return;
+state.waQueue = prepared;
+
+const mode = forcedMode || getWaOneClickMode();
+if (mode === 'api') {
+if (typeof window.startAutomatedApiBulkWaSend === 'function') {
+document.getElementById('wa-queue-modal')?.classList.remove('hidden');
+refreshWaModalAndFloatingUI();
+window.startAutomatedApiBulkWaSend(false);
+return;
+}
+}
+
+if (prepared.length === 1) {
+const single = prepared[0];
+if (mode === 'desktop') {
+openWhatsAppDesktopProtocol(single.phone, single.text);
+} else if (typeof origOpenWaDispatchCenter === 'function') {
+return await origOpenWaDispatchCenter.call(this, validList);
+} else {
+openDirectWhatsAppWebChat(single.phone, single.text);
+}
+single._status = 'opened';
+document.getElementById('wa-web-floating-navigator')?.remove();
+showToast(`📲 تم فتح محادثة السائق (${single.driverName}) مباشرة`);
+return;
+}
+
+if (mode === 'desktop') {
+launchDesktopAppMultiWa(prepared);
+return;
+}
+
+if (mode === 'autopilot') {
+const first = prepared[0];
+openDirectWhatsAppWebChat(first.phone, first.text);
+first._status = 'opened';
+refreshWaModalAndFloatingUI();
+if (typeof window.startSequentialDesktopWaStepper === 'function') {
+window.startSequentialDesktopWaStepper();
+}
+showToast(`▶️ بدأ الإرسال التلقائي بضغطة واحدة لـ (${prepared.length}) سائق في واتساب ويب`);
+return;
+}
+
+window.launchAllRemainingSimultaneousWaWeb();
+};
+
+window.openWaQueueWithItems = function (items, template, forcedMode = '') {
+if (typeof canCurrentUserSendWhatsApp === 'function' && !canCurrentUserSendWhatsApp()) {
+showToast('⚠️ ليس لديك صلاحية إرسال رسائل واتساب', 'error');
+return;
+}
+if (!items || !items.length) {
+showToast('⚠️ يرجى تحديد سائق واحد على الأقل من الجدول أولاً', 'error');
+return;
+}
+const valid = items.map(t => ({
+driverName: formatDriverNameWithCode(t),
+truckCode: t.truckCode || '-',
+tripNo: t.tripNo || '-',
+phone: formatSaPhone(t.driverPhone),
+rawPhone: t.driverPhone || '-',
+text: window.buildDriverWaMessage(template, t)
+})).filter(x => x.phone);
+
+if (!valid.length) {
+showToast('⚠️ لا توجد أرقام جوال صالحة للسائقين المحددين', 'error');
+return;
+}
+window.openWaDispatchCenterWithList(valid, forcedMode);
+};
+
+const origOpenDrilldownWithData = window.openDrilldownWithData;
+if (typeof origOpenDrilldownWithData === 'function') {
+window.openDrilldownWithData = function (title, rows, opts = {}) {
+const tStr = String(title || '');
+const isIntl = Boolean(opts?.isIntlDetails || (Array.isArray(rows) && rows.some(r => r?.isIntlTagged)));
+if (isIntl) {
+state.modalActiveWaTplKey = 'intl';
+} else if (/بالفرع|في الفرع|متوقف|متاحة بالفرع/.test(tStr)) {
+state.modalActiveWaTplKey = 'branch';
+} else if (/متأخر|الطريق/.test(tStr)) {
+state.modalActiveWaTplKey = 'road';
+} else {
+state.modalActiveWaTplKey = 'location';
+}
+state.modalCustomWaTplText = '';
+state.modalShowWaTplEditor = false;
+return origOpenDrilldownWithData.apply(this, arguments);
+};
+}
+
+function getActiveModalDrillWaTemplateText() {
+if (state.modalCustomWaTplText && String(state.modalCustomWaTplText).trim()) {
+return state.modalCustomWaTplText;
+}
+const key = state.modalActiveWaTplKey || 'location';
+return state.waTemplates?.[key] || DEFAULT_WA_TEMPLATES[key] || DEFAULT_WA_TEMPLATES.location;
+}
+
+window.selectModalDrillWaPreset = function (tplKey) {
+state.modalActiveWaTplKey = tplKey;
+state.modalCustomWaTplText = '';
+const box = document.getElementById('modal-drill-wa-tpl-box');
+if (box) {
+box.value = getActiveModalDrillWaTemplateText();
+}
+document.querySelectorAll('#modal-body .v73-wa-tpl-chip').forEach(btn => {
+btn.classList.toggle('is-active', btn.getAttribute('data-tpl-key') === tplKey);
+});
+};
+
+window.toggleModalDrillWaTplEditor = function () {
+state.modalShowWaTplEditor = !state.modalShowWaTplEditor;
+const wrap = document.getElementById('modal-drill-wa-editor-wrap');
+if (wrap) wrap.classList.toggle('hidden', !state.modalShowWaTplEditor);
+};
+
+window.onModalDrillWaTplInput = function (val) {
+state.modalCustomWaTplText = val;
+};
+
+window.updateModalDrillWaSelectedCount = function () {
+const allChks = Array.from(document.querySelectorAll('#modal-body .modal-drill-wa-chk:not(:disabled)'));
+const checkedChks = allChks.filter(c => c.checked);
+const cntEl = document.getElementById('modal-drill-wa-selected-badge');
+if (cntEl) {
+cntEl.textContent = `المحدد: ${checkedChks.length} من ${allChks.length} سائق`;
+}
+const globalMaster = document.getElementById('modal-drill-wa-master-all');
+if (globalMaster) {
+globalMaster.checked = allChks.length > 0 && checkedChks.length === allChks.length;
+}
+document.querySelectorAll('#modal-body table').forEach(tbl => {
+const subMaster = tbl.querySelector('thead .modal-subtable-wa-master');
+if (!subMaster) return;
+const subChks = Array.from(tbl.querySelectorAll('tbody .modal-drill-wa-chk:not(:disabled)'));
+subMaster.checked = subChks.length > 0 && subChks.every(c => c.checked);
+});
+};
+
+window.toggleAllModalDrillWa = function (checked) {
+document.querySelectorAll('#modal-body .modal-drill-wa-chk:not(:disabled)').forEach(c => {
+c.checked = Boolean(checked);
+});
+window.updateModalDrillWaSelectedCount();
+};
+
+window.toggleSubTableModalDrillWa = function (masterEl) {
+const tbl = masterEl?.closest('table');
+if (!tbl) return;
+const checked = Boolean(masterEl.checked);
+tbl.querySelectorAll('tbody .modal-drill-wa-chk:not(:disabled)').forEach(c => {
+c.checked = checked;
+});
+window.updateModalDrillWaSelectedCount();
+};
+
+window.sendSingleModalDrilldownWa = function (rowWaIdx) {
+const t = window.__modalDrilldownWaRows?.[rowWaIdx];
+if (!t) return;
+const tpl = getActiveModalDrillWaTemplateText();
+window.openWaQueueWithItems([t], tpl);
+};
+
+window.sendBulkModalDrilldownWa = function () {
+const pool = window.__modalDrilldownWaRows || [];
+const selected = [];
+document.querySelectorAll('#modal-body .modal-drill-wa-chk:checked').forEach(chk => {
+const idx = Number(chk.getAttribute('data-modal-wa-idx'));
+if (Number.isInteger(idx) && pool[idx]) selected.push(pool[idx]);
+});
+if (!selected.length) {
+showToast('⚠️ يرجى تحديد سائق واحد على الأقل يملك رقم جوال صالح', 'error');
+return;
+}
+const tpl = getActiveModalDrillWaTemplateText();
+window.openWaQueueWithItems(selected, tpl);
+};
+
+window.renderDrilldownTable = function (rows) {
+const body = document.getElementById('modal-body');
+if (!body) return;
+const posHeaderHtml = state.modalOpts?.positionHeaderHtml || '';
+if (!rows || !rows.length) {
+body.innerHTML = `${posHeaderHtml}<div class="py-10 text-center text-xs font-bold text-slate-400">لا توجد سجلات مطابقة للعرض<\/div>`;
+return;
+}
+const sortAscByExpectedDate = (list) => [...list].sort((a, b) => {
+const sA = resolveTruckBranchStopInfo(a);
+const sB = resolveTruckBranchStopInfo(b);
+if (sA.isStopped && sB.isStopped && sB.stopHours !== sA.stopHours) {
+return sB.stopHours - sA.stopHours;
+}
+const dA = a.expectedDate ? (parseAnyDate(a.expectedDate)?.getTime() ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+const dB = b.expectedDate ? (parseAnyDate(b.expectedDate)?.getTime() ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+if (dA !== dB) return dA - dB;
+return String(a.recordNo || a.truckCode || '').localeCompare(String(b.recordNo || b.truckCode || ''), 'ar', { numeric: true });
+});
+
+const isCarList = Boolean(rows[0]?.recordNo || rows[0]?.model);
+if (isCarList) {
+const uniqueModalCars = deduplicateCarsByRecordNo(rows);
+const bySubBranch = {};
+uniqueModalCars.forEach(c => {
+const bName = String(c.loadBranch || c.destBranch || 'غير محدد').trim();
+if (!bySubBranch[bName]) bySubBranch[bName] = [];
+bySubBranch[bName].push(c);
+});
+body.innerHTML = `<div class="space-y-4">${Object.entries(bySubBranch).map(([bName, bCars]) => {
+const sortedCars = [...bCars].sort((a, b) => {
+const dA = a.expectedDate ? (parseAnyDate(a.expectedDate)?.getTime() ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+const dB = b.expectedDate ? (parseAnyDate(b.expectedDate)?.getTime() ?? Number.MAX_SAFE_INTEGER) : Number.MAX_SAFE_INTEGER;
+return dA - dB;
+});
+return `<div class="border border-slate-300 rounded-2xl overflow-hidden bg-white shadow-2xs">
+<div class="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex items-center justify-between">
+<span class="font-black text-xs text-slate-900">📍 الفرع: ${bName}<\/span>
+<span class="px-2.5 py-0.5 rounded-full bg-indigo-600 text-white text-[11px] font-black">${sortedCars.length} سيارة<\/span>
+<\/div>
+<div class="overflow-x-auto">
+<table class="w-full text-xs border-collapse text-right">
+<thead><tr class="bg-slate-50 border-b border-slate-200 font-black">
+<th class="py-2.5 px-3">#<\/th><th class="py-2.5 px-3">رقم السجل<\/th><th class="py-2.5 px-3">اسم العميل<\/th>
+<th class="py-2.5 px-3">الموديل<\/th><th class="py-2.5 px-3 text-center">الحجم<\/th>
+<th class="py-2.5 px-3 text-center">رقم اللوحة<\/th><th class="py-2.5 px-3 text-center">رقم الهيكل<\/th>
+<th class="py-2.5 px-3">فرع التحميل<\/th><th class="py-2.5 px-3">فرع الوصول<\/th><th class="py-2.5 px-3 text-center">أنشئ في<\/th><th class="py-2.5 px-3 text-center">الوصول المتوقع<\/th>
+<\/tr><\/thead>
+<tbody class="divide-y divide-slate-200">${sortedCars.map((c, i) => `
+<tr class="hover:bg-slate-50">
+<td class="py-2 px-3 font-bold">${i + 1}<\/td>
+<td class="py-2 px-3 font-black">${c.recordNo || '-'}<\/td>
+<td class="py-2 px-3">${c.customerName || '-'}<\/td>
+<td class="py-2 px-3 font-bold">${c.model || '-'}<\/td>
+<td class="py-2 px-3 text-center">${c.sizeRaw || '-'}<\/td>
+<td class="py-2 px-3 text-center font-bold text-slate-800">${c.plateNo || '-'}<\/td>
+<td class="py-2 px-3 text-center font-mono font-bold text-slate-800" dir="ltr">${c.chassisNo || '-'}<\/td>
+<td class="py-2 px-3 font-bold">${c.loadBranch || '-'}<\/td>
+<td class="py-2 px-3 font-bold text-blue-900">${c.destBranch || '-'}<\/td>
+<td class="py-2 px-3 text-center font-bold text-emerald-800" dir="ltr">${c.createdAtText || formatDateYMD(c.createdAt)}<\/td>
+<td class="py-2 px-3 text-center font-bold">${formatDateYMD(c.expectedDate)}<\/td>
+<\/tr>`).join('')}<\/tbody>
+<\/table>
+<\/div>
+<\/div>`;
+}).join('')}<\/div>`;
+return;
+}
+
+const canWa = typeof canCurrentUserSendWhatsApp === 'function' ? canCurrentUserSendWhatsApp() : true;
+const isIntlDetailsView = Boolean(state.modalOpts?.isIntlDetails || rows.some(t => t?.isIntlTagged));
+const activeKey = state.modalActiveWaTplKey || (isIntlDetailsView ? 'intl' : 'location');
+const curTplText = getActiveModalDrillWaTemplateText();
+const validPhoneTotal = rows.filter(t => Boolean(formatSaPhone(t.driverPhone))).length;
+
+const bulkBar = canWa ? `
+<div class="mb-3 bg-emerald-50/95 border border-emerald-300 rounded-2xl p-3 space-y-2 text-xs shadow-2xs">
+<div class="flex flex-wrap items-center justify-between gap-2">
+<div class="flex flex-wrap items-center gap-1.5">
+<label class="inline-flex items-center gap-1.5 bg-white border border-emerald-300 px-2.5 py-1 rounded-xl font-black text-emerald-950 cursor-pointer select-none">
+<input type="checkbox" id="modal-drill-wa-master-all" ${validPhoneTotal > 0 ? 'checked' : ''} onchange="toggleAllModalDrillWa(this.checked)" class="allow-user-edit w-4 h-4 accent-[#009e49]" />
+<span>تحديد الكل<\/span>
+<\/label>
+<span id="modal-drill-wa-selected-badge" class="px-2.5 py-1 rounded-xl bg-white border border-emerald-300 text-emerald-900 font-black">المحدد: ${validPhoneTotal} من ${validPhoneTotal} سائق<\/span>
+<div class="inline-flex flex-wrap items-center gap-1 mr-1">
+<button type="button" data-tpl-key="location" onclick="selectModalDrillWaPreset('location')" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'location' ? 'is-active' : ''}">📍 طلب الموقع<\/button>
+<button type="button" data-tpl-key="branch" onclick="selectModalDrillWaPreset('branch')" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'branch' ? 'is-active' : ''}">🏢 توقف بالفرع<\/button>
+<button type="button" data-tpl-key="road" onclick="selectModalDrillWaPreset('road')" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'road' ? 'is-active' : ''}">🛣️ تأخير بالطريق<\/button>
+<button type="button" data-tpl-key="intl" onclick="selectModalDrillWaPreset('intl')" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'intl' ? 'is-active' : ''}">🌐 دولي<\/button>
+<button type="button" onclick="toggleModalDrillWaTplEditor()" class="allow-user-edit px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[10.5px] font-black">✏️ نص الرسالة<\/button>
+<\/div>
+<\/div>
+<div class="flex flex-wrap items-center gap-1.5">
+${buildWaOneClickModeSelectHtml()}
+<button type="button" onclick="sendBulkModalDrilldownWa()" class="allow-user-edit px-4 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow-sm transition">
+🚀 إرسال واتساب للمحددين بضغطة واحدة
+<\/button>
+<\/div>
+<\/div>
+<div id="modal-drill-wa-editor-wrap" class="${state.modalShowWaTplEditor ? '' : 'hidden'} pt-1">
+<textarea id="modal-drill-wa-tpl-box" rows="3" oninput="onModalDrillWaTplInput(this.value)" class="allow-user-edit w-full bg-white border border-emerald-300 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-900 leading-relaxed">${String(curTplText).replace(/</g, '&lt;')}<\/textarea>
+<\/div>
+<\/div>` : '';
+
+const byTruckBranch = {};
+rows.forEach(t => {
+const bName = String((isTruckCurrentlyAtBranch(t) ? ((!isDateOrNumericNoise(t.lastStop)) ? t.lastStop : t.destBranch) : t.destBranch) || t.country || 'غير محدد').trim();
+if (!byTruckBranch[bName]) byTruckBranch[bName] = [];
+byTruckBranch[bName].push(t);
+});
+
+const groupBannerNote = cleanCellStr(state.modalOpts?.groupNote);
+const noteBannerHtml = (isIntlDetailsView && groupBannerNote) ? `
+<div class="mb-3 bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 text-xs font-black text-amber-950">
+📝 ملاحظات البيان: <span class="font-bold text-slate-900">${groupBannerNote}<\/span>
+<\/div>` : '';
+
+window.__modalDrilldownWaRows = [];
+
+body.innerHTML = `${posHeaderHtml}${bulkBar}${noteBannerHtml}<div class="space-y-4">${Object.entries(byTruckBranch).map(([bName, bTrucks]) => {
+const sortedTrucks = sortAscByExpectedDate(bTrucks);
+const subHasValidPhones = sortedTrucks.some(t => Boolean(formatSaPhone(t.driverPhone)));
+const stoppedInGroup = sortedTrucks.filter(t => resolveTruckBranchStopInfo(t).isStopped).length;
+return `
+<div class="border border-slate-300 rounded-2xl overflow-hidden bg-white shadow-2xs">
+<div class="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+<span class="font-black text-xs text-slate-900">📍 الفرع: ${bName}<\/span>
+<div class="flex items-center gap-1.5">
+${stoppedInGroup > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-950 text-[10.5px] font-black">⏱️ متوقفة بالفرع: ${stoppedInGroup}<\/span>` : ''}
+<span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-black">${sortedTrucks.length} شاحنة<\/span>
+<\/div>
+<\/div>
+<div class="overflow-x-auto">
+<table class="w-full text-xs border-collapse text-right">
+<thead><tr class="bg-slate-50 border-b border-slate-200 font-black">
+${canWa ? `<th class="py-2.5 px-2.5 text-center w-9"><input type="checkbox" ${subHasValidPhones ? 'checked' : 'disabled'} onchange="toggleSubTableModalDrillWa(this)" class="modal-subtable-wa-master allow-user-edit w-4 h-4 accent-[#009e49]" /><\/th>` : ''}
+<th class="py-2.5 px-2.5">#<\/th><th class="py-2.5 px-2.5">الرحلة<\/th><th class="py-2.5 px-2.5">الشاحنة<\/th>
+${isIntlDetailsView ? '<th class="py-2.5 px-2.5 text-center">رقم اللوحة<\/th>' : ''}
+<th class="py-2.5 px-2.5 text-center">التصنيف (دولي)<\/th><th class="py-2.5 px-2.5 text-center">النوع<\/th>
+<th class="py-2.5 px-2.5">السائق<\/th><th class="py-2.5 px-2.5 text-center">الجوال (واتساب)<\/th>
+<th class="py-2.5 px-2.5">الانطلاق<\/th><th class="py-2.5 px-2.5">الوصول<\/th>
+<th class="py-2.5 px-2.5 text-center">الوصول المتوقع<\/th>
+<th class="py-2.5 px-2.5 text-center bg-purple-50/80 text-purple-950 whitespace-nowrap">ساعة التوقف بالفرع<\/th>
+<th class="py-2.5 px-2.5 text-center">الحالة<\/th>
+<th class="py-2.5 px-2.5">ملاحظات<\/th>
+${renderTruckLoadTinyThHtml()}
+<\/tr><\/thead>
+<tbody class="divide-y divide-slate-200">${sortedTrucks.map((t, i) => {
+const rowWaIdx = window.__modalDrilldownWaRows.length;
+window.__modalDrilldownWaRows.push(t);
+const phone = formatSaPhone(t.driverPhone);
+const displayDriverName = formatDriverNameWithCode(t);
+const plateVal = resolveTruckPlateNo(t);
+const intlNote = isIntlDetailsView ? cleanCellStr(resolveIntlTruckNote(t)) : '';
+const maintInfo = getTruckMaintenanceInfo(t);
+const maintRedHtml = renderTruckMaintenanceRedNoteHtml(t);
+const modalTruckKey = isIntlDetailsView ? escapeJsAttrStr(getIntlTruckNoteStorageKey(t) || '') : '';
+const modalTruckLbl = escapeJsAttrStr(cleanCellStr(t.truckCode) || '-');
+const modalSavedEntry = isIntlDetailsView ? getSavedIntlTruckNoteEntry(t) : null;
+const modalHasCustom = Boolean(modalSavedEntry && modalSavedEntry.hasCustomNote && cleanCellStr(modalSavedEntry.note));
+const combinedNoteHtml = isIntlDetailsView
+? `${maintRedHtml ? `<div class="mb-0.5">${maintRedHtml}<\/div>` : ''}
+<div class="flex items-center gap-1 min-w-[180px]">
+<input type="text" value="${String(intlNote || '').replace(/"/g, '&quot;')}" oninput="updateIntlTruckNoteLive('${modalTruckKey}', '${modalTruckLbl}', this.value)" onchange="saveIntlTruckNoteByCode('${modalTruckKey}', '${modalTruckLbl}', this.value)" placeholder="تسجيل ملاحظة (${cleanCellStr(t.truckCode) || '-'})..." class="allow-user-edit w-full px-2 py-0.5 h-7 rounded-md border ${modalHasCustom ? 'border-emerald-400 bg-emerald-50/50 text-emerald-950' : 'border-slate-200 bg-white text-slate-900'} text-[11px] font-bold focus:outline-none focus:border-amber-600" />
+<button type="button" onclick="saveIntlTruckNoteFromBtn('${modalTruckKey}', '${modalTruckLbl}', this)" title="تسجيل الملاحظة برقم الشاحنة" class="allow-user-edit shrink-0 px-1.5 h-7 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black">💾<\/button>
+<\/div>`
+: (maintRedHtml || '<span class="text-slate-300">-<\/span>');
+
+return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-slate-50">
+${canWa ? `<td class="py-2 px-2.5 text-center"><input type="checkbox" data-modal-wa-idx="${rowWaIdx}" ${phone ? 'checked' : 'disabled'} onchange="updateModalDrillWaSelectedCount()" class="modal-drill-wa-chk allow-user-edit w-4 h-4 accent-[#009e49]" /><\/td>` : ''}
+<td class="py-2 px-2.5 font-bold">${i + 1}<\/td>
+<td class="py-2 px-2.5 font-black">${t.tripNo || '-'}<\/td>
+<td class="py-2 px-2.5 font-black ${maintInfo ? 'text-red-700' : 'text-blue-800'}">${t.truckCode || '-'}${maintInfo ? ' <span title="في الصيانة">🔧<\/span>' : ''}<\/td>
+${isIntlDetailsView ? `<td class="py-2 px-2.5 text-center font-black text-slate-800">${plateVal}<\/td>` : ''}
+<td class="py-2 px-2.5 text-center">${renderRedIntlBadgeHtml(t)}<\/td>
+<td class="py-2 px-2.5 text-center">${t.truckCategory || '-'}<\/td>
+<td class="py-2 px-2.5 font-bold">${displayDriverName}<\/td>
+<td class="py-2 px-2.5 text-center whitespace-nowrap" dir="ltr">
+${phone ? `<div class="inline-flex items-center gap-1.5">
+<span class="font-bold">${t.driverPhone}<\/span>
+${canWa ? `<button type="button" onclick="sendSingleModalDrilldownWa(${rowWaIdx})" class="allow-user-edit px-2 py-0.5 rounded bg-[#009e49] hover:bg-emerald-700 text-white font-black text-[10.5px] transition">📲 واتساب<\/button>` : ''}
+<\/div>` : (t.driverPhone || '-')}
+<\/td>
+<td class="py-2 px-2.5">${t.originBranch || '-'}<\/td>
+<td class="py-2 px-2.5 font-bold text-blue-900">${t.destBranch || t.country || '-'}<\/td>
+<td class="py-2 px-2.5 text-center font-bold whitespace-nowrap">${formatDateYMD(t.expectedDate || t.entryDate)}<\/td>
+<td class="py-2 px-2.5 text-center whitespace-nowrap">${renderBranchStopHoursCellHtml(t)}<\/td>
+<td class="py-2 px-2.5 text-center">${t.status || '-'}<\/td>
+<td class="py-2 px-2.5">${combinedNoteHtml}<\/td>
+${renderTruckLoadTinyTdHtml(t)}
+<\/tr>`;
+}).join('')}<\/tbody>
+<\/table>
+<\/div>
+<\/div>`;
+}).join('')}<\/div>`;
+};
+
+function upgradeStaticTruckTableHeadersAndBarsV73() {
+const intlHeadTr = document.querySelector('#intl-page-detail-section table thead tr');
+if (intlHeadTr && !intlHeadTr.querySelector('.v73-intl-stop-th')) {
+const ths = Array.from(intlHeadTr.children);
+const notesTh = ths.find(th => (th.textContent || '').includes('ملاحظات الشاحنة'));
+const th = document.createElement('th');
+th.className = 'v73-intl-stop-th py-2 px-2 text-center whitespace-nowrap bg-purple-50 text-purple-950';
+th.textContent = 'ساعة التوقف بالفرع';
+if (notesTh) intlHeadTr.insertBefore(th, notesTh);
+else intlHeadTr.appendChild(th);
+}
+const intlBulkBtn = document.querySelector('#intl-page-detail-section button[onclick*="sendBulkIntlPageWhatsApp"]');
+if (intlBulkBtn && intlBulkBtn.parentElement && !document.getElementById('v73-intl-wa-mode-wrap')) {
+intlBulkBtn.textContent = '🚀 إرسال واتساب للمحددين بضغطة واحدة';
+const span = document.createElement('span');
+span.id = 'v73-intl-wa-mode-wrap';
+span.className = 'inline-flex items-center gap-1';
+span.innerHTML = `<span id="intl-page-wa-selected-count" class="px-2 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-900 text-[10.5px] font-black whitespace-nowrap">المحدد: 0<\/span>${buildWaOneClickModeSelectHtml('text-[10.5px]')}`;
+intlBulkBtn.parentElement.insertBefore(span, intlBulkBtn);
+}
+
+const proofThs = Array.from(document.querySelectorAll('#sec-del-proof table thead th'));
+const proofDurTh = proofThs.find(th => (th.textContent || '').trim() === 'المدة');
+if (proofDurTh) proofDurTh.textContent = 'ساعة التوقف بالفرع';
+
+const branchThs = Array.from(document.querySelectorAll('#sec-del-branch table thead th'));
+const branchDurTh = branchThs.find(th => (th.textContent || '').trim() === 'مدة التوقف');
+if (branchDurTh) branchDurTh.textContent = 'ساعة التوقف بالفرع';
+
+const roadHeadTr = document.querySelector('#sec-del-trucks table thead tr');
+if (roadHeadTr && !roadHeadTr.querySelector('.v73-road-stop-th')) {
+const rThs = Array.from(roadHeadTr.children);
+const statusTh = rThs.find(th => (th.textContent || '').trim() === 'الحالة');
+const th = document.createElement('th');
+th.className = 'v73-road-stop-th py-3 px-3 text-center whitespace-nowrap bg-purple-50 text-purple-950';
+th.textContent = 'ساعة التوقف بالفرع';
+if (statusTh) roadHeadTr.insertBefore(th, statusTh);
+else roadHeadTr.appendChild(th);
+}
+
+const delIntlHeadTr = document.querySelector('#sec-del-intl table thead tr');
+if (delIntlHeadTr && !delIntlHeadTr.querySelector('.v73-delintl-stop-th')) {
+const dThs = Array.from(delIntlHeadTr.children);
+const statusTh = dThs.find(th => (th.textContent || '').trim() === 'الحالة');
+const th = document.createElement('th');
+th.className = 'v73-delintl-stop-th py-3 px-3 text-center whitespace-nowrap bg-purple-50 text-purple-950';
+th.textContent = 'ساعة التوقف بالفرع';
+if (statusTh) delIntlHeadTr.insertBefore(th, statusTh);
+else delIntlHeadTr.appendChild(th);
+}
+
+[
+{ sec: '#sec-del-proof', fn: 'sendBulkProofArrivalWa' },
+{ sec: '#sec-del-trucks', fn: 'sendBulkDelayedWhatsApp' },
+{ sec: '#sec-del-branch', fn: 'sendBulkDelayedBranchWa' },
+{ sec: '#sec-del-intl', fn: 'sendBulkDelayedIntlWhatsApp' }
+].forEach(({ sec, fn }) => {
+const btn = document.querySelector(`${sec} button[onclick*="${fn}"]`);
+if (btn && btn.parentElement && !btn.parentElement.querySelector('.v73-del-wa-mode-host')) {
+btn.textContent = '🚀 إرسال واتساب للمحددين بضغطة واحدة';
+const host = document.createElement('span');
+host.className = 'v73-del-wa-mode-host inline-flex items-center';
+host.innerHTML = buildWaOneClickModeSelectHtml();
+btn.parentElement.insertBefore(host, btn);
+}
+});
+
+document.querySelectorAll('#view-maintenance table thead th, #sec-maintenance table thead th').forEach(th => {
+if ((th.textContent || '').trim() === 'مدة التوقف') {
+th.textContent = 'ساعة التوقف بالفرع / الصيانة';
+}
+});
+const maintBulkBtn = document.querySelector('#view-maintenance button[onclick*="sendBulkMaintenanceWhatsApp"]');
+if (maintBulkBtn && maintBulkBtn.parentElement && !document.getElementById('v73-maint-wa-mode-wrap')) {
+maintBulkBtn.textContent = '🚀 واتساب للمحددين بضغطة واحدة';
+const span = document.createElement('span');
+span.id = 'v73-maint-wa-mode-wrap';
+span.className = 'inline-flex items-center gap-1';
+span.innerHTML = `<span id="maint-page-wa-selected-count" class="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-[10.5px] font-black whitespace-nowrap">المحدد: 0<\/span>${buildWaOneClickModeSelectHtml('text-[10.5px]')}`;
+maintBulkBtn.parentElement.insertBefore(span, maintBulkBtn);
+}
+
+const nextWaBtn = document.querySelector('#wa-queue-modal button[onclick*="sendNextInWaQueue"]');
+if (nextWaBtn && nextWaBtn.parentElement && !document.getElementById('btn-wa-open-all-simultaneous')) {
+const btnSim = document.createElement('button');
+btnSim.type = 'button';
+btnSim.id = 'btn-wa-open-all-simultaneous';
+btnSim.onclick = window.launchAllRemainingSimultaneousWaWeb;
+btnSim.className = 'allow-user-edit px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black shadow-sm transition';
+btnSim.innerHTML = '⚡ فتح جميع المحادثات بوقت واحد';
+nextWaBtn.parentElement.insertBefore(btnSim, nextWaBtn);
+}
+}
+
+window.updateIntlPageWaSelectedCountV73 = function () {
+const all = document.querySelectorAll('.intl-page-wa-chk');
+const checked = document.querySelectorAll('.intl-page-wa-chk:checked');
+const el = document.getElementById('intl-page-wa-selected-count');
+if (el) el.textContent = `المحدد: ${checked.length}`;
+const master = document.getElementById('intl-page-master-wa-chk');
+if (master && all.length) master.checked = checked.length === all.length;
+};
+
+const origToggleAllIntlPageWa = window.toggleAllIntlPageWa;
+if (typeof origToggleAllIntlPageWa === 'function') {
+window.toggleAllIntlPageWa = function (checked) {
+const res = origToggleAllIntlPageWa.apply(this, arguments);
+window.updateIntlPageWaSelectedCountV73();
+return res;
+};
+}
+
+const origRenderInternationalSection = window.renderInternationalSection;
+if (typeof origRenderInternationalSection === 'function') {
+window.renderInternationalSection = function () {
+upgradeStaticTruckTableHeadersAndBarsV73();
+const res = origRenderInternationalSection.apply(this, arguments);
+const tbody = document.getElementById('intl-page-trucks-tbody');
+if (!tbody) return res;
+const trucks = window.__currentFilteredIntlPageTrucks || [];
+const trs = Array.from(tbody.querySelectorAll('tr'));
+if (trs.length === 1 && trs[0].children.length === 1 && trs[0].children[0].hasAttribute('colspan')) {
+trs[0].children[0].setAttribute('colspan', '19');
+window.updateIntlPageWaSelectedCountV73();
+return res;
+}
+trs.forEach((tr, idx) => {
+const chk = tr.querySelector('.intl-page-wa-chk');
+if (chk && !chk.__v73Bound) {
+chk.__v73Bound = true;
+chk.addEventListener('change', window.updateIntlPageWaSelectedCountV73);
+}
+if (tr.querySelector('.v73-intl-stop-td')) return;
+const t = trucks[idx];
+const td = document.createElement('td');
+td.className = 'v73-intl-stop-td py-1.5 px-2 text-center whitespace-nowrap';
+td.innerHTML = t ? renderBranchStopHoursCellHtml(t) : '-';
+const refCell = tr.children.length >= 2 ? tr.children[tr.children.length - 2] : null;
+if (refCell) tr.insertBefore(td, refCell);
+else tr.appendChild(td);
+});
+window.updateIntlPageWaSelectedCountV73();
+return res;
+};
+}
+
+window.updateMaintPageWaSelectedCountV73 = function () {
+const all = document.querySelectorAll('.maint-wa-chk');
+const checked = document.querySelectorAll('.maint-wa-chk:checked');
+const el = document.getElementById('maint-page-wa-selected-count');
+if (el) el.textContent = `المحدد: ${checked.length}`;
+const master = document.getElementById('maint-master-wa-chk');
+if (master && all.length) master.checked = checked.length === all.length;
+};
+
+const origToggleAllMaintWa = window.toggleAllMaintenanceWa;
+if (typeof origToggleAllMaintWa === 'function') {
+window.toggleAllMaintenanceWa = function (checked) {
+const res = origToggleAllMaintWa.apply(this, arguments);
+window.updateMaintPageWaSelectedCountV73();
+return res;
+};
+}
+
+const origRenderMaintenanceSection = window.renderMaintenanceSection;
+if (typeof origRenderMaintenanceSection === 'function') {
+window.renderMaintenanceSection = function () {
+upgradeStaticTruckTableHeadersAndBarsV73();
+const res = origRenderMaintenanceSection.apply(this, arguments);
+document.querySelectorAll('.maint-wa-chk').forEach(chk => {
+if (!chk.__v73Bound) {
+chk.__v73Bound = true;
+chk.addEventListener('change', window.updateMaintPageWaSelectedCountV73);
+}
+});
+window.updateMaintPageWaSelectedCountV73();
+return res;
+};
+}
+
+window.renderTruckWaRows = function (list, tbodyId, badgeId, countId, chkClass, metricField) {
+upgradeStaticTruckTableHeadersAndBarsV73();
+const br = state.activeDelayedFilter?.branch || 'ALL';
+const byBr = (val) => {
+if (br === 'ALL') return true;
+const cleanVal = String(val || '').trim();
+const detectedC = detectInternationalCountryName(cleanVal);
+const targetCanon = normalizeBranchCanonicalKey(br);
+const valCanon = detectedC === 'سلطنة عمان' ? normalizeBranchCanonicalKey('سلطنة عمان') : normalizeBranchCanonicalKey(cleanVal);
+return valCanon === targetCanon;
+};
+const filteredRaw = (list || []).filter(t => byBr(t.country || t.destBranch));
+const filtered = sortTruckRowsByHoursDesc(filteredRaw, metricField, chkClass);
+window.__waTableRowsMap = window.__waTableRowsMap || {};
+window.__waTableRowsMap[chkClass] = filtered;
+const badge = document.getElementById(badgeId);
+if (badge) badge.textContent = `${filtered.length} شاحنة`;
+const cntEl = document.getElementById(countId);
+if (cntEl) cntEl.textContent = `المحدد: ${filtered.length}`;
+const tbody = document.getElementById(tbodyId);
+if (!tbody) return;
+const masterChk = tbody.closest('table')?.querySelector('thead input[type="checkbox"]');
+if (masterChk) masterChk.checked = filtered.length > 0;
+
+tbody.innerHTML = filtered.map((t, i) => {
+const phone = formatSaPhone(t.driverPhone);
+const displayDriver = formatDriverNameWithCode(t);
+const metricVal = metricField === 'delayHours' && chkClass === 'intl-wa-chk'
+? `${t.delayDays || 0} يوم (${(t.delayDays || 0) * 24} ساعة)`
+: `${t[metricField] || 0} ساعة`;
+const maintInfo = getTruckMaintenanceInfo(t);
+const maintRedCell = renderTruckMaintenanceRedNoteHtml(t) || '<span class="text-slate-300">-<\/span>';
+const truckCodeCls = maintInfo ? 'text-red-700' : 'text-blue-800';
+const truckCodeDisplay = `${t.truckCode || '-'}${maintInfo ? ' <span title="في الصيانة">🔧<\/span>' : ''}`;
+const stopCellHtml = renderBranchStopHoursCellHtml(t);
+
+if (chkClass === 'proof-wa-chk') {
+return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-teal-50/40">
+<td class="py-2 px-3 text-center"><input type="checkbox" data-row-idx="${i}" checked onchange="updateWaSelectionCount('proof-wa-chk', 'proof-arrival-wa-selected-count')" class="${chkClass} w-4 h-4 accent-teal-600" /><\/td>
+<td class="py-2 px-4 font-bold">${i + 1}<\/td>
+<td class="py-2 px-4 font-black">${t.tripNo || '-'}<\/td>
+<td class="py-2 px-4 font-black ${truckCodeCls}">${truckCodeDisplay}<\/td>
+<td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}<\/td>
+<td class="py-2 px-4 text-center">${t.truckCategory || '-'}<\/td>
+<td class="py-2 px-4 font-bold">${displayDriver}<\/td>
+<td class="py-2 px-3 text-center whitespace-nowrap" dir="ltr"><div class="inline-flex items-center gap-1.5"><span class="font-bold">${t.driverPhone || '-'}<\/span>${phone ? `<button type="button" onclick="sendSingleDelayedRowWa('${chkClass}', ${i})" class="allow-user-edit px-2 py-0.5 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black shadow-2xs transition">📲 واتساب<\/button>` : ''}<\/div><\/td>
+<td class="py-2 px-4 font-bold">${t.destBranch || '-'}<\/td>
+<td class="py-2 px-4 text-center">${t.proofArrivalDate ? formatDateTimeStr(t.proofArrivalDate) : (t.proofArrivalText || '-')}<\/td>
+<td class="py-2 px-4 text-center whitespace-nowrap">${stopCellHtml}<\/td>
+<td class="py-2 px-4 text-center">${t.status || '-'}<\/td>
+<td class="py-2 px-4 text-right">${maintRedCell}<\/td>
+${renderTruckLoadTinyTdHtml(t)}
+<\/tr>`;
+}
+if (chkClass === 'branch-wa-chk') {
+return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-purple-50/40">
+<td class="py-2 px-3 text-center"><input type="checkbox" data-row-idx="${i}" checked onchange="updateWaSelectionCount('branch-wa-chk', 'delayed-branch-wa-selected-count')" class="${chkClass} w-4 h-4 accent-purple-600" /><\/td>
+<td class="py-2 px-4 font-bold">${i + 1}<\/td>
+<td class="py-2 px-4 font-black">${t.tripNo || '-'}<\/td>
+<td class="py-2 px-4 font-black ${truckCodeCls}">${truckCodeDisplay}<\/td>
+<td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}<\/td>
+<td class="py-2 px-4 text-center">${t.truckCategory || '-'}<\/td>
+<td class="py-2 px-4 font-bold">${displayDriver}<\/td>
+<td class="py-2 px-3 text-center whitespace-nowrap" dir="ltr"><div class="inline-flex items-center gap-1.5"><span class="font-bold">${t.driverPhone || '-'}<\/span>${phone ? `<button type="button" onclick="sendSingleDelayedRowWa('${chkClass}', ${i})" class="allow-user-edit px-2 py-0.5 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black shadow-2xs transition">📲 واتساب<\/button>` : ''}<\/div><\/td>
+<td class="py-2 px-4 font-bold">${t.originBranch || '-'}<\/td>
+<td class="py-2 px-4 font-bold">${t.lastStop || '-'}<\/td>
+<td class="py-2 px-4 text-center">${formatDateTimeStr(t.actualDate)}<\/td>
+<td class="py-2 px-4 text-center whitespace-nowrap">${stopCellHtml}<\/td>
+<td class="py-2 px-4 text-center">${t.status || '-'}<\/td>
+<td class="py-2 px-4 text-right">${maintRedCell}<\/td>
+${renderTruckLoadTinyTdHtml(t)}
+<\/tr>`;
+}
+if (chkClass === 'intl-wa-chk') {
+return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-rose-50/40">
+<td class="py-2 px-3 text-center"><input type="checkbox" data-row-idx="${i}" checked onchange="updateWaSelectionCount('intl-wa-chk', 'delayed-intl-wa-selected-count')" class="${chkClass} w-4 h-4 accent-rose-600" /><\/td>
+<td class="py-2 px-4 font-bold">${i + 1}<\/td>
+<td class="py-2 px-4 font-black">${t.tripNo || '-'}<\/td>
+<td class="py-2 px-4 font-black ${truckCodeCls}">${truckCodeDisplay}<\/td>
+<td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}<\/td>
+<td class="py-2 px-4 text-center">${t.truckCategory || '-'}<\/td>
+<td class="py-2 px-4 font-bold">${displayDriver}<\/td>
+<td class="py-2 px-3 text-center whitespace-nowrap" dir="ltr"><div class="inline-flex items-center gap-1.5"><span class="font-bold">${t.driverPhone || '-'}<\/span>${phone ? `<button type="button" onclick="sendSingleDelayedRowWa('${chkClass}', ${i})" class="allow-user-edit px-2 py-0.5 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black shadow-2xs transition">📲 واتساب<\/button>` : ''}<\/div><\/td>
+<td class="py-2 px-4 font-bold">${t.country || '-'} / ${t.statement || '-'}<\/td>
+<td class="py-2 px-4">${t.originBranch || '-'}<\/td>
+<td class="py-2 px-4 font-bold">${t.destBranch || '-'}<\/td>
+<td class="py-2 px-4 text-center">${formatDateYMD(t.entryDate)}<\/td>
+<td class="py-2 px-4 text-center font-black text-rose-700">${metricVal}<\/td>
+<td class="py-2 px-4 text-center whitespace-nowrap">${stopCellHtml}<\/td>
+<td class="py-2 px-4 text-center">${t.status || '-'}<\/td>
+<td class="py-2 px-4 text-right">${maintRedCell}<\/td>
+${renderTruckLoadTinyTdHtml(t)}
+<\/tr>`;
+}
+return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-amber-50/40">
+<td class="py-2 px-3 text-center"><input type="checkbox" data-row-idx="${i}" checked onchange="updateWaSelectionCount('road-wa-chk', 'delayed-wa-selected-count')" class="${chkClass} w-4 h-4 accent-amber-600" /><\/td>
+<td class="py-2 px-4 font-bold">${i + 1}<\/td>
+<td class="py-2 px-4 font-black">${t.tripNo || '-'}<\/td>
+<td class="py-2 px-4 font-black ${truckCodeCls}">${truckCodeDisplay}<\/td>
+<td class="py-2 px-4 text-center">${renderRedIntlBadgeHtml(t)}<\/td>
+<td class="py-2 px-4 text-center">${t.truckCategory || '-'}<\/td>
+<td class="py-2 px-4 font-bold">${displayDriver}<\/td>
+<td class="py-2 px-3 text-center whitespace-nowrap" dir="ltr"><div class="inline-flex items-center gap-1.5"><span class="font-bold">${t.driverPhone || '-'}<\/span>${phone ? `<button type="button" onclick="sendSingleDelayedRowWa('${chkClass}', ${i})" class="allow-user-edit px-2 py-0.5 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black shadow-2xs transition">📲 واتساب<\/button>` : ''}<\/div><\/td>
+<td class="py-2 px-4">${t.originBranch || '-'}<\/td>
+<td class="py-2 px-4 font-bold">${t.destBranch || '-'}<\/td>
+<td class="py-2 px-4 text-center">${formatDateYMD(t.expectedDate)}<\/td>
+<td class="py-2 px-4 text-center font-black text-rose-700">${metricVal}<\/td>
+<td class="py-2 px-4 text-center whitespace-nowrap">${stopCellHtml}<\/td>
+<td class="py-2 px-4 text-center">${t.status || '-'}<\/td>
+<td class="py-2 px-4 text-right">${maintRedCell}<\/td>
+${renderTruckLoadTinyTdHtml(t)}
+<\/tr>`;
+}).join('');
+};
+
+window.exportDrilldownModalExcel = function () {
+const list = state.modalFilteredRows || state.modalRows || [];
+if (!list.length) {
+showToast('⚠️ لا توجد بيانات للتصدير', 'error');
+return;
+}
+const isCarList = Boolean(list[0]?.recordNo || list[0]?.model);
+const isIntlView = Boolean(state.modalOpts?.isIntlDetails || list.some(t => t?.isIntlTagged));
+const formattedRows = isCarList
+? list.map((c, i) => ({
+'#': i + 1,
+'رقم السجل': c.recordNo || '-',
+'اسم العميل': c.customerName || '-',
+'موديل السيارة': c.model || '-',
+'حجم السيارة': c.sizeRaw || '-',
+'رقم اللوحة': c.plateNo || '-',
+'رقم الهيكل': c.chassisNo || '-',
+'فرع التحميل': c.loadBranch || '-',
+'فرع الوصول': c.destBranch || '-',
+'الوصول المتوقع': formatDateYMD(c.expectedDate)
+}))
+: list.map((t, i) => {
+const isIntl = Boolean(t.isIntlTagged) || isInternationalRegisteredTruck(t);
+const rowObj = {
+'#': i + 1,
+'رقم الرحلة': t.tripNo || '-',
+'كود الشاحنة': t.truckCode || '-'
+};
+if (isIntlView) rowObj['رقم اللوحة'] = resolveTruckPlateNo(t);
+rowObj['التصنيف (دولي)'] = isIntl ? 'دولي' : '-';
+rowObj['نوع الشاحنة'] = t.truckCategory || '-';
+rowObj['اسم السائق'] = formatDriverNameWithCode(t);
+rowObj['رقم الجوال'] = t.driverPhone || '-';
+rowObj['فرع الانطلاق'] = t.originBranch || '-';
+rowObj['فرع الوصول'] = t.destBranch || t.country || '-';
+rowObj['الوصول المتوقع'] = formatDateYMD(t.expectedDate || t.entryDate);
+rowObj['ساعة التوقف بالفرع'] = resolveTruckBranchStopInfo(t).excelLabel;
+rowObj['الحالة'] = t.status || '-';
+const mTxt = getTruckMaintenanceRedNoteText(t);
+const iTxt = isIntlView ? cleanCellStr(resolveIntlTruckNote(t)) : '';
+rowObj['ملاحظات'] = [mTxt, iTxt].filter(Boolean).join(' | ') || '-';
+rowObj['الحمولة'] = resolveTruckTripLoadInfo(t).label;
+return rowObj;
+});
+const ws = XLSX.utils.json_to_sheet(formattedRows);
+const wb = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(wb, ws, 'التفاصيل');
+XLSX.writeFile(wb, `تفاصيل_${state.refDate}.xlsx`);
+};
+
+window.exportDrilldownModalPdf = function () {
+const list = state.modalFilteredRows || state.modalRows || [];
+if (!list.length) {
+showToast('⚠️ لا توجد بيانات للتصدير', 'error');
+return;
+}
+const titleText = document.getElementById('modal-title')?.textContent || 'تفاصيل السجلات';
+const isCarList = Boolean(list[0]?.recordNo || list[0]?.model);
+const isIntlView = Boolean(state.modalOpts?.isIntlDetails || list.some(t => t?.isIntlTagged));
+const printWin = window.open('', '_blank', 'width=1150,height=820');
+if (!printWin) {
+window.print();
+return;
+}
+const tableHeaders = isCarList
+? '<th>#<\/th><th>رقم السجل<\/th><th>اسم العميل<\/th><th>الموديل<\/th><th>الحجم<\/th><th>رقم اللوحة<\/th><th>رقم الهيكل<\/th><th>فرع التحميل<\/th><th>فرع الوصول<\/th><th>الوصول المتوقع<\/th>'
+: `<th>#<\/th><th>الرحلة<\/th><th>الشاحنة<\/th>${isIntlView ? '<th>رقم اللوحة<\/th>' : ''}<th>التصنيف (دولي)<\/th><th>النوع<\/th><th>السائق<\/th><th>الجوال<\/th><th>الانطلاق<\/th><th>الوصول<\/th><th>الوصول المتوقع<\/th><th>ساعة التوقف بالفرع<\/th><th>الحالة<\/th><th>ملاحظات<\/th>${renderTruckLoadTinyPrintThHtml()}`;
+const tableRows = isCarList
+? list.map((c, i) => `
+<tr>
+<td>${i + 1}<\/td>
+<td><strong>${c.recordNo || '-'}<\/strong><\/td>
+<td>${c.customerName || '-'}<\/td>
+<td>${c.model || '-'}<\/td>
+<td>${c.sizeRaw || '-'}<\/td>
+<td>${c.plateNo || '-'}<\/td>
+<td dir="ltr">${c.chassisNo || '-'}<\/td>
+<td>${c.loadBranch || '-'}<\/td>
+<td><strong>${c.destBranch || '-'}<\/strong><\/td>
+<td>${formatDateYMD(c.expectedDate)}<\/td>
+<\/tr>`).join('')
+: list.map((t, i) => {
+const isIntl = Boolean(t.isIntlTagged) || isInternationalRegisteredTruck(t);
+const stopInfo = resolveTruckBranchStopInfo(t);
+return `
+<tr>
+<td>${i + 1}<\/td>
+<td><strong>${t.tripNo || '-'}<\/strong><\/td>
+<td><strong>${t.truckCode || '-'}<\/strong><\/td>
+${isIntlView ? `<td><strong>${resolveTruckPlateNo(t)}<\/strong><\/td>` : ''}
+<td>${isIntl ? '<span class="intl-badge">دولي<\/span>' : '-'}<\/td>
+<td>${t.truckCategory || '-'}<\/td>
+<td>${formatDriverNameWithCode(t)}<\/td>
+<td dir="ltr">${t.driverPhone || '-'}<\/td>
+<td>${t.originBranch || '-'}<\/td>
+<td><strong>${t.destBranch || t.country || '-'}<\/strong><\/td>
+<td>${formatDateYMD(t.expectedDate || t.entryDate)}<\/td>
+<td style="font-weight:900;color:${stopInfo.isStopped ? '#6b21a8' : '#64748b'};">${stopInfo.excelLabel}<\/td>
+<td>${t.status || '-'}<\/td>
+<td>${getTruckMaintenanceRedNoteText(t) ? `<strong style="color:#dc2626;">🔧 ${getTruckMaintenanceRedNoteText(t)}<\/strong> ` : ''}${isIntlView ? (resolveIntlTruckNote(t) || '') : (!getTruckMaintenanceRedNoteText(t) ? '-' : '')}<\/td>
+${renderTruckLoadTinyPrintTdHtml(t)}
+<\/tr>`;
+}).join('');
+printWin.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>${titleText}<\/title><style>@page { size: A4 landscape; margin: 7mm; } body { font-family: 'Cairo', Tahoma, Arial, sans-serif; direction: rtl; color: #0f172a; margin: 0; padding: 10px; } .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #009e49; padding-bottom: 8px; margin-bottom: 10px; } .hdr h2 { margin: 0; font-size: 15px; } .hdr span { font-size: 11.5px; font-weight: bold; color: #475569; } table { width: 100%; border-collapse: collapse; font-size: 10.5px; text-align: center; } th, td { border: 1px solid #cbd5e1; padding: 5px 4px; } th { background-color: #f1f5f9; font-weight: 900; } tr:nth-child(even) { background-color: #f8fafc; } .intl-badge { background: #e11d48; color: #fff; padding: 2px 6px; border-radius: 4px; font-weight: 900; font-size: 9.5px; display: inline-block; }<\/style><\/head><body><div class="hdr"><h2>${titleText}<\/h2><span>التاريخ: ${state.refDate} | الإجمالي: ${list.length}<\/span><\/div><table><thead><tr>${tableHeaders}<\/tr><\/thead><tbody>${tableRows}<\/tbody><\/table><script>window.onload = function(){ window.print(); setTimeout(function(){ window.close(); }, 400); };<\/script><\/body><\/html>`);
+printWin.document.close();
+};
+
+window.exportIntlReportExcel = function () {
+const summaryRows = buildIntlSummaryReportRows();
+if (!summaryRows.length) {
+showToast('⚠️ لا توجد بيانات طلبات دولي للتصدير', 'error');
+return;
+}
+const wb = XLSX.utils.book_new();
+const sheet1 = XLSX.utils.json_to_sheet(summaryRows.map((r, i) => ({
+'#': i + 1,
+'الدولة': r.country,
+'البيان / الوجهة': r.statement,
+'نوع الشاحنة': r.truckType,
+'عدد الشاحنات': r.count,
+'تاريخ الدخول': formatDateYMD(r.earliest),
+'المدة (يوم)': r.days,
+'ملاحظات': r.note || '-'
+})));
+XLSX.utils.book_append_sheet(wb, sheet1, 'تقرير_الطلبات_الدولي');
+const detailsRows = (state.computed.allIntlTrucks || []).map((t, i) => ({
+'#': i + 1,
+'رقم الرحلة': t.tripNo || '-',
+'كود الشاحنة': t.truckCode || '-',
+'رقم اللوحة': resolveTruckPlateNo(t),
+'نوع الشاحنة': t.truckCategory || '-',
+'السائق': formatDriverNameWithCode(t),
+'الجوال': t.driverPhone || '-',
+'الدولة': t.country || '-',
+'البيان / الوجهة': t.statement || '-',
+'فرع الانطلاق': t.originBranch || '-',
+'فرع الوصول': t.destBranch || '-',
+'تاريخ بدء الجدولة': formatDateYMD(t.scheduleStartDate),
+'تاريخ الوصول المتوقع': formatDateYMD(t.expectedDate),
+'تاريخ الدخول': formatDateYMD(t.entryDate),
+'المدة بالخارج (يوم)': Number(t.delayDays) || 0,
+'ساعة التوقف بالفرع': resolveTruckBranchStopInfo(t).excelLabel,
+'الحالة': t.status || '-',
+'ملاحظات': resolveIntlTruckNote(t) || '-',
+'الحمولة': resolveTruckTripLoadInfo(t).label
+}));
+const sheet2 = XLSX.utils.json_to_sheet(detailsRows);
+XLSX.utils.book_append_sheet(wb, sheet2, 'تفاصيل_الشاحنات_الدولية');
+XLSX.writeFile(wb, `تقرير_الطلبات_الدولي_${state.refDate}.xlsx`);
+};
+
+function initV73Enhancements() {
+upgradeStaticTruckTableHeadersAndBarsV73();
+if (typeof window.renderInternationalSection === 'function') window.renderInternationalSection();
+if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
+if (typeof window.renderActiveDelayedTables === 'function') window.renderActiveDelayedTables();
+if (typeof window.renderExternalSection === 'function') window.renderExternalSection();
+}
+
+if (document.readyState === 'loading') {
+document.addEventListener('DOMContentLoaded', initV73Enhancements);
+} else {
+initV73Enhancements();
 }
 })();
 </script>
