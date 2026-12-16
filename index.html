@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v74-20261215" />
+<meta name="albassami-build-id" content="v75-20261216" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <script src="https://cdn.tailwindcss.com"></script>
 
@@ -116,8 +116,10 @@ display: inline-flex !important;
 body.read-only-mode.can-edit-external #view-external input,
 body.read-only-mode.can-edit-external #view-external select,
 body.read-only-mode.can-edit-external #view-external button,
+body.read-only-mode.can-edit-external #view-external label,
 body.read-only-mode.can-edit-external #sec-external input,
-body.read-only-mode.can-edit-external #sec-external select {
+body.read-only-mode.can-edit-external #sec-external select,
+body.read-only-mode.can-edit-external #sec-external label {
 pointer-events: auto !important;
 opacity: 1 !important;
 }
@@ -804,7 +806,10 @@ page-break-inside: avoid !important;
 <th class="py-2 px-2 text-center whitespace-nowrap">عدد الشاحنات</th>
 <th class="py-2 px-2 text-center whitespace-nowrap">نوع الشاحنات</th>
 <th class="py-2 px-2 text-center min-w-[115px]">الفرع</th>
-<th class="py-2 px-2 text-right min-w-[165px]">ملاحظات</th>
+<th class="py-2 px-2 text-right min-w-[155px]">ملاحظات</th>
+<th class="py-2 px-2 text-center whitespace-nowrap">تاريخ الطلب</th>
+<th class="py-2 px-2 text-center whitespace-nowrap">تم التنفيذ</th>
+<th class="py-2 px-2 text-center whitespace-nowrap">تنفيذ جزئي / المتبقي</th>
 </tr>
 </thead>
 <tbody id="ext-table-body" class="divide-y divide-slate-100"></tbody>
@@ -1578,12 +1583,15 @@ page-break-inside: avoid !important;
 <thead>
 <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 text-[10.5px]">
 <th class="py-2 px-2 text-right font-black w-8">#</th>
-<th class="py-2 px-2 text-right font-black min-w-[125px]">اسم العميل</th>
+<th class="py-2 px-2 text-right font-black min-w-[120px]">اسم العميل</th>
 <th class="py-2 px-2 text-center font-black whitespace-nowrap">عدد الشاحنات</th>
 <th class="py-2 px-2 text-center font-black whitespace-nowrap">نوع الشاحنات</th>
 <th class="py-2 px-2 text-center font-black min-w-[115px]">الفرع</th>
-<th class="py-2 px-2 text-right font-black min-w-[175px]">ملاحظات</th>
-<th class="py-2 px-2 text-center font-black w-14">إجراء</th>
+<th class="py-2 px-2 text-right font-black min-w-[155px]">ملاحظات</th>
+<th class="py-2 px-2 text-center font-black whitespace-nowrap bg-slate-100 text-slate-900">تاريخ الطلب</th>
+<th class="py-2 px-2 text-center font-black whitespace-nowrap bg-emerald-50/80 text-emerald-950">تم التنفيذ</th>
+<th class="py-2 px-2 text-center font-black whitespace-nowrap bg-amber-50/80 text-amber-950 min-w-[190px]">تنفيذ جزئي / المتبقي</th>
+<th class="py-2 px-2 text-center font-black w-12">إجراء</th>
 </tr>
 </thead>
 <tbody id="ext-page-table-body" class="divide-y divide-slate-100"></tbody>
@@ -4195,25 +4203,112 @@ qty: 1
 };
 }).filter(c => (c.loadBranch && c.loadBranch !== '-') || (c.destBranch && c.destBranch !== '-') || (c.model && c.model !== '-'));
 }
-function mapExtRows(rawList) {
+function extractFallbackExtUploadDateYMD() {
+const stamp = cleanCellStr(state.fileMeta?.ext?.uploadedAt || '');
+const m = stamp.match(/^(\d{4}-\d{2}-\d{2})/);
+return m ? m[1] : getDeviceTodayYMD();
+}
+function isExternalOrderCompletedValue(val) {
+if (typeof val === 'boolean') return val;
+const n = normalizeArabicText(cleanCellStr(val));
+if (!n) return false;
+return ['تم التنفيذ', 'تم', 'منفذ', 'مكتمل', 'نعم', 'صح', 'yes', 'true', 'done', 'completed', '✓', '✔'].some(w => n === normalizeArabicText(w));
+}
+function isExternalOrderFullyExecuted(item) {
+if (!item || typeof item !== 'object') return false;
+return Boolean(item.isCompleted === true || Number(item.truckCount) <= 0);
+}
+function buildExternalOrderMatchSignature(item) {
+if (!item || typeof item !== 'object') return '';
+const c = normalizeArabicText(item.clientName || '');
+const orig = Number(item.originalCount) || Number(item.prevRemainingBeforeComplete) || Number(item.truckCount) || 0;
+const tp = (item.truckType === 'سطحات كبيرة' || classifyTruckCategory(item.truckType) === 'سطحة كبيرة') ? 'سطحات كبيرة' : 'نقل سيارات';
+const br = normalizeArabicText(item.branchName || '-');
+return `${c}__${orig}__${tp}__${br}`;
+}
+function normalizeExternalOrderRecord(item, fallbackDateStr = '') {
+if (!item || typeof item !== 'object') return null;
+let reqDate = cleanCellStr(item.requestDate || '');
+if (reqDate) {
+const parsedD = parseAnyDate(reqDate);
+if (parsedD) reqDate = formatDateYMD(parsedD);
+} else {
+const idTsMatch = String(item.id || '').match(/^ext_man_(\d{12,14})/);
+if (idTsMatch) {
+reqDate = formatDateYMD(new Date(Number(idTsMatch[1])));
+} else {
+reqDate = fallbackDateStr || extractFallbackExtUploadDateYMD() || getDeviceTodayYMD();
+}
+}
+const isDone = Boolean(item.isCompleted);
+const rawCnt = Math.max(0, Math.floor(Number(item.truckCount) || 0));
+const rawExec = Math.max(0, Math.floor(Number(item.executedCount) || 0));
+const prevBeforeComp = Math.max(0, Math.floor(Number(item.prevRemainingBeforeComplete) || 0));
+const origCnt = Math.max(
+Math.floor(Number(item.originalCount) || 0),
+isDone ? (prevBeforeComp || rawExec || rawCnt || 1) : (rawCnt + rawExec),
+rawCnt || 1
+);
+const finalTruckCnt = isDone ? 0 : rawCnt;
+const finalRemCnt = isDone ? 0 : finalTruckCnt;
+const finalExecCnt = isDone ? origCnt : Math.max(0, origCnt - finalRemCnt);
+return {
+...item,
+requestDate: reqDate,
+requestTime: cleanCellStr(item.requestTime || ''),
+originalCount: origCnt,
+executedCount: finalExecCnt,
+remainingCount: finalRemCnt,
+truckCount: finalTruckCnt,
+isCompleted: isDone,
+prevRemainingBeforeComplete: isDone ? (prevBeforeComp || origCnt) : (prevBeforeComp || finalTruckCnt)
+};
+}
+function mapExtRows(rawList, opts = {}) {
+const uploadDeviceDate = opts.deviceDateYMD || getDeviceTodayYMD();
+const uploadDeviceTime = opts.deviceTimeStr || new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+const keepCompleted = Boolean(opts.keepCompleted);
 return (rawList || []).filter(r => !isSummaryTotalRow(r)).map((r, idx) => {
 const src = r.rawRow || r;
 const clientName = cleanCellStr(getExactOrBestCol(src, ['اسم العميل', 'العميل', 'الشركة', 'Client'], ['اسم العميل', 'الشرك'])) || cleanCellStr(r.clientName);
-const truckCount = Number(getExactOrBestCol(src, ['عدد الشاحنات', 'العدد', 'Count'], ['عدد الشاحن']) || r.truckCount || 0) || 0;
+const rawOrigCol = getExactOrBestCol(src, ['العدد الأصلي', 'العدد الاصلي', 'إجمالي الطلب', 'Original Count'], ['العدد الاصل']);
+const rawRemCol = getExactOrBestCol(src, ['المتبقي (عدد الشاحنات)', 'المتبقي', 'العدد المتبقي', 'Remaining'], ['المتبقي']);
+const rawCntCol = getExactOrBestCol(src, ['عدد الشاحنات', 'العدد', 'Count'], ['عدد الشاحن']);
+const hasExplicitRem = rawRemCol !== '' && rawRemCol !== null && rawRemCol !== undefined;
+const parsedBaseCnt = Number(hasExplicitRem ? rawRemCol : (rawCntCol !== '' ? rawCntCol : r.truckCount)) || 0;
+const parsedOrigCnt = Number(rawOrigCol !== '' ? rawOrigCol : (r.originalCount || rawCntCol || parsedBaseCnt)) || parsedBaseCnt;
+const rawExecCol = Number(getExactOrBestCol(src, ['المنفذ', 'العدد المنفذ', 'تنفيذ جزئي', 'Executed'], ['المنفذ']) || r.executedCount || 0) || 0;
+const rawDoneCol = getExactOrBestCol(src, ['تم التنفيذ', 'حالة التنفيذ', 'منفذ', 'Completed', 'Done'], ['تم التنفيذ', 'حاله التنفيذ']);
+const isDoneFromCol = (rawDoneCol !== '' && rawDoneCol !== null && rawDoneCol !== undefined)
+? isExternalOrderCompletedValue(rawDoneCol)
+: Boolean(r.isCompleted);
+const isZeroRem = hasExplicitRem && Number(rawRemCol) <= 0 && parsedOrigCnt > 0;
+const isCompleted = Boolean(isDoneFromCol || isZeroRem);
+const rawDateCol = cleanCellStr(getExactOrBestCol(src, ['تاريخ الطلب', 'تاريخ الإدراج', 'تاريخ الادراج', 'التاريخ', 'Order Date', 'Request Date', 'Date'], ['تاريخ الطلب', 'تاريخ الادراج']));
+const parsedReqDt = rawDateCol ? parseAnyDate(rawDateCol) : null;
+const requestDate = parsedReqDt ? formatDateYMD(parsedReqDt) : (cleanCellStr(r.requestDate) || uploadDeviceDate);
+const requestTime = cleanCellStr(r.requestTime) || (r.requestDate ? '' : uploadDeviceTime);
 const rawType = cleanCellStr(getExactOrBestCol(src, ['نوع الشاحنات', 'نوع الشاحنة', 'النوع', 'Type'], ['نوع الشاحن'])) || cleanCellStr(r.truckType) || 'نقل سيارات';
 const branchName = cleanCellStr(getExactOrBestCol(src, ['الفرع', 'فرع التحميل', 'Branch'], ['الفرع'])) || cleanCellStr(r.branchName) || '-';
 const notes = cleanCellStr(getExactOrBestCol(src, ['ملاحظات', 'ملاحظة', 'Notes'], ['ملاحظ'])) || cleanCellStr(r.notes);
-return {
-id: r.id || `ext_file_${idx}`,
+return normalizeExternalOrderRecord({
+id: r.id || `ext_file_${Date.now()}_${idx}`,
 rawRow: src,
 clientName,
-truckCount,
+truckCount: isCompleted ? 0 : Math.max(0, Math.floor(parsedBaseCnt)),
+originalCount: Math.max(Math.floor(parsedOrigCnt), Math.floor(parsedBaseCnt) + Math.floor(rawExecCol)),
+executedCount: Math.max(0, Math.floor(rawExecCol)),
+remainingCount: isCompleted ? 0 : Math.max(0, Math.floor(parsedBaseCnt)),
+isCompleted,
+prevRemainingBeforeComplete: r.prevRemainingBeforeComplete || Math.max(1, Math.floor(parsedOrigCnt) || Math.floor(parsedBaseCnt) || 1),
+requestDate,
+requestTime,
 truckType: classifyTruckCategory(rawType) === 'سطحة كبيرة' ? 'سطحات كبيرة' : 'نقل سيارات',
 branchName,
 notes,
 isManual: Boolean(r.isManual)
-};
-}).filter(x => x.clientName && x.truckCount > 0);
+}, uploadDeviceDate);
+}).filter(x => x && x.clientName && (keepCompleted ? (x.truckCount > 0 || x.isCompleted) : (!x.isCompleted && x.truckCount > 0)));
 }
 function stripRawRowsForCloud(arr) {
 if (!Array.isArray(arr)) return [];
@@ -4355,10 +4450,21 @@ qty: 1
 return mapCarsRows([r])[0];
 }).filter(Boolean);
 }
+const extFallbackDate = (() => {
+const st = cleanCellStr(data.fileMeta?.ext?.uploadedAt || state.fileMeta?.ext?.uploadedAt || '');
+const m = st.match(/^(\d{4}-\d{2}-\d{2})/);
+return m ? m[1] : getDeviceTodayYMD();
+})();
 if (Array.isArray(data.extRaw)) {
-state.extRaw = data.extRaw.map(r => (r && r.clientName && !r.rawRow) ? { ...r } : mapExtRows([r])[0]).filter(Boolean);
+state.extRaw = data.extRaw.map(r => {
+if (!r || typeof r !== 'object') return null;
+if (r.clientName && !r.rawRow) return normalizeExternalOrderRecord(r, extFallbackDate);
+return mapExtRows([r], { keepCompleted: true, deviceDateYMD: extFallbackDate })[0] || null;
+}).filter(Boolean);
 }
-if (Array.isArray(data.extManualRows)) state.extManualRows = data.extManualRows;
+if (Array.isArray(data.extManualRows)) {
+state.extManualRows = data.extManualRows.map(r => normalizeExternalOrderRecord(r, getDeviceTodayYMD())).filter(Boolean);
+}
 if (Array.isArray(data.maintenanceTrucks)) {
 state.maintenanceTrucks = data.maintenanceTrucks;
 } else {
@@ -4540,13 +4646,16 @@ mappedCount = nextMapped.length;
 nextMapped = mapCarsRows(rows);
 mappedCount = nextMapped.length;
 } else if (kind === 'ext') {
-nextMapped = mapExtRows(rows);
+const devDateYMD = getDeviceTodayYMD();
+const devTimeStr = nowUp.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+nextMapped = mapExtRows(rows, { keepCompleted: false, deviceDateYMD: devDateYMD, deviceTimeStr: devTimeStr });
 mappedCount = nextMapped.length;
 } else if (kind === 'maint') {
 nextMapped = mapMaintFileRows(rows);
 mappedCount = nextMapped.length;
 }
-if (mappedCount === 0) {
+const allWithCompletedForExtCheck = kind === 'ext' ? mapExtRows(rows, { keepCompleted: true }) : [];
+if (mappedCount === 0 && !(kind === 'ext' && allWithCompletedForExtCheck.length > 0)) {
 showToast(kind === 'maint'
 ? `⚠️ تمت قراءة ${rows.length} صف من (${file.name}) لكن لم توجد مركبات بحالة (Maintenance) في عمود حالة المركبة`
 : `⚠️ تمت قراءة ${rows.length} صف من (${file.name}) لكن لم تتطابق الأعمدة، تأكد من عناوين الأعمدة`, 'error');
@@ -4559,6 +4668,44 @@ if (!window.__localKindUploadMs) window.__localKindUploadMs = {};
 window.__localKindUploadMs[kind] = nowMs;
 recordSyncKindUploadStamp(kind, nowMs, mappedCount, false);
 let autoMaintAddedCount = 0;
+let purgedCompletedExtCount = 0;
+if (kind === 'ext') {
+// استبعاد أي طلب خارجي كان مؤشراً عليه (تم التنفيذ لكامل الطلب) قبل رفع الملف + حذف الطلبات اليدوية المكتملة
+const completedSigCounts = new Map();
+[...(state.extRaw || []), ...(state.extManualRows || [])].forEach(oldItem => {
+if (isExternalOrderFullyExecuted(oldItem)) {
+const sig = buildExternalOrderMatchSignature(oldItem);
+if (sig) completedSigCounts.set(sig, (completedSigCounts.get(sig) || 0) + 1);
+}
+});
+const filteredExtUpload = [];
+nextMapped.forEach(newItem => {
+const sig = buildExternalOrderMatchSignature(newItem);
+const remSkip = sig ? (completedSigCounts.get(sig) || 0) : 0;
+if (remSkip > 0) {
+completedSigCounts.set(sig, remSkip - 1);
+purgedCompletedExtCount++;
+} else {
+filteredExtUpload.push(newItem);
+}
+});
+const beforeMan = (state.extManualRows || []).length;
+state.extManualRows = (state.extManualRows || []).filter(x => !isExternalOrderFullyExecuted(x));
+purgedCompletedExtCount += (beforeMan - state.extManualRows.length);
+purgedCompletedExtCount += Math.max(0, allWithCompletedForExtCheck.length - nextMapped.length);
+state.extRaw = filteredExtUpload;
+mappedCount = filteredExtUpload.length;
+state.fileMeta.ext = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
+} else {
+// عند رفع أي من ملفات التحديث (الرحلات / الدولي / السيارات / الصيانة) يتم تلقائياً حذف كافة الطلبات الخارجية المكتملة التنفيذ من الصفحة
+const beforeExtRaw = (state.extRaw || []).length;
+const beforeExtMan = (state.extManualRows || []).length;
+state.extRaw = (state.extRaw || []).filter(x => !isExternalOrderFullyExecuted(x));
+state.extManualRows = (state.extManualRows || []).filter(x => !isExternalOrderFullyExecuted(x));
+purgedCompletedExtCount = (beforeExtRaw - state.extRaw.length) + (beforeExtMan - state.extManualRows.length);
+if (purgedCompletedExtCount > 0 && state.fileMeta?.ext) {
+state.fileMeta.ext = { ...state.fileMeta.ext, count: state.extRaw.length };
+}
 if (kind === 'trips') {
 state.tripsRaw = nextMapped;
 state.fileMeta.trips = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
@@ -4574,12 +4721,10 @@ state.fileMeta.intl = { name: file.name, count: mappedCount, uploadedAt: stamp, 
 state.carsRaw = nextMapped;
 state.createdMonthFilter = '';
 state.fileMeta.cars = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
-} else if (kind === 'ext') {
-state.extRaw = nextMapped;
-state.fileMeta.ext = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
 } else if (kind === 'maint') {
 syncMaintFileIntoMaintenanceTrucks(nextMapped);
 state.fileMeta.maint = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
+}
 }
 state.fileMeta.lastUploadStamp = stamp;
 state.fileMeta.lastUploadMs = nowMs;
@@ -4604,11 +4749,12 @@ await saveCurrentSnapshot(`رفع ملف: ${file.name}`);
 } catch (snapErr) {
 console.warn('Snapshot save warning:', snapErr);
 }
+const purgedExtSuffix = purgedCompletedExtCount > 0 ? `، وحذف (${purgedCompletedExtCount}) طلب خارجي مكتمل التنفيذ` : '';
 showToast(kind === 'maint'
-? `✅ تم رفع ملف الصيانة (${file.name}) — إدراج (${mappedCount}) مركبة بحالة Maintenance تحت (صيانة البسامي)`
+? `✅ تم رفع ملف الصيانة (${file.name}) — إدراج (${mappedCount}) مركبة بحالة Maintenance تحت (صيانة البسامي)${purgedExtSuffix}`
 : (autoMaintAddedCount > 0
-? `✅ تم رفع (${file.name}) — ${mappedCount} سجل، وإدراج (${autoMaintAddedCount}) شاحنة تلقائياً تحت صيانة البسامي`
-: `✅ تم رفع وتحديث البيانات من (${file.name}) — ${mappedCount} سجل بنجاح`));
+? `✅ تم رفع (${file.name}) — ${mappedCount} سجل، وإدراج (${autoMaintAddedCount}) شاحنة تحت صيانة البسامي${purgedExtSuffix}`
+: `✅ تم رفع وتحديث البيانات من (${file.name}) — ${mappedCount} سجل بنجاح${purgedExtSuffix}`));
 } catch (err) {
 console.error(err);
 showToast('❌ تعذر قراءة ملف الإكسل', 'error');
@@ -4822,7 +4968,7 @@ let headers = [];
 if (kind === 'trips') headers = [['كود الشاحنة', 'رقم الرحلة', 'نوع الشاحنة', 'كود السائق', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'آخر محطة', 'تاريخ بدء الجدولة', 'تاريخ آخر محطة وصول', 'تاريخ الوصول المتوقع', 'حالة الرحلة', 'حالة الشاحنة', 'السيارات في الرحلة']];
 else if (kind === 'intl') headers = [['كود الشاحنة', 'رقم اللوحة', 'رقم الرحلة', 'الدولة', 'البيان', 'نوع الشاحنة', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'تاريخ بدء الجدولة', 'تاريخ الوصول المتوقع', 'تاريخ الدخول', 'الحالة', 'ملاحظات']];
 else if (kind === 'cars') headers = [['سجل السيارة', 'اسم العميل', 'موديل السيارة', 'حجم السيارة', 'نوع الشحن', 'فرع التحميل', 'فرع التنزيل', 'أنشئ في', 'تاريخ الوصول المتوقع', 'رقم اللوحة', 'رقم الهيكل']];
-else if (kind === 'ext') headers = [['اسم العميل', 'عدد الشاحنات', 'نوع الشاحنات', 'الفرع', 'ملاحظات']];
+else if (kind === 'ext') headers = [['اسم العميل', 'عدد الشاحنات', 'نوع الشاحنات', 'الفرع', 'ملاحظات', 'تاريخ الطلب']];
 else if (kind === 'maint') headers = [['استيكر الشاحنة/اسم العرض', 'كود السائق', 'اسم الشاحنة/الاسم', 'إذن دخول للورشة/اسم السائق/رقم الجوال', 'رقم التيدر/اسم العرض', 'اسم نوع الشاحنة', 'المرجع', 'تاريخ الإدخال', 'تاريخ الخروج', 'حالة المركبة', 'Current User Branch', 'إذن دخول للورشة/كرت الصيانة ل']];
 const ws = XLSX.utils.aoa_to_sheet(headers);
 const wb = XLSX.utils.book_new();
@@ -5589,7 +5735,10 @@ makeArrRow('arr_today', 'وصول اليوم (أو متأخرة بالطريق)'
 makeArrRow('arr_tomorrow', 'وصول غداً', arrTomorrow),
 makeArrRow('arr_after', 'وصول بعد غد فأكثر', arrAfter)
 ];
-const externalRows = [...(state.extRaw || []), ...(state.extManualRows || [])];
+const extFallbackDt = extractFallbackExtUploadDateYMD();
+state.extRaw = (state.extRaw || []).map(x => normalizeExternalOrderRecord(x, extFallbackDt)).filter(Boolean);
+state.extManualRows = (state.extManualRows || []).map(x => normalizeExternalOrderRecord(x, getDeviceTodayYMD())).filter(Boolean);
+const externalRows = [...state.extRaw, ...state.extManualRows];
 const branchNamesSet = new Set();
 (state.branchDirectory || []).forEach(b => branchNamesSet.add(resolveBranchDisplayName(b.name)));
 allLocalTrucks.forEach(t => {
@@ -5626,7 +5775,7 @@ const detectedCountry = detectInternationalCountryName(subName);
 const isIntlBranch = Boolean(detectedCountry);
 const sCars = deduplicateCarsByRecordNo(uniqueCarsRaw.filter(c => matchSub(c.loadBranch)));
 const sLoadStats = calculateBranchCarLoads(sCars, subName);
-const sExt = externalRows.filter(e => e.branchName && e.branchName !== '-' && matchSub(e.branchName));
+const sExt = externalRows.filter(e => !e.isCompleted && (Number(e.truckCount) || 0) > 0 && e.branchName && e.branchName !== '-' && matchSub(e.branchName));
 const sExtTrailers = sExt.filter(e => e.truckType !== 'سطحات كبيرة').reduce((s, x) => s + x.truckCount, 0);
 const sExtFlatbeds = sExt.filter(e => e.truckType === 'سطحات كبيرة').reduce((s, x) => s + x.truckCount, 0);
 const stBranch = [], stToday = [], stTomorrow = [], stAfter = [];
@@ -5737,7 +5886,8 @@ nearDelayedCars.push({ ...c, remainingDays: diffDays, remainingHours: diffDays *
 const delayedTrucks = [], delayedBranchTrucks = [], proofArrivalTrucks = [];
 const proofArrivalKeysSet = new Set();
 const sysNow = new Date();
-const systemNowMs = new Date(refDt.getFullYear(), refDt.getMonth(), refDt.getDate(), sysNow.getHours(), sysNow.getMinutes(), sysNow.getSeconds()).getTime();
+const fallbackClockNowMs = new Date(refDt.getFullYear(), refDt.getMonth(), refDt.getDate(), sysNow.getHours(), sysNow.getMinutes(), sysNow.getSeconds()).getTime();
+const systemNowMs = (typeof window.getUploadedFileReferenceMs === 'function' ? window.getUploadedFileReferenceMs() : 0) || fallbackClockNowMs;
 allLocalTrucks.forEach((t, idx) => {
 const st = normalizeArabicText(t.status);
 const isOnRoadStatus = st.includes('في الطريق') || st.includes('بالطريق') || st.includes('ترانزيت') || st.includes('in transit');
@@ -7258,16 +7408,16 @@ document.getElementById('modal-title').textContent = `الطلبات الخار�
 document.getElementById('modal-subtitle').textContent = `الإجمالي: ${extSt.totalTrucks} شاحنة (نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks}) — ${extSt.totalOrdersCount} سجل`;
 if (body) {
 body.innerHTML = (b.bExt || []).length ? `<table class="w-full text-xs border-collapse text-right">
-          <thead><tr class="bg-slate-100 border-b font-black"><th class="py-2 px-3">#</th><th class="py-2 px-3">العميل</th><th class="py-2 px-3 text-center">عدد الشاحنات</th><th class="py-2 px-3 text-center">النوع</th><th class="py-2 px-3">ملاحظات</th></tr></thead>
-          <tbody class="divide-y">${b.bExt.map((x, i) => `<tr><td class="py-2 px-3">${i + 1}</td><td class="py-2 px-3 font-black">${x.clientName}</td><td class="py-2 px-3 text-center font-black">${x.truckCount}</td><td class="py-2 px-3 text-center">${x.truckType}</td><td class="py-2 px-3">${x.notes || '-'}</td></tr>`).join('')}</tbody>
+          <thead><tr class="bg-slate-100 border-b font-black"><th class="py-2 px-3">#</th><th class="py-2 px-3">العميل</th><th class="py-2 px-3 text-center">المتبقي المطلوب</th><th class="py-2 px-3 text-center">النوع</th><th class="py-2 px-3 text-center">تاريخ الطلب</th><th class="py-2 px-3">ملاحظات</th></tr></thead>
+          <tbody class="divide-y">${b.bExt.map((x, i) => `<tr><td class="py-2 px-3">${i + 1}</td><td class="py-2 px-3 font-black">${x.clientName}</td><td class="py-2 px-3 text-center font-black text-teal-800">${x.truckCount}${(x.executedCount > 0) ? `<div class="text-[9.5px] font-bold text-amber-700">الأصل: ${x.originalCount} | منفذ: ${x.executedCount}</div>` : ''}</td><td class="py-2 px-3 text-center">${x.truckType}</td><td class="py-2 px-3 text-center font-bold" dir="ltr">${x.requestDate || '-'}</td><td class="py-2 px-3">${x.notes || '-'}</td></tr>`).join('')}</tbody>
           <tfoot class="bg-slate-100 border-t-2 border-slate-300 font-black">
             <tr>
-              <td colspan="2" class="py-2 px-3">الإجمالي (${extSt.totalOrdersCount} طلب)</td>
+              <td colspan="2" class="py-2 px-3">الإجمالي (${extSt.totalOrdersCount} طلب نشط)</td>
               <td class="py-2 px-3 text-center">
                 <div class="text-teal-800">${extSt.totalTrucks}</div>
                 <div class="text-[10px] font-bold text-slate-600">نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks}</div>
               </td>
-              <td colspan="2"></td>
+              <td colspan="3"></td>
             </tr>
           </tfoot>
         </table>` : `<div class="py-8 text-center text-xs font-bold text-slate-400">لا توجد طلبات خارجية لهذا الفرع</div>`;
@@ -7981,15 +8131,25 @@ const rows = rawList.map((e, i) => ({
 'عدد الشاحنات': Number(e.truckCount) || 0,
 'نوع الشاحنات': e.truckType || '-',
 'الفرع': e.branchName || '-',
-'ملاحظات': e.notes || '-'
+'ملاحظات': e.notes || '-',
+'تاريخ الطلب': e.requestDate || '-',
+'تم التنفيذ': e.isCompleted ? 'تم التنفيذ' : ((Number(e.executedCount) || 0) > 0 ? 'تنفيذ جزئي' : 'قيد التنفيذ'),
+'العدد الأصلي': Number(e.originalCount) || Number(e.truckCount) || 0,
+'المنفذ': Number(e.executedCount) || 0,
+'المتبقي': e.isCompleted ? 0 : (Number(e.truckCount) || 0)
 }));
 rows.push({
 '#': '',
-'اسم العميل': `الإجمالي الكلي (${extSt.totalOrdersCount} طلب)`,
+'اسم العميل': `الإجمالي النشط (${extSt.totalOrdersCount} طلب)`,
 'عدد الشاحنات': extSt.totalTrucks,
 'نوع الشاحنات': `نقل سيارات: ${extSt.trailerTrucks} (${extSt.trailerOrdersCount} طلب) | سطحات كبيرة: ${extSt.flatbedTrucks} (${extSt.flatbedOrdersCount} طلب)`,
 'الفرع': '',
-'ملاحظات': ''
+'ملاحظات': extSt.completedOrdersCount > 0 ? `مكتمل التنفيذ: ${extSt.completedOrdersCount} طلب` : '',
+'تاريخ الطلب': '',
+'تم التنفيذ': '',
+'العدد الأصلي': extSt.totalOriginalTrucks,
+'المنفذ': extSt.totalExecutedTrucks,
+'المتبقي': extSt.totalTrucks
 });
 const ws = XLSX.utils.json_to_sheet(rows);
 const wb = XLSX.utils.book_new();
@@ -8127,18 +8287,21 @@ bodyHtml = `<table>
         </table>`;
 } else if (pageKey === 'external') {
 const extSt = computeExternalRequestsBreakdown(externalRows || []);
-pageTitle = `الطلبات الخارجية (الشركات) — الإجمالي: ${extSt.totalTrucks} (نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks})`;
+pageTitle = `الطلبات الخارجية (الشركات) — المتبقي النشط: ${extSt.totalTrucks} (نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks})`;
 bodyHtml = `<table>
-          <thead><tr><th>#</th><th>اسم العميل</th><th>عدد الشاحنات</th><th>نوع الشاحنات</th><th>الفرع</th><th>ملاحظات</th></tr></thead>
+          <thead><tr><th>#</th><th>اسم العميل</th><th>عدد الشاحنات (المتبقي)</th><th>نوع الشاحنات</th><th>الفرع</th><th>ملاحظات</th><th>تاريخ الطلب</th><th>تم التنفيذ</th><th>تفصيل التنفيذ / المتبقي</th></tr></thead>
           <tbody>${(externalRows || []).map((e, i) => `<tr>
             <td>${i + 1}</td><td style="text-align:right;font-weight:900;">${e.clientName || '-'}</td>
             <td><strong>${e.truckCount || 0}</strong></td><td>${e.truckType || '-'}</td><td>${e.branchName || '-'}</td><td style="text-align:right;">${e.notes || '-'}</td>
+            <td dir="ltr">${e.requestDate || '-'}</td>
+            <td style="font-weight:900;color:${e.isCompleted ? '#047857' : '#475569'};">${e.isCompleted ? '✓ تم التنفيذ' : 'قيد التنفيذ'}</td>
+            <td>الأصل: ${e.originalCount || e.truckCount || 0} | منفذ: ${e.executedCount || 0} | <strong>المتبقي: ${e.isCompleted ? 0 : (e.truckCount || 0)}</strong></td>
           </tr>`).join('')}</tbody>
           <tfoot>
             <tr style="background:#ccfbf1;font-weight:900;">
-              <td colspan="2" style="text-align:right;">الإجمالي الكلي (${extSt.totalOrdersCount} طلب)</td>
+              <td colspan="2" style="text-align:right;">الإجمالي النشط (${extSt.totalOrdersCount} طلب)</td>
               <td>${extSt.totalTrucks}<div style="font-size:9.5px;color:#334155;margin-top:2px;">نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks}</div></td>
-              <td colspan="3" style="text-align:right;font-size:10px;">طلبات نقل السيارات: ${extSt.trailerTrucks} (${extSt.trailerOrdersCount} سجل) | طلبات السطحات الكبيرة: ${extSt.flatbedTrucks} (${extSt.flatbedOrdersCount} سجل)</td>
+              <td colspan="6" style="text-align:right;font-size:10px;">طلبات نقل السيارات: ${extSt.trailerTrucks} (${extSt.trailerOrdersCount} سجل) | طلبات السطحات الكبيرة: ${extSt.flatbedTrucks} (${extSt.flatbedOrdersCount} سجل)${extSt.totalExecutedTrucks > 0 ? ` | إجمالي المنفذ: ${extSt.totalExecutedTrucks}` : ''}</td>
             </tr>
           </tfoot>
         </table>`;
@@ -10837,8 +11000,20 @@ function computeExternalRequestsBreakdown(rowsInput) {
 const rows = Array.isArray(rowsInput) ? rowsInput : (state.computed?.externalRows || []);
 let totalTrucks = 0, trailerTrucks = 0, flatbedTrucks = 0;
 let trailerOrdersCount = 0, flatbedOrdersCount = 0;
+let activeOrdersCount = 0, completedOrdersCount = 0;
+let totalOriginalTrucks = 0, totalExecutedTrucks = 0;
 rows.forEach(x => {
-const cnt = Number(x?.truckCount) || 0;
+const isDone = Boolean(x?.isCompleted || Number(x?.truckCount) <= 0);
+const cnt = isDone ? 0 : (Math.max(0, Number(x?.truckCount) || 0));
+const orig = Math.max(cnt, Number(x?.originalCount) || cnt);
+const exec = isDone ? orig : Math.max(0, Number(x?.executedCount) || (orig - cnt));
+totalOriginalTrucks += orig;
+totalExecutedTrucks += exec;
+if (isDone) {
+completedOrdersCount += 1;
+return;
+}
+activeOrdersCount += 1;
 totalTrucks += cnt;
 if (isExternalRowFlatbed(x)) {
 flatbedTrucks += cnt;
@@ -10849,7 +11024,11 @@ trailerOrdersCount += 1;
 }
 });
 return {
-totalOrdersCount: rows.length,
+totalOrdersCount: activeOrdersCount,
+allRowsCount: rows.length,
+completedOrdersCount,
+totalOriginalTrucks,
+totalExecutedTrucks,
 totalTrucks,
 trailerTrucks,
 trailerOrdersCount,
@@ -10896,21 +11075,26 @@ const searchMatchedPageList = list.filter(x =>
 normalizeArabicText(x.clientName).includes(qPage) ||
 normalizeArabicText(x.branchName).includes(qPage) ||
 normalizeArabicText(x.notes).includes(qPage) ||
-normalizeArabicText(x.truckType).includes(qPage)
+normalizeArabicText(x.truckType).includes(qPage) ||
+normalizeArabicText(x.requestDate).includes(qPage)
 );
 const kpiStats = computeExternalRequestsBreakdown(searchMatchedPageList);
 if (kpisEl) {
 const isAll = activeTypeFilter === 'ALL';
 const isTr = activeTypeFilter === 'TRAILER';
 const isFl = activeTypeFilter === 'FLATBED';
+const execSubNote = (kpiStats.totalExecutedTrucks > 0 || kpiStats.completedOrdersCount > 0)
+? `<div class="text-[9.5px] font-black text-emerald-700 mt-1">✅ المنفذ: ${kpiStats.totalExecutedTrucks} شاحنة${kpiStats.completedOrdersCount > 0 ? ` | مكتمل يُحذف عند رفع الملفات: ${kpiStats.completedOrdersCount} طلب` : ''}</div>`
+: '';
 kpisEl.innerHTML = `
   <div onclick="setExternalPageTypeFilter('ALL')" title="اضغط لعرض جميع الطلبات الخارجية" class="cursor-pointer select-none rounded-xl p-3 bg-teal-50/80 hover:bg-teal-100/80 border ${isAll ? 'border-teal-600 ring-2 ring-teal-400 shadow-xs' : 'border-teal-200'} transition">
     <div class="flex items-center justify-between gap-2">
-      <span class="text-xs font-black text-teal-950">🏭 إجمالي الطلبات الخارجية</span>
-      <span class="px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-black">${kpiStats.totalOrdersCount} سجل طلب</span>
+      <span class="text-xs font-black text-teal-950">🏭 إجمالي الطلبات الخارجية (المتبقي)</span>
+      <span class="px-2 py-0.5 rounded-full bg-teal-600 text-white text-[10px] font-black">${kpiStats.totalOrdersCount} سجل نشط</span>
     </div>
     <div class="text-2xl font-black text-teal-700 mt-1 leading-none">${kpiStats.totalTrucks}</div>
     <div class="text-[10.5px] font-extrabold text-teal-900/90 mt-1.5 leading-snug">نقل سيارات: ${kpiStats.trailerTrucks} | سطحات كبيرة: ${kpiStats.flatbedTrucks}</div>
+    ${execSubNote}
   </div>
   <div onclick="setExternalPageTypeFilter('${isTr ? 'ALL' : 'TRAILER'}')" title="اضغط لفلترة طلبات نقل السيارات" class="cursor-pointer select-none rounded-xl p-3 bg-blue-50/80 hover:bg-blue-100/80 border ${isTr ? 'border-blue-600 ring-2 ring-blue-400 shadow-xs' : 'border-blue-200'} transition">
     <div class="flex items-center justify-between gap-2">
@@ -10918,7 +11102,7 @@ kpisEl.innerHTML = `
       <span class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-black">${kpiStats.trailerOrdersCount} سجل طلب</span>
     </div>
     <div class="text-2xl font-black text-blue-700 mt-1 leading-none">${kpiStats.trailerTrucks}</div>
-    <div class="text-[10.5px] font-extrabold text-blue-900/85 mt-1.5 leading-snug">إجمالي شاحنات نقل السيارات المطلوبة (${kpiStats.trailerOrdersCount} طلبات)</div>
+    <div class="text-[10.5px] font-extrabold text-blue-900/85 mt-1.5 leading-snug">إجمالي شاحنات نقل السيارات المتبقية (${kpiStats.trailerOrdersCount} طلبات)</div>
   </div>
   <div onclick="setExternalPageTypeFilter('${isFl ? 'ALL' : 'FLATBED'}')" title="اضغط لفلترة طلبات السطحات الكبيرة" class="cursor-pointer select-none rounded-xl p-3 bg-amber-50/80 hover:bg-amber-100/80 border ${isFl ? 'border-amber-600 ring-2 ring-amber-400 shadow-xs' : 'border-amber-200'} transition">
     <div class="flex items-center justify-between gap-2">
@@ -10926,7 +11110,7 @@ kpisEl.innerHTML = `
       <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[10px] font-black">${kpiStats.flatbedOrdersCount} سجل طلب</span>
     </div>
     <div class="text-2xl font-black text-amber-700 mt-1 leading-none">${kpiStats.flatbedTrucks}</div>
-    <div class="text-[10.5px] font-extrabold text-amber-900/85 mt-1.5 leading-snug">إجمالي السطحات الكبيرة المطلوبة (${kpiStats.flatbedOrdersCount} طلبات)</div>
+    <div class="text-[10.5px] font-extrabold text-amber-900/85 mt-1.5 leading-snug">إجمالي السطحات الكبيرة المتبقية (${kpiStats.flatbedOrdersCount} طلبات)</div>
   </div>
 `;
 }
@@ -10934,13 +11118,38 @@ const branchOpts = Array.from(new Set((state.branchDirectory || []).map(b => b.n
 const buildExtRow = (item, idx, showDelete) => {
 const safeId = escapeJsAttrStr(item.id || idx);
 const isFlat = isExternalRowFlatbed(item);
+const isDone = Boolean(item.isCompleted || Number(item.truckCount) <= 0);
+const remCnt = isDone ? 0 : Math.max(0, Number(item.truckCount) || 0);
+const origCnt = Math.max(remCnt, Number(item.originalCount) || Number(item.prevRemainingBeforeComplete) || remCnt || 1);
+const execCnt = isDone ? origCnt : Math.max(0, Number(item.executedCount) || (origCnt - remCnt));
+const reqDateVal = cleanCellStr(item.requestDate) || getDeviceTodayYMD();
+const reqTimeVal = cleanCellStr(item.requestTime);
 const optsHtml = [`<option value="-">-</option>`, ...branchOpts.map(bn => `<option value="${bn}" ${normalizeArabicText(bn) === normalizeArabicText(item.branchName) ? 'selected' : ''}>${bn}</option>`)].join('');
 const disAttr = canEditExt ? '' : 'disabled';
 const lockCls = canEditExt ? 'allow-user-edit' : 'opacity-80 cursor-not-allowed bg-slate-50';
-return `<tr class="hover:bg-teal-50/30 text-[10.5px]">
+const rowBgCls = isDone ? 'bg-emerald-50/55 hover:bg-emerald-100/50' : (execCnt > 0 ? 'bg-amber-50/25 hover:bg-teal-50/30' : 'hover:bg-teal-50/30');
+const partialInpId = `ext-partial-deduct-${showDelete ? 'p' : 'd'}-${idx}`;
+const partialCellHtml = isDone
+? `<div class="inline-flex flex-col items-center leading-tight">
+     <span class="px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-black">✅ المتبقي: 0 (مكتمل من ${origCnt})</span>
+     <span class="text-[8.5px] font-bold text-emerald-700 mt-0.5">يُحذف تلقائياً عند رفع الملفات</span>
+   </div>`
+: `<div class="flex flex-col items-center gap-0.5">
+     <div class="inline-flex items-center gap-1">
+       <input type="number" id="${partialInpId}" min="1" max="${remCnt}" placeholder="منفذ..." ${disAttr} onkeydown="if(event.key==='Enter'){event.preventDefault();applyExternalPartialFromBtn('${safeId}','${partialInpId}');}" onchange="applyExternalPartialExecutionDeduction('${safeId}', this.value)" title="أدخل العدد المنفذ جزئياً ليتم تنقيصه تلقائياً من عدد الشاحنات" class="w-14 px-1.5 py-0.5 h-7 rounded-md border border-amber-300 text-[10px] font-black text-center text-amber-950 bg-white placeholder-slate-400 focus:outline-none focus:border-amber-600 ${lockCls}" />
+       <button type="button" ${disAttr} onclick="applyExternalPartialFromBtn('${safeId}', '${partialInpId}')" title="تنقيص العدد المنفذ وحساب المتبقي" class="px-1.5 h-7 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-[9.5px] font-black shadow-2xs transition whitespace-nowrap ${lockCls}">- تنقيص</button>
+       <span class="text-[9.5px] font-black text-slate-600 mr-0.5">المتبقي:</span>
+       <input type="number" min="0" value="${remCnt}" ${disAttr} onchange="setExternalRemainingCountDirect('${safeId}', this.value)" title="العدد المتبقي للطلب (يمكنك كتابة المتبقي مباشرة هنا أيضاً)" class="w-13 px-1.5 py-0.5 h-7 rounded-md border ${execCnt > 0 ? 'border-amber-500 bg-amber-50 text-amber-950' : 'border-teal-300 bg-teal-50/40 text-teal-900'} text-[10.5px] font-black text-center focus:outline-none focus:border-teal-600 ${lockCls}" style="width:3.25rem;" />
+     </div>
+     ${execCnt > 0 ? `<div class="inline-flex items-center gap-1 text-[9px] font-extrabold text-amber-800"><span>الأصل: ${origCnt} | نُفّذ: ${execCnt} | متبقي: ${remCnt}</span>${canEditExt ? `<button type="button" onclick="resetExternalPartialExecution('${safeId}')" title="إلغاء التنفيذ الجزئي واستعادة العدد الأصلي (${origCnt})" class="allow-user-edit px-1 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 font-black">↺</button>` : ''}</div>` : ''}
+   </div>`;
+return `<tr class="${rowBgCls} text-[10.5px] transition">
           <td class="py-1.5 px-2 font-bold">${idx + 1}</td>
-          <td class="py-1 px-1.5"><input type="text" value="${String(item.clientName || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'clientName', this.value)" class="w-full min-w-[115px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold text-slate-900 bg-white ${lockCls}" /></td>
-          <td class="py-1 px-1.5 text-center"><input type="number" min="1" value="${item.truckCount || 1}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckCount', Number(this.value))" class="w-14 px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-black text-center text-teal-800 bg-white ${lockCls}" /></td>
+          <td class="py-1 px-1.5"><input type="text" value="${String(item.clientName || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'clientName', this.value)" class="w-full min-w-[110px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold ${isDone ? 'line-through text-emerald-800 bg-emerald-50/40' : 'text-slate-900 bg-white'} ${lockCls}" /></td>
+          <td class="py-1 px-1.5 text-center">
+            <input type="number" min="0" value="${remCnt}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckCount', Number(this.value))" class="w-14 px-1.5 py-0.5 h-7 rounded-md border ${isDone ? 'border-emerald-300 text-emerald-700 bg-emerald-50' : 'border-slate-200 text-teal-800 bg-white'} text-[10.5px] font-black text-center ${lockCls}" />
+            ${origCnt !== remCnt ? `<div class="text-[8.5px] font-extrabold text-slate-500 mt-0.5 whitespace-nowrap">الأصل: ${origCnt}</div>` : ''}
+          </td>
           <td class="py-1 px-1.5 text-center">
             <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'truckType', this.value)" class="min-w-[92px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold bg-white ${lockCls}">
               <option value="نقل سيارات" ${!isFlat ? 'selected' : ''}>نقل سيارات</option>
@@ -10948,9 +11157,22 @@ return `<tr class="hover:bg-teal-50/30 text-[10.5px]">
             </select>
           </td>
           <td class="py-1 px-1.5 text-center">
-            <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'branchName', this.value)" class="min-w-[115px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold bg-white ${lockCls}">${optsHtml}</select>
+            <select ${disAttr} onchange="updateExternalRequestField('${safeId}', 'branchName', this.value)" class="min-w-[112px] px-1.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold bg-white ${lockCls}">${optsHtml}</select>
           </td>
-          <td class="py-1 px-1.5"><input type="text" value="${String(item.notes || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'notes', this.value)" placeholder="إضافة ملاحظة..." class="w-full min-w-[145px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-semibold bg-white ${lockCls}" /></td>
+          <td class="py-1 px-1.5"><input type="text" value="${String(item.notes || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'notes', this.value)" placeholder="إضافة ملاحظة..." class="w-full min-w-[140px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-semibold bg-white ${lockCls}" /></td>
+          <td class="py-1 px-1.5 text-center whitespace-nowrap">
+            <div class="inline-flex flex-col items-center leading-tight px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200" title="تاريخ الطلب حسب تاريخ الجهاز وقت الإضافة">
+              <span dir="ltr" class="font-black text-slate-800 text-[10px]">${reqDateVal}</span>
+              ${reqTimeVal ? `<span dir="ltr" class="text-[8.5px] font-bold text-slate-500">${reqTimeVal}</span>` : ''}
+            </div>
+          </td>
+          <td class="py-1 px-1.5 text-center whitespace-nowrap">
+            <label class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1 h-7 rounded-lg border cursor-pointer select-none transition ${isDone ? 'bg-emerald-600 border-emerald-700 text-white shadow-2xs' : 'bg-white hover:bg-emerald-50 border-slate-300 text-slate-700'} ${lockCls}" title="ضع علامة صح عند اكتمال تنفيذ الطلب (سيُحذف تلقائياً عند رفع الملفات)">
+              <input type="checkbox" ${isDone ? 'checked' : ''} ${disAttr} onchange="toggleExternalRequestCompleted('${safeId}', this.checked)" class="w-3.5 h-3.5 accent-emerald-600 cursor-pointer ${lockCls}" />
+              <span class="text-[10px] font-black">${isDone ? 'تم التنفيذ ✓' : 'تم التنفيذ'}</span>
+            </label>
+          </td>
+          <td class="py-1 px-1.5 text-center whitespace-nowrap">${partialCellHtml}</td>
           ${showDelete ? `<td class="py-1 px-1.5 text-center">${canEditExt ? `<button type="button" onclick="deleteExternalRequestById('${safeId}')" class="px-1.5 py-0.5 rounded-md bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[10px] font-black transition" title="حذف الطلب">🗑️</button>` : `<span class="text-[9.5px] font-bold text-slate-400">للاطلاع</span>`}</td>` : ''}
         </tr>`;
 };
@@ -10963,7 +11185,7 @@ if (tfoot) tfoot.innerHTML = `<tr>
     <div class="text-teal-800 font-black text-xs leading-none">${dashStats.totalTrucks}</div>
     <div class="text-[9.5px] font-bold text-slate-600 whitespace-nowrap mt-0.5">نقل سيارات: ${dashStats.trailerTrucks} | سطحات كبيرة: ${dashStats.flatbedTrucks}</div>
   </td>
-  <td colspan="3"></td>
+  <td colspan="6"></td>
 </tr>`;
 const filteredPage = searchMatchedPageList.filter(x => {
 if (activeTypeFilter === 'TRAILER') return !isExternalRowFlatbed(x);
@@ -10974,20 +11196,29 @@ const pageStats = computeExternalRequestsBreakdown(filteredPage);
 if (pageBody) {
 pageBody.innerHTML = filteredPage.length
 ? filteredPage.map((x, i) => buildExtRow(x, i, true)).join('')
-: `<tr><td colspan="7" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد طلبات خارجية مطابقة للفلتر الحالي</td></tr>`;
+: `<tr><td colspan="10" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد طلبات خارجية مطابقة للفلتر الحالي</td></tr>`;
 }
 if (pageFoot) {
 pageFoot.innerHTML = `<tr>
-  <td colspan="2" class="py-2.5 px-2.5 text-right align-middle">الإجمالي (${pageStats.totalOrdersCount} طلب)</td>
+  <td colspan="2" class="py-2.5 px-2.5 text-right align-middle">الإجمالي (${pageStats.totalOrdersCount} طلب نشط${pageStats.completedOrdersCount > 0 ? ` + ${pageStats.completedOrdersCount} مكتمل` : ''})</td>
   <td class="py-2 px-2 text-center align-middle">
     <div class="text-teal-800 font-black text-xs leading-none">${pageStats.totalTrucks}</div>
     <div class="text-[9.5px] font-extrabold text-slate-600 whitespace-nowrap mt-1">نقل سيارات: <span class="text-blue-800">${pageStats.trailerTrucks}</span> | سطحات كبيرة: <span class="text-amber-800">${pageStats.flatbedTrucks}</span></div>
   </td>
-  <td colspan="4" class="py-2 px-2.5 text-right align-middle text-[10px] font-extrabold text-slate-600">
-    🚚 طلبات نقل السيارات: <span class="text-blue-800">${pageStats.trailerTrucks}</span> (${pageStats.trailerOrdersCount} سجل) &nbsp;|&nbsp; 🛻 طلبات السطحات الكبيرة: <span class="text-amber-800">${pageStats.flatbedTrucks}</span> (${pageStats.flatbedOrdersCount} سجل)
+  <td colspan="7" class="py-2 px-2.5 text-right align-middle text-[10px] font-extrabold text-slate-600">
+    🚚 طلبات نقل السيارات: <span class="text-blue-800">${pageStats.trailerTrucks}</span> (${pageStats.trailerOrdersCount} سجل) &nbsp;|&nbsp; 🛻 طلبات السطحات الكبيرة: <span class="text-amber-800">${pageStats.flatbedTrucks}</span> (${pageStats.flatbedOrdersCount} سجل)${pageStats.totalExecutedTrucks > 0 ? ` &nbsp;|&nbsp; ✅ المنفذ: <span class="text-emerald-700">${pageStats.totalExecutedTrucks}</span> من أصل ${pageStats.totalOriginalTrucks}` : ''}
   </td>
 </tr>`;
 }
+}
+function cloneExtArraysForCacheInvalidation() {
+state.extRaw = [...(state.extRaw || [])];
+state.extManualRows = [...(state.extManualRows || [])];
+}
+function findExternalOrderById(id) {
+let found = (state.extRaw || []).find(x => String(x.id) === String(id));
+if (!found) found = (state.extManualRows || []).find(x => String(x.id) === String(id));
+return found || null;
 }
 async function addManualExternalRequest(e) {
 if (e) e.preventDefault();
@@ -10996,38 +11227,199 @@ showToast('⚠️ ليس لديك صلاحية إضافة طلبات خارجي�
 return false;
 }
 const clientName = (document.getElementById('new-ext-client')?.value || '').trim();
-const truckCount = Math.max(1, Number(document.getElementById('new-ext-count')?.value || 1));
+const truckCount = Math.max(1, Math.floor(Number(document.getElementById('new-ext-count')?.value || 1)));
 const truckType = document.getElementById('new-ext-type')?.value || 'نقل سيارات';
 const branchName = document.getElementById('new-ext-branch')?.value || '-';
 const notes = (document.getElementById('new-ext-notes')?.value || '').trim();
 if (!clientName) return false;
+const now = new Date();
+const deviceDateYMD = getDeviceTodayYMD();
+const deviceTimeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
 state.extManualRows.push({
-id: 'ext_man_' + Date.now(),
+id: 'ext_man_' + now.getTime(),
 clientName,
 truckCount,
+originalCount: truckCount,
+executedCount: 0,
+remainingCount: truckCount,
+isCompleted: false,
+requestDate: deviceDateYMD,
+requestTime: deviceTimeStr,
 truckType,
 branchName,
 notes,
 isManual: true
 });
+cloneExtArraysForCacheInvalidation();
 document.getElementById('new-ext-client').value = '';
 document.getElementById('new-ext-count').value = '1';
 document.getElementById('new-ext-notes').value = '';
 processAllData();
 await persistActiveDataset();
-showToast('✅ تمت إضافة الطلب الخارجي وحفظه');
+showToast(`✅ تمت إضافة الطلب الخارجي بتاريخ الجهاز (${deviceDateYMD}) وحفظه`);
 return false;
 }
+async function toggleExternalRequestCompleted(id, isChecked) {
+if (!canCurrentUserEditExternalOrders()) {
+showToast('⚠️ ليس لديك صلاحية تعديل الطلبات الخارجية', 'error');
+renderExternalSection();
+return;
+}
+const found = findExternalOrderById(id);
+if (!found) return;
+if (Boolean(isChecked)) {
+const curRem = Math.max(0, Math.floor(Number(found.truckCount) || 0));
+const orig = Math.max(Math.floor(Number(found.originalCount) || 0), curRem || 1);
+found.prevRemainingBeforeComplete = curRem > 0 ? curRem : orig;
+found.originalCount = orig;
+found.isCompleted = true;
+found.completedAt = buildExcelUploadTimestamp(new Date());
+found.truckCount = 0;
+found.remainingCount = 0;
+found.executedCount = orig;
+cloneExtArraysForCacheInvalidation();
+processAllData();
+await persistActiveDataset();
+showToast(`✅ تم تأشير طلب (${found.clientName}) كمكتمل التنفيذ — سيُحذف تلقائياً عند رفع الملفات`);
+} else {
+const restoreCnt = Math.max(1, Math.floor(Number(found.prevRemainingBeforeComplete) || Number(found.originalCount) || 1));
+const orig = Math.max(Math.floor(Number(found.originalCount) || restoreCnt), restoreCnt);
+found.isCompleted = false;
+delete found.completedAt;
+found.originalCount = orig;
+found.truckCount = restoreCnt;
+found.remainingCount = restoreCnt;
+found.executedCount = Math.max(0, orig - restoreCnt);
+cloneExtArraysForCacheInvalidation();
+processAllData();
+await persistActiveDataset();
+showToast(`↩️ تم إلغاء اكتمال التنفيذ لطلب (${found.clientName}) واستعادة المتبقي (${restoreCnt})`);
+}
+}
+window.toggleExternalRequestCompleted = toggleExternalRequestCompleted;
+async function applyExternalPartialExecutionDeduction(id, executedNowVal) {
+if (!canCurrentUserEditExternalOrders()) {
+showToast('⚠️ ليس لديك صلاحية تعديل الطلبات الخارجية', 'error');
+renderExternalSection();
+return;
+}
+const deduct = Math.floor(Number(executedNowVal) || 0);
+if (deduct <= 0) {
+renderExternalSection();
+return;
+}
+const found = findExternalOrderById(id);
+if (!found) return;
+const curRem = Math.max(0, Math.floor(Number(found.truckCount) || 0));
+const orig = Math.max(Math.floor(Number(found.originalCount) || curRem), curRem);
+const newRem = Math.max(0, curRem - deduct);
+found.originalCount = orig;
+found.truckCount = newRem;
+found.remainingCount = newRem;
+found.executedCount = Math.max(0, orig - newRem);
+if (newRem <= 0) {
+found.prevRemainingBeforeComplete = curRem || orig || 1;
+found.isCompleted = true;
+found.completedAt = buildExcelUploadTimestamp(new Date());
+cloneExtArraysForCacheInvalidation();
+processAllData();
+await persistActiveDataset();
+showToast(`✅ اكتمل تنفيذ كامل العدد لطلب (${found.clientName}) — المتبقي (0) وتم وضع علامة (تم التنفيذ)`);
+} else {
+found.isCompleted = false;
+delete found.completedAt;
+cloneExtArraysForCacheInvalidation();
+processAllData();
+await persistActiveDataset();
+showToast(`📉 تم تنقيص (${deduct}) من طلب (${found.clientName}) — المتبقي الآن: (${newRem}) شاحنة`);
+}
+}
+window.applyExternalPartialExecutionDeduction = applyExternalPartialExecutionDeduction;
+function applyExternalPartialFromBtn(id, inputId) {
+const inp = document.getElementById(inputId);
+if (!inp) return;
+const val = inp.value;
+inp.value = '';
+applyExternalPartialExecutionDeduction(id, val);
+}
+window.applyExternalPartialFromBtn = applyExternalPartialFromBtn;
+async function setExternalRemainingCountDirect(id, newRemainingVal) {
+if (!canCurrentUserEditExternalOrders()) {
+showToast('⚠️ ليس لديك صلاحية تعديل الطلبات الخارجية', 'error');
+renderExternalSection();
+return;
+}
+const found = findExternalOrderById(id);
+if (!found) return;
+const newRem = Math.max(0, Math.floor(Number(newRemainingVal) || 0));
+const prevRem = Math.max(0, Math.floor(Number(found.truckCount) || 0));
+const orig = Math.max(Math.floor(Number(found.originalCount) || prevRem), prevRem, newRem);
+found.originalCount = orig;
+found.truckCount = newRem;
+found.remainingCount = newRem;
+found.executedCount = Math.max(0, orig - newRem);
+if (newRem <= 0) {
+found.prevRemainingBeforeComplete = prevRem || orig || 1;
+found.isCompleted = true;
+found.completedAt = buildExcelUploadTimestamp(new Date());
+cloneExtArraysForCacheInvalidation();
+processAllData();
+await persistActiveDataset();
+showToast(`✅ المتبقي (0) لطلب (${found.clientName}) — تم وضع علامة (تم التنفيذ)`);
+} else {
+found.isCompleted = false;
+delete found.completedAt;
+cloneExtArraysForCacheInvalidation();
+processAllData();
+await persistActiveDataset();
+showToast(`✏️ تم تحديث المتبقي لطلب (${found.clientName}) إلى (${newRem}) شاحنة`);
+}
+}
+window.setExternalRemainingCountDirect = setExternalRemainingCountDirect;
+async function resetExternalPartialExecution(id) {
+if (!canCurrentUserEditExternalOrders()) {
+showToast('⚠️ ليس لديك صلاحية تعديل الطلبات الخارجية', 'error');
+return;
+}
+const found = findExternalOrderById(id);
+if (!found) return;
+const orig = Math.max(1, Math.floor(Number(found.originalCount) || Number(found.truckCount) || 1));
+found.isCompleted = false;
+delete found.completedAt;
+found.originalCount = orig;
+found.truckCount = orig;
+found.remainingCount = orig;
+found.executedCount = 0;
+cloneExtArraysForCacheInvalidation();
+processAllData();
+await persistActiveDataset();
+showToast(`↺ تمت استعادة العدد الأصلي (${orig}) لطلب (${found.clientName})`);
+}
+window.resetExternalPartialExecution = resetExternalPartialExecution;
 async function updateExternalRequestField(id, field, val) {
 if (!canCurrentUserEditExternalOrders()) {
 showToast('⚠️ ليس لديك صلاحية تعديل الطلبات الخارجية', 'error');
 renderExternalSection();
 return;
 }
-let found = (state.extRaw || []).find(x => String(x.id) === String(id));
-if (!found) found = (state.extManualRows || []).find(x => String(x.id) === String(id));
+const found = findExternalOrderById(id);
 if (!found) return;
+if (field === 'truckCount') {
+const num = Math.max(0, Math.floor(Number(val) || 0));
+if (num <= 0) {
+await toggleExternalRequestCompleted(id, true);
+return;
+}
+found.isCompleted = false;
+delete found.completedAt;
+const prevExec = Math.max(0, Math.floor(Number(found.executedCount) || 0));
+found.truckCount = num;
+found.remainingCount = num;
+found.originalCount = prevExec > 0 ? (num + prevExec) : num;
+} else {
 found[field] = val;
+}
+cloneExtArraysForCacheInvalidation();
 processAllData();
 await persistActiveDataset();
 }
@@ -11038,6 +11430,7 @@ return;
 }
 state.extRaw = (state.extRaw || []).filter(x => String(x.id) !== String(id));
 state.extManualRows = (state.extManualRows || []).filter(x => String(x.id) !== String(id));
+cloneExtArraysForCacheInvalidation();
 processAllData();
 await persistActiveDataset();
 showToast('تم حذف الطلب الخارجي');
@@ -13178,7 +13571,7 @@ const computePayloadSig = (p) => JSON.stringify({
 t: p.tripsRaw?.length || 0,
 c: p.carsRaw?.length || 0,
 i: p.intlRaw?.length || 0,
-e: (p.extRaw?.length || 0) + (p.extManualRows?.length || 0),
+e: JSON.stringify(p.extRaw || []) + JSON.stringify(p.extManualRows || []),
 m: JSON.stringify(p.maintenanceTrucks || []),
 dm: JSON.stringify(p.dismissedTripMaintCodes || []),
 pe: p.protectExternalMaint !== false,
@@ -17002,7 +17395,26 @@ if (tn && tn !== '-' && !tripStopLookupCache.byTripNo.has(tn)) tripStopLookupCac
 return tripStopLookupCache;
 }
 
+function parseUploadStampStringToMs(stampStr) {
+const clean = cleanCellStr(stampStr);
+if (!clean) return 0;
+const normalized = clean.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+const dt = parseAnyDate(normalized);
+return dt && !isNaN(dt.getTime()) ? dt.getTime() : 0;
+}
+function getUploadedFileReferenceMs() {
+const fm = state.fileMeta || {};
+const tripsMs = Number(fm.trips?.uploadedAtMs) || parseUploadStampStringToMs(fm.trips?.uploadedAt);
+if (tripsMs > 0) return tripsMs;
+const lastMs = Number(fm.lastUploadMs) || parseUploadStampStringToMs(fm.lastUploadStamp);
+if (lastMs > 0) return lastMs;
+return 0;
+}
+window.getUploadedFileReferenceMs = getUploadedFileReferenceMs;
+
 function getSystemNowMsForStopCalc() {
+const uploadedMs = getUploadedFileReferenceMs();
+if (uploadedMs > 0) return uploadedMs;
 const now = new Date();
 const refDt = parseAnyDate(state.refDate) || now;
 if (formatDateYMD(refDt) === formatDateYMD(now)) {
@@ -17146,7 +17558,7 @@ return `<div class="inline-flex flex-col items-center leading-tight">
 <span class="px-2 py-0.5 rounded-md border text-[10.5px] font-black whitespace-nowrap ${badgeCls}">
 ${kindPrefix}${info.hoursText}${info.daysPart ? ` <span class="text-[9.5px] opacity-85">${info.daysPart}<\/span>` : ''}
 <\/span>
-${info.timeStr ? `<span class="text-[9px] font-bold text-slate-500 mt-0.5 whitespace-nowrap" dir="ltr" title="تاريخ وساعة بداية التوقف بالفرع">منذ ${info.timeStr}<\/span>` : ''}
+${info.timeStr ? `<span class="text-[9px] font-bold text-slate-500 mt-0.5 whitespace-nowrap" dir="ltr" title="احتساب ساعات التوقف من تاريخ آخر تسجيل وصول إلى تاريخ رفع الملف (${getLatestExcelUploadStamp() || state.refDate})">آخر وصول: ${info.timeStr}<\/span>` : ''}
 <\/div>`;
 }
 window.renderBranchStopHoursCellHtml = renderBranchStopHoursCellHtml;
