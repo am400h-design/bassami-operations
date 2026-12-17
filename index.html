@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v78-20261217" />
+<meta name="albassami-build-id" content="v81-20261217" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -3200,29 +3200,89 @@ return '';
 }
 function isSummaryTotalRow(row) {
 if (!row || typeof row !== 'object') return true;
-const entries = Object.entries(row).filter(([k]) => k !== '__rowArr' && k !== 'rawRow');
+const entries = Object.entries(row).filter(([k]) => !k.startsWith('__') && k !== 'rawRow');
 if (!entries.length) return true;
-const firstFewVals = entries.slice(0, 4).map(([, v]) => normalizeArabicText(v)).filter(Boolean);
+const vals = Array.isArray(row.__rowArr) && row.__rowArr.length
+? row.__rowArr.map(v => normalizeArabicText(cleanCellStr(v))).filter(Boolean)
+: entries.map(([, v]) => normalizeArabicText(cleanCellStr(v))).filter(Boolean);
+if (!vals.length) return true;
+const firstFewVals = vals.slice(0, 4);
 return firstFewVals.some(v =>
-v === 'total' || v === 'الاجمالي' || v === 'اجمالي' || v === 'المجموع' || v === 'الاجمالي العام' || v === 'grand total' || v.startsWith('اجمالي ') || v.startsWith('الاجمالي ')
+v === 'total' || v === 'subtotal' || v === 'grand total' ||
+v === 'الاجمالي' || v === 'اجمالي' || v === 'المجموع' ||
+v === 'الاجمالي العام' || v === 'اجمالي العام' || v === 'المجموع الكلي' || v === 'الاجمالي الكلي' ||
+v.startsWith('اجمالي ') || v.startsWith('الاجمالي ') || v.startsWith('مجموع ')
 );
 }
 function isSaudiPlatePattern(val) {
 const s = String(val || '').trim();
 if (!s) return false;
-return /^[\u0621-\u064A]\s+[\u0621-\u064A]\s+[\u0621-\u064A]\s+\d{1,4}$/.test(s) || /^[\u0621-\u064A]{1,3}\s*\d{3,4}\s*[\u0621-\u064A]{0,3}$/.test(s);
+return /^[\u0621-\u064A]\s+[\u0621-\u064A]\s+[\u0621-\u064A]\s*\d{1,4}$/.test(s) ||
+/^[\u0621-\u064A]{2,3}\s*\d{1,4}$/.test(s) ||
+/^\d{1,4}\s*[\u0621-\u064A]\s+[\u0621-\u064A]\s+[\u0621-\u064A]$/.test(s) ||
+/^\d{1,4}\s*[\u0621-\u064A]{2,3}$/.test(s);
+}
+function extractCleanTruckCodeAndPlate(rawVal) {
+const s = cleanCellStr(rawVal);
+if (!s || s === '-') return { code: '', plate: '' };
+if (isSaudiPlatePattern(s)) return { code: '', plate: s };
+const bracketMatch = s.match(/^\[\s*([A-Za-z0-9\u0621-\u064A\-_]+)\s*\]\s*(.*)$/);
+if (bracketMatch) {
+const candCode = cleanCellStr(bracketMatch[1]);
+const rest = cleanCellStr(bracketMatch[2]).replace(/^[-–—\/|]+\s*/, '');
+if (candCode && !isSaudiPlatePattern(candCode)) {
+return { code: candCode, plate: isSaudiPlatePattern(rest) ? rest : '' };
+}
+}
+const splitMatch = s.match(/^([A-Za-z]{0,3}\d{2,6})\s*[-–—\/|]\s*(.+)$/);
+if (splitMatch) {
+const candCode = cleanCellStr(splitMatch[1]);
+const rest = cleanCellStr(splitMatch[2]);
+return { code: candCode, plate: isSaudiPlatePattern(rest) ? rest : '' };
+}
+return { code: s, plate: '' };
+}
+function isGenericPlaceholderTruckCode(val) {
+const raw = cleanCellStr(val);
+if (!raw || raw === '-' || raw === '--' || raw === '---') return true;
+const n = normalizeArabicText(raw).replace(/[\s\-_./]/g, '');
+if (!n || /^0+$/.test(n)) return true;
+const placeholders = new Set([
+'بدون', 'بدونكود', 'لايوجد', 'مستاجر', 'مستاجره', 'شاحنهمستاجره', 'ايجار',
+'خارجي', 'خارجيه', 'شاحنهخارجيه', 'اهلي', 'اهليه', 'شركه', 'شركات',
+'غيرمحدد', 'تحتالتخصيص', 'قيدالتخصيص', 'جديد', 'اخر', 'اخري',
+'نقلسيارات', 'سطحه', 'سطحهكبيره', 'سطحات', 'سطحاتكبيره', 'تريلا', 'لوبد',
+'دولي', 'محلي', 'فيالطريق', 'بالطريق', 'انتهت', 'فيالفرع',
+'na', 'none', 'null', 'undefined', 'external', 'rented', 'rental', 'tbd'
+]);
+if (placeholders.has(n)) return true;
+if (detectInternationalCountryName(raw)) return true;
+return false;
+}
+function getUniqueFleetTruckKeyOrEmpty(val) {
+if (isGenericPlaceholderTruckCode(val)) return '';
+const parsed = extractCleanTruckCodeAndPlate(val);
+if (!parsed.code || isGenericPlaceholderTruckCode(parsed.code)) return '';
+return normalizeCodeOrPlateKey(parsed.code);
 }
 function detectInternationalCountryName(text) {
 const n = normalizeArabicText(text);
 if (!n) return '';
-if (n.includes('البطحاء') || n.includes('بطحاء')) return '';
-if (n.includes('الامارات') || n.includes('امارات') || n.includes('دبي') || n.includes('ابوظبي') || n.includes('الشارقه') || n.includes('عجمان') || n.includes('راس الخيمه') || n.includes('الفجيره') || n.includes('ام القيوين')) return 'الإمارات';
-if (n.includes('الاردن') || n.includes('اردن') || n.includes('العقبه') || n.includes('الزرقاء') || n.includes('اربد') || n.includes('عمان الاردن')) return 'الأردن';
-if (n.includes('سلطنه عمان') || n.includes('مسقط') || n.includes('صحار') || n.includes('صلاله') || n.includes('الدقم') || n.includes('ميناء الدقم') || n.includes('نزوي') || (n.includes('عمان') && !n.includes('الاردن'))) return 'سلطنة عمان';
-if (n.includes('الكويت') || n.includes('كويت')) return 'الكويت';
-if (n.includes('البحرين') || n.includes('بحرين') || n.includes('المنامه')) return 'البحرين';
-if (n.includes('قطر') || n.includes('الدوحه')) return 'قطر';
-if (n.includes('مصر') || n.includes('القاهره') || n.includes('الاسكندريه')) return 'مصر';
+const hasForeignUaeCity = n.includes('دبي') || n.includes('ابوظبي') || n.includes('ابو ظبي') || n.includes('الشارقه') || n.includes('جبل علي') || n.includes('المصفح') || n.includes('عجمان') || n.includes('راس الخيمه') || n.includes('الفجيره') || n.includes('ام القيوين') || n.includes('العين') || n.includes('خورفكان');
+if ((n.includes('البطحاء') || n.includes('بطحاء')) && !hasForeignUaeCity) return '';
+if (hasForeignUaeCity || n.includes('الامارات') || n.includes('امارات') || n.includes('الغويفات') || /uae/.test(n) || n.includes('dubai')) return 'الإمارات';
+if (n.includes('الاردن') || n.includes('اردن') || n.includes('العقبه') || n.includes('الزرقاء') || n.includes('اربد') || n.includes('عمان الاردن') || n.includes('ماركا') || n.includes('سحاب') || n.includes('المفرق') || n.includes('معان') || n.includes('جابر') || n.includes('العمري الاردن') || n.includes('jordan')) return 'الأردن';
+if (n.includes('سلطنه عمان') || n.includes('مسقط') || n.includes('صحار') || n.includes('صلاله') || n.includes('الدقم') || n.includes('ميناء الدقم') || n.includes('نزوي') || n.includes('البريمي') || n.includes('عبري') || n.includes('شناص') || n.includes('ريسوت') || (n.includes('عمان') && !n.includes('الاردن')) || /oman/.test(n)) return 'سلطنة عمان';
+if (n.includes('الكويت') || n.includes('كويت') || n.includes('الشويخ') || n.includes('النويصيب') || n.includes('السالمي') || n.includes('الجهراء') || n.includes('الاحمدي') || n.includes('kuwait')) return 'الكويت';
+if (n.includes('البحرين') || n.includes('بحرين') || n.includes('المنامه') || n.includes('المحرق') || n.includes('ستره') || n.includes('bahrain')) return 'البحرين';
+if (n.includes('قطر') || n.includes('الدوحه') || n.includes('مسيعيد') || n.includes('ابو سمره') || n.includes('ابوسمره') || n.includes('الوكره') || n.includes('qatar')) return 'قطر';
+if (n.includes('مصر') || n.includes('القاهره') || n.includes('الاسكندريه') || n.includes('سفاجا') || n.includes('نويبع') || n.includes('بورسعيد') || n.includes('السويس') || n.includes('دمياط') || n.includes('الجيزه') || n.includes('egypt')) return 'مصر';
+if (n.includes('اليمن') || n.includes('صنعاء') || n.includes('عدن') || n.includes('حضرموت') || n.includes('المكلا') || n.includes('تعز') || n.includes('الحديده') || n.includes('yemen')) return 'اليمن';
+if (n.includes('العراق') || n.includes('بغداد') || n.includes('البصره') || n.includes('اربيل') || n.includes('iraq')) return 'العراق';
+if (n.includes('سوريا') || n.includes('دمشق') || n.includes('حلب') || n.includes('نصيب') || n.includes('syria')) return 'سوريا';
+if (n.includes('لبنان') || n.includes('بيروت') || n.includes('lebanon')) return 'لبنان';
+if (n.includes('السودان') || n.includes('الخرطوم') || n.includes('بورتسودان') || n.includes('سواكن') || n.includes('sudan')) return 'السودان';
+if (n.includes('تركيا') || n.includes('اسطنبول') || n.includes('مرسين') || n.includes('turkey')) return 'تركيا';
 return '';
 }
 function isDateOrNumericNoise(val) {
@@ -3239,38 +3299,53 @@ if (!row || typeof row !== 'object') return false;
 const hdrs = Array.isArray(row.__rawHeaders) ? row.__rawHeaders : Object.keys(row);
 return hdrs.some(h => {
 const nh = normalizeArabicText(h);
+if (nh.includes('نوع') || nh.includes('حاله') || nh.includes('لوح') || nh.includes('عدد')) return false;
 return nh === 'كود الشاحنه' || nh === 'رمز الشاحنه' || nh === 'رقم الشاحنه' ||
-nh === 'كود المركبه' || nh === 'truck code' || nh === 'vehicle code' ||
-nh === 'truck no' || nh.includes('كود الشاحن') || nh.includes('رمز الشاحن');
+nh === 'الشاحنه' || nh === 'الشاحنه/اسم العرض' || nh === 'اسم الشاحنه/الاسم' || nh === 'اسم الشاحنه' ||
+nh === 'استيكر الشاحنه/اسم العرض' || nh === 'استيكر الشاحنه' || nh === 'الاستيكر' ||
+nh === 'كود المركبه' || nh === 'رقم المركبه' || nh === 'المركبه' ||
+nh === 'كود الناقله' || nh === 'رقم الناقله' || nh === 'الناقله' || nh === 'الكود' ||
+nh === 'truck code' || nh === 'vehicle code' || nh === 'truck no' || nh === 'truck' || nh === 'sticker' ||
+nh.includes('كود الشاحن') || nh.includes('رمز الشاحن') || nh.includes('استيكر الشاحن');
 });
 }
 function findTruckCodeColVal(row) {
 if (!row || typeof row !== 'object') return '';
-const explicitVal = cleanCellStr(getExactOrBestCol(
+const rawExplicit = cleanCellStr(getExactOrBestCol(
 row,
-['كود الشاحنة', 'كود الشاحنه', 'رمز الشاحنة', 'كود المركبة', 'كود المركبه', 'رقم الشاحنة', 'الشاحنة', 'Truck Code', 'Vehicle Code', 'Truck No'],
-['كود الشاحن', 'رمز الشاحن', 'كود المركب']
+[
+'كود الشاحنة', 'كود الشاحنه', 'رمز الشاحنة', 'رمز الشاحنه', 'رقم الشاحنة', 'رقم الشاحنه',
+'الشاحنة/اسم العرض', 'الشاحنه/اسم العرض', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنه/اسم العرض',
+'استيكر الشاحنة', 'استيكر الشاحنه', 'الاستيكر', 'استيكر',
+'اسم الشاحنة/الاسم', 'اسم الشاحنه/الاسم', 'اسم الشاحنة', 'اسم الشاحنه', 'الشاحنة', 'الشاحنه',
+'كود المركبة', 'كود المركبه', 'رقم المركبة', 'رقم المركبه', 'المركبة/اسم العرض', 'المركبة', 'المركبه',
+'كود الناقلة', 'كود الناقله', 'رقم الناقلة', 'رقم الناقله', 'الناقلة', 'الناقله',
+'رقم التريلا', 'رقم الراس', 'رقم الرأس', 'الكود', 'الرمز',
+'Truck Code', 'Vehicle Code', 'Truck No', 'Truck Number', 'Truck Sticker', 'Sticker', 'Truck'
+],
+['كود الشاحن', 'رمز الشاحن', 'رقم الشاحن', 'استيكر الشاحن', 'الشاحنه/اسم', 'كود المركب', 'رقم المركب', 'كود الناقل', 'رقم الناقل']
 ));
-if (explicitVal && !isSaudiPlatePattern(explicitVal)) return explicitVal;
+if (rawExplicit) {
+const parsed = extractCleanTruckCodeAndPlate(rawExplicit);
+if (parsed.code) return parsed.code;
+}
 if (hasExplicitTruckCodeHeader(row)) return '';
 const keys = Object.keys(row).filter(k => !k.startsWith('__') && k !== 'rawRow');
 if (keys.length > 0) {
 const firstKeyNorm = normalizeArabicText(keys[0]);
-const isNonCodeCol = ['#', 'م', 'ت', 'مسلسل', 'تسلسل', 'no', 'id', 'seq'].includes(firstKeyNorm) ||
-firstKeyNorm.startsWith('col_') ||
-firstKeyNorm.includes('لوح') || firstKeyNorm.includes('plate') ||
-firstKeyNorm.includes('بيان') || firstKeyNorm.includes('دول') ||
-firstKeyNorm.includes('تاريخ') || firstKeyNorm.includes('سائق') ||
-firstKeyNorm.includes('رحل') || firstKeyNorm.includes('ملاحظ');
-if (!isNonCodeCol) {
+const isLikelyTruckHeader = (
+(firstKeyNorm.includes('شاحن') || firstKeyNorm.includes('مركب') || firstKeyNorm.includes('ناقل') || firstKeyNorm.includes('استيكر') || firstKeyNorm === 'كود' || firstKeyNorm === 'الكود') &&
+!firstKeyNorm.includes('نوع') && !firstKeyNorm.includes('حاله') && !firstKeyNorm.includes('عدد') && !firstKeyNorm.includes('لوح')
+);
+if (isLikelyTruckHeader) {
 const firstVal = cleanCellStr(row[keys[0]]);
-if (firstVal && !isSaudiPlatePattern(firstVal) && firstVal.length <= 14) return firstVal;
+const parsed = extractCleanTruckCodeAndPlate(firstVal);
+if (parsed.code && parsed.code.length <= 18) return parsed.code;
 }
 }
 if (row.__noHeader && Array.isArray(row.__rowArr) && row.__rowArr.length > 0) {
 const firstCell = cleanCellStr(row.__rowArr[0]);
-const firstNorm = normalizeArabicText(firstCell);
-if (firstCell && !isSaudiPlatePattern(firstCell) && !firstNorm.includes('كود الشاحن') && !firstNorm.includes('رقم اللوح') && firstCell.length <= 14) return firstCell;
+if (firstCell && /^[A-Za-z]{0,3}\d{2,6}$/.test(firstCell)) return firstCell;
 }
 return '';
 }
@@ -3378,19 +3453,88 @@ console.warn('XLSX XML meta extraction fallback:', err);
 }
 return meta;
 }
+function ensureFullSheetDimensionRef(sheet) {
+if (!sheet || typeof sheet !== 'object' || !XLSX.utils?.decode_cell || !XLSX.utils?.encode_range) return;
+let minR = Infinity, minC = Infinity, maxR = -1, maxC = -1;
+if (sheet['!ref'] && XLSX.utils?.decode_range) {
+try {
+const dr = XLSX.utils.decode_range(sheet['!ref']);
+if (dr && dr.e && dr.e.r >= 0 && dr.e.c >= 0) {
+minR = dr.s.r; minC = dr.s.c; maxR = dr.e.r; maxC = dr.e.c;
+}
+} catch (e) {}
+}
+const cellKeyRe = /^[A-Z]{1,3}\d{1,7}$/;
+for (const k of Object.keys(sheet)) {
+if (k.charCodeAt(0) === 33 || !cellKeyRe.test(k)) continue;
+const dc = XLSX.utils.decode_cell(k);
+if (dc.r < minR) minR = dc.r;
+if (dc.c < minC) minC = dc.c;
+if (dc.r > maxR) maxR = dc.r;
+if (dc.c > maxC) maxC = dc.c;
+}
+if (maxR >= 0 && maxC >= 0) {
+sheet['!ref'] = XLSX.utils.encode_range({
+s: { r: Math.max(0, minR === Infinity ? 0 : minR), c: Math.max(0, minC === Infinity ? 0 : minC) },
+e: { r: maxR, c: maxC }
+});
+}
+}
 function parseExcelAllCandidateSheets(wb, xlsxMeta = null) {
 const sheetNames = wb.SheetNames || [];
 if (!sheetNames.length) return { candidates: [], defaultSheet: null };
 const headerKeywords = [
-'كود الشاحنه', 'كود الشاحنة', 'رمز الشاحنه', 'رقم الشاحنه', 'رقم المركبه', 'كود المركبه',
+'كود الشاحنه', 'كود الشاحنة', 'رمز الشاحنه', 'رقم الشاحنه', 'الشاحنة', 'الشاحنه', 'الشاحنة/اسم العرض',
+'رقم المركبه', 'كود المركبه', 'المركبة', 'رقم الناقلة', 'كود الناقلة', 'الناقلة', 'الكود', 'الاستيكر',
 'رقم الرحله', 'رقم الرحلة', 'رقم البيان', 'الرحله', 'السيارات في الرحله', 'السيارات في الرحلة',
-'فرع الوصول', 'الي فرع/اسم العرض', 'إلى فرع/اسم العرض', 'الي فرع', 'فرع الانطلاق', 'اسم السائق', 'السائق',
-'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/الحالة', 'حالة المركبة', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنة', 'Current User Branch', 'تاريخ الإدخال', 'اسم نوع الشاحنة', 'Truck Status', 'Vehicle Status',
+'فرع الوصول', 'الي فرع/اسم العرض', 'إلى فرع/اسم العرض', 'الي فرع', 'فرع الانطلاق', 'اسم السائق', 'السائق', 'كود السائق', 'رقم الجوال', 'الجوال',
+'حالة الشاحنة', 'حاله الشاحنه', 'الشاحنة/الحالة', 'حالة المركبة', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنة', 'Current User Branch', 'تاريخ الإدخال', 'اسم نوع الشاحنة', 'نوع الشاحنة', 'نوع الشاحنات', 'النوع', 'Truck Status', 'Vehicle Status',
 'سجل السياره', 'سجل السيارة', 'رقم السجل', 'فرع التحميل', 'فرع التنزيل', 'موديل السياره', 'حجم السياره', 'اسم العميل',
 'انشئ في', 'أنشئ في', 'انشي في', 'أنشي في', 'انشي افي', 'تاريخ الانشاء', 'تاريخ الإنشاء',
-'الدوله', 'الدولة', 'البيان', 'البيان / الوجهه', 'البيان / الوجهة', 'رقم اللوحه', 'عدد الشاحنات', 'تاريخ بداء الجدولة', 'تاريخ بداء الجدوله', 'بداء الجدولة', 'تاريخ بدء الجدولة', 'تاريخ بدا الجدولة', 'بدء الجدولة', 'تاريخ الوصول المتوقع', 'من فرع/اسم العرض',
+'الدوله', 'الدولة', 'البلد', 'البيان', 'البيان / الوجهه', 'البيان / الوجهة', 'الوجهة', 'رقم اللوحه', 'رقم اللوحة', 'اللوحة', 'عدد الشاحنات', 'عدد الناقلات', 'العدد', 'تاريخ الدخول', 'التاريخ', 'ملاحظات', 'الحالة',
+'تاريخ بداء الجدولة', 'تاريخ بداء الجدوله', 'بداء الجدولة', 'تاريخ بدء الجدولة', 'تاريخ بدا الجدولة', 'بدء الجدولة', 'تاريخ الوصول المتوقع', 'من فرع/اسم العرض',
 'فرع البدايه', 'فرع البداية', 'محطات الوصول', 'مسار المحطات', 'المحطات', 'اسم القاعدة', 'الكبستي'
 ];
+const normHeaderKeywords = headerKeywords.map(kw => normalizeArabicText(kw));
+const scoreRowAsHeader = (rawRowCells) => {
+const cells = (rawRowCells || []).map(c => normalizeArabicText(cleanCellStr(c))).filter(Boolean);
+if (cells.length < 2) return 0;
+let score = 0;
+cells.forEach(cell => {
+if (cell.length > 45 || /^\d+$/.test(cell)) return;
+if (normHeaderKeywords.some(nkw => cell === nkw || (nkw.length >= 5 && cell.includes(nkw)))) {
+score += 4;
+}
+});
+return score;
+};
+const buildUniqueHeaders = (rawHdrRow) => {
+const seen = {};
+const groupBlocks = [];
+const hdrs = (rawHdrRow || []).map((h, idx) => {
+const baseClean = cleanCellStr(h) || `COL_${idx}`;
+let clean = baseClean;
+let occ = 1;
+if (seen[baseClean]) {
+seen[baseClean]++;
+occ = seen[baseClean];
+clean = `${baseClean}_${occ}`;
+} else {
+seen[baseClean] = 1;
+}
+if (!groupBlocks[occ - 1]) groupBlocks[occ - 1] = [];
+groupBlocks[occ - 1].push({ colIdx: idx, baseHeader: baseClean, uniqueHeader: clean });
+return clean;
+});
+const hasSideBySideTables = groupBlocks.length > 1 && groupBlocks.slice(1).some(blk =>
+blk && blk.filter(x => !x.baseHeader.startsWith('COL_')).length >= 2 &&
+blk.some(x => {
+const nx = normalizeArabicText(x.baseHeader);
+return nx.includes('شاحن') || nx.includes('بيان') || nx.includes('لوح') || nx.includes('دول') || nx.includes('عدد') || nx.includes('سائق');
+})
+);
+return { hdrs, groupBlocks, hasSideBySideTables };
+};
 const formatDecodedExcelDateCell = (dc) => {
 const pad2 = (n) => String(n).padStart(2, '0');
 const ymd = `${dc.y}-${pad2(dc.m)}-${pad2(dc.d)}`;
@@ -3402,6 +3546,7 @@ const parseOneSheet = (sName, sIdx) => {
 const sheet = wb.Sheets[sName];
 const isHiddenSheet = Boolean(wb.Workbook?.Sheets?.[sIdx]?.Hidden) || Boolean(xlsxMeta?.hiddenSheets?.has(sIdx));
 if (!sheet) return null;
+ensureFullSheetDimensionRef(sheet);
 const decodedRange = (sheet['!ref'] && XLSX.utils?.decode_range) ? XLSX.utils.decode_range(sheet['!ref']) : null;
 const startRow0 = decodedRange ? decodedRange.s.r : 0;
 const startCol0 = decodedRange ? decodedRange.s.c : 0;
@@ -3442,17 +3587,21 @@ let headerIdx = -1;
 let bestScore = 0;
 for (let r = 0; r < Math.min(35, aoa.length); r++) {
 if (isAoaRowHidden(r)) continue;
-const rowCells = (aoa[r] || []).map(c => normalizeArabicText(cleanCellStr(c))).filter(Boolean);
-if (rowCells.length < 2) continue;
-let score = 0;
-rowCells.forEach(cell => {
-if (headerKeywords.some(kw => cell === normalizeArabicText(kw) || cell.includes(normalizeArabicText(kw)))) {
-score += 4;
-}
-});
+const score = scoreRowAsHeader(aoa[r]);
 if (score > bestScore) {
 bestScore = score;
 headerIdx = r;
+if (bestScore >= 12) break; // تثبيت أول صف عناوين حقيقي أعلى الورقة وعدم القفز فوق البيانات العلوية
+}
+}
+if (bestScore === 0) {
+for (let r = 0; r < Math.min(35, aoa.length); r++) {
+const score = scoreRowAsHeader(aoa[r]);
+if (score > bestScore) {
+bestScore = score;
+headerIdx = r;
+if (bestScore >= 12) break;
+}
 }
 }
 if (headerIdx === -1) {
@@ -3466,59 +3615,160 @@ break;
 }
 }
 if (headerIdx === -1) headerIdx = 0;
-const rawHeaders = aoa[headerIdx] || [];
-const seenHeaders = {};
-const headers = rawHeaders.map((h, idx) => {
-let clean = cleanCellStr(h) || `COL_${idx}`;
-if (seenHeaders[clean]) {
-seenHeaders[clean]++;
-clean = `${clean}_${seenHeaders[clean]}`;
-} else {
-seenHeaders[clean] = 1;
+const initialHdrInfo = buildUniqueHeaders(aoa[headerIdx] || []);
+// فك الخلايا المدمجة عمودياً (!merges) لأعمدة السياق (مثل الدولة، البيان، النوع، التاريخ، الملاحظات) دون تكرار أكواد الشاحنات أو الأعداد
+if (Array.isArray(sheet['!merges']) && sheet['!merges'].length > 0) {
+sheet['!merges'].forEach(m => {
+if (!m || !m.s || !m.e) return;
+const rStart = m.s.r - startRow0;
+const rEnd = m.e.r - startRow0;
+const cStart = m.s.c - startCol0;
+const cEnd = m.e.c - startCol0;
+if (rStart <= headerIdx || rEnd <= rStart || cStart < 0) return;
+if (cEnd === cStart) {
+const hdrNameNorm = normalizeArabicText(initialHdrInfo.hdrs[cStart] || '');
+const isUniqueOrCountCol = hdrNameNorm.includes('كود') || hdrNameNorm.includes('لوح') || hdrNameNorm.includes('رحل') ||
+hdrNameNorm.includes('عدد') || hdrNameNorm.includes('سائق') || hdrNameNorm.includes('جوال') ||
+hdrNameNorm.includes('سجل') || hdrNameNorm.includes('هيكل') ||
+['#', 'م', 'ت', 'مسلسل', 'تسلسل', 'id', 'no'].includes(hdrNameNorm);
+if (isUniqueOrCountCol) return;
+const topVal = cleanCellStr(aoa[rStart]?.[cStart]);
+if (!topVal) return;
+for (let rr = rStart + 1; rr <= Math.min(rEnd, aoa.length - 1); rr++) {
+if (Array.isArray(aoa[rr]) && !cleanCellStr(aoa[rr][cStart])) {
+aoa[rr][cStart] = topVal;
 }
-return clean;
+}
+}
 });
-const visibleRows = [];
+}
+const extractSheetRows = (ignoreHiddenRows) => {
+let activeHdrInfo = initialHdrInfo;
+let currentSectionCountry = detectInternationalCountryName(sName) || '';
+let currentSectionTitle = '';
+const outRows = [];
 for (let r = headerIdx + 1; r < aoa.length; r++) {
-if (isAoaRowHidden(r)) continue; // تجاهل أي صف مخفي أو مستبعد بالفلتر داخل الإكسل
+if (!ignoreHiddenRows && isAoaRowHidden(r)) continue;
 const rowArr = (aoa[r] || []).map(c => cleanCellStr(c));
 const nonEmptyCells = rowArr.filter(c => c !== '');
 if (!nonEmptyCells.length) continue;
 if (nonEmptyCells.length === 1 && /^\d{1,5}$/.test(nonEmptyCells[0])) continue;
-const obj = { __rowArr: rowArr, __rawHeaders: headers, __sheetName: sName };
-headers.forEach((h, cIdx) => {
+// اكتشاف صف عنوان جدول فرعي جديد في منتصف الورقة وتحديث خريطة الأعمدة تلقائياً
+const midHdrScore = scoreRowAsHeader(rowArr);
+const looksLikeMidHeader = midHdrScore >= 12 && nonEmptyCells.every(c => c.length <= 40 && !/^\d{5,}$/.test(c));
+if (looksLikeMidHeader) {
+activeHdrInfo = buildUniqueHeaders(rowArr);
+continue;
+}
+// اكتشاف صف عنوان قسم / دولة في منتصف الورقة (مثل: شاحنات الإمارات / بيان الأردن)
+const uniqueNonEmpty = Array.from(new Set(nonEmptyCells));
+if (uniqueNonEmpty.length === 1 && !/^\d+$/.test(uniqueNonEmpty[0])) {
+const bannerTxt = uniqueNonEmpty[0];
+const bannerCountry = detectInternationalCountryName(bannerTxt);
+const hasDigitsLikeTruck = /^[A-Za-z]?\d{3,6}$/.test(bannerTxt);
+if (bannerCountry && !hasDigitsLikeTruck && nonEmptyCells.length <= Math.max(2, Math.floor(rowArr.length * 0.8))) {
+currentSectionCountry = bannerCountry;
+currentSectionTitle = bannerTxt;
+continue;
+}
+}
+if (activeHdrInfo.hasSideBySideTables) {
+activeHdrInfo.groupBlocks.forEach((blk) => {
+if (!blk || !blk.length) return;
+const subArr = blk.map(x => rowArr[x.colIdx] !== undefined ? rowArr[x.colIdx] : '');
+const subNonEmpty = subArr.filter(c => c !== '');
+if (!subNonEmpty.length) return;
+if (subNonEmpty.length === 1 && /^\d{1,5}$/.test(subNonEmpty[0])) return;
+const subHdrs = blk.map(x => x.baseHeader);
+const subObj = {
+__rowArr: subArr,
+__rawHeaders: subHdrs,
+__sheetName: sName,
+__sectionCountry: currentSectionCountry,
+__sectionTitle: currentSectionTitle
+};
+blk.forEach((x, idxInBlk) => {
+subObj[x.baseHeader] = subArr[idxInBlk];
+});
+outRows.push(subObj);
+});
+} else {
+const obj = {
+__rowArr: rowArr,
+__rawHeaders: activeHdrInfo.hdrs,
+__sheetName: sName,
+__sectionCountry: currentSectionCountry,
+__sectionTitle: currentSectionTitle
+};
+activeHdrInfo.hdrs.forEach((h, cIdx) => {
 obj[h] = rowArr[cIdx] !== undefined ? rowArr[cIdx] : '';
 });
-visibleRows.push(obj);
+outRows.push(obj);
 }
-let finalRows = visibleRows;
+}
 if (bestScore === 0 && aoa.length >= 1) {
 const directRows = [];
 for (let r = 0; r < aoa.length; r++) {
-if (isAoaRowHidden(r)) continue;
+if (!ignoreHiddenRows && isAoaRowHidden(r)) continue;
 const rowArr = (aoa[r] || []).map(c => cleanCellStr(c));
 if (rowArr.filter(c => c !== '').length >= 2) {
-const obj = { __rowArr: rowArr, __noHeader: true, __sheetName: sName };
+const obj = {
+__rowArr: rowArr,
+__noHeader: true,
+__sheetName: sName,
+__sectionCountry: detectInternationalCountryName(sName) || ''
+};
 rowArr.forEach((val, idx) => { obj[`COL_${idx}`] = val; });
 directRows.push(obj);
 }
 }
-if (directRows.length > finalRows.length) {
-finalRows = directRows;
+if (directRows.length > outRows.length) return directRows;
 }
-}
+return outRows;
+};
+const visibleRows = extractSheetRows(false);
+const allRowsIncludingHidden = xmlHidden1Based.size > 0 || rowProps.some(rp => rp?.hidden)
+? extractSheetRows(true)
+: visibleRows;
 return {
 sName,
 sIdx,
 isHiddenSheet,
 bestScore,
-headers: headers.filter(h => !h.startsWith('COL_')),
-rows: finalRows
+rawHeaderRow: aoa[headerIdx] || [],
+headers: initialHdrInfo.hdrs.filter(h => !h.startsWith('COL_')),
+rows: visibleRows,
+allRowsIncludingHidden
 };
 };
-const parsedSheets = sheetNames.map((nm, idx) => parseOneSheet(nm, idx)).filter(x => x && x.rows.length > 0);
+const parsedSheets = sheetNames.map((nm, idx) => parseOneSheet(nm, idx)).filter(x => x && (x.rows.length > 0 || x.allRowsIncludingHidden.length > 0));
 if (!parsedSheets.length) return { candidates: [], defaultSheet: null };
-const visibleCandidates = parsedSheets.filter(s => !s.isHiddenSheet);
+// إذا كانت إحدى الأوراق الإضافية بدون صف عناوين (تكملة للورقة الأولى)، نورّثها عناوين الورقة الرئيسية تلقائياً
+const primaryScored = parsedSheets.find(s => s.bestScore > 0);
+if (primaryScored && primaryScored.headers.length >= 2) {
+parsedSheets.forEach(s => {
+if (s.bestScore === 0 && s.rows.length > 0 && s.rows[0].__noHeader) {
+const remapWithPrimary = (list) => list.map(r => {
+const arr = r.__rowArr || [];
+const obj = {
+__rowArr: arr,
+__rawHeaders: primaryScored.headers,
+__sheetName: s.sName,
+__sectionCountry: detectInternationalCountryName(s.sName) || ''
+};
+primaryScored.headers.forEach((h, cIdx) => {
+obj[h] = arr[cIdx] !== undefined ? arr[cIdx] : '';
+});
+return obj;
+});
+s.rows = remapWithPrimary(s.rows);
+s.allRowsIncludingHidden = remapWithPrimary(s.allRowsIncludingHidden);
+s.headers = [...primaryScored.headers];
+s.inheritedHeaders = true;
+}
+});
+}
+const visibleCandidates = parsedSheets.filter(s => !s.isHiddenSheet && (s.rows.length > 0 || s.allRowsIncludingHidden.length > 0));
 const pool = visibleCandidates.length > 0 ? visibleCandidates : parsedSheets;
 const resolvedActiveTab = (xlsxMeta && Number.isInteger(xlsxMeta.activeTab) && xlsxMeta.activeTab >= 0)
 ? xlsxMeta.activeTab
@@ -3526,7 +3776,7 @@ const resolvedActiveTab = (xlsxMeta && Number.isInteger(xlsxMeta.activeTab) && x
 let defaultSheet = null;
 if (Number.isInteger(resolvedActiveTab) && resolvedActiveTab >= 0) {
 const activeParsed = pool.find(s => s.sIdx === resolvedActiveTab);
-if (activeParsed && (activeParsed.bestScore > 0 || pool.every(s => s.bestScore === 0))) {
+if (activeParsed && (activeParsed.bestScore > 0 || activeParsed.inheritedHeaders || pool.every(s => s.bestScore === 0))) {
 defaultSheet = activeParsed;
 }
 }
@@ -3543,12 +3793,70 @@ const { defaultSheet } = parseExcelAllCandidateSheets(wb, xlsxMeta);
 return defaultSheet ? defaultSheet.rows : [];
 }
 let __sheetPickerResolver = null;
+function countPreviewRowsForKind(rowsList, kind) {
+if (!Array.isArray(rowsList) || !rowsList.length) return 0;
+try {
+if (kind === 'intl') return mapIntlRows(rowsList).length;
+if (kind === 'trips') return mapTripsRows(rowsList).length;
+if (kind === 'cars') return mapCarsRows(rowsList).length;
+if (kind === 'maint') return mapMaintFileRows(rowsList).length;
+if (kind === 'ext') return mapExtRows(rowsList, { keepCompleted: true }).length;
+} catch (e) {}
+return rowsList.filter(r => !isSummaryTotalRow(r)).length;
+}
 function chooseExcelSheetInteractive(candidates, fileName = '', kind = '') {
 if (!Array.isArray(candidates) || !candidates.length) return Promise.resolve([]);
-if (candidates.length === 1) return Promise.resolve(candidates[0].rows);
-const scored = candidates.filter(c => c.bestScore > 0);
-const effectiveList = scored.length > 0 ? scored : candidates;
-if (effectiveList.length === 1) return Promise.resolve(effectiveList[0].rows);
+const scored = candidates.filter(c => c.bestScore > 0 || c.inheritedHeaders);
+const effectiveList = (kind === 'intl' ? candidates : (scored.length > 0 ? scored : candidates));
+// فحص حالة الورقة الواحدة في الملف الدولي عندما يكون هناك صفوف مخفية بفلتر الإكسل
+if (effectiveList.length === 1) {
+const only = effectiveList[0];
+if (kind === 'intl' && Array.isArray(only.allRowsIncludingHidden) && only.allRowsIncludingHidden.length > only.rows.length) {
+const visCnt = countPreviewRowsForKind(only.rows, 'intl');
+const allCnt = countPreviewRowsForKind(only.allRowsIncludingHidden, 'intl');
+if (allCnt > visCnt) {
+const modal = document.getElementById('excel-sheet-picker-modal');
+const body = document.getElementById('excel-sheet-picker-body');
+const sub = document.getElementById('excel-sheet-picker-subtitle');
+if (modal && body) {
+if (sub) {
+sub.textContent = `تنبيه: الملف (${fileName || 'الدولي'}) يحتوي على فلتر إكسل يخفي (${allCnt - visCnt}) شاحنة — اختر طريقة القراءة:`;
+}
+window.__currentSheetPickerCandidates = [
+{ sName: `${only.sName} (كامل الملف بدون فلتر)`, rows: only.allRowsIncludingHidden },
+{ sName: `${only.sName} (الصفوف الظاهرة بالفلتر فقط)`, rows: only.rows }
+];
+body.innerHTML = `
+  <button type="button" onclick="confirmExcelSheetSelection(0)" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/90 hover:bg-emerald-100/80 transition flex items-center justify-between gap-3 shadow-xs">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs sm:text-sm font-black text-emerald-950">🌐 قراءة كامل الملف الدولي بالكامل (شاملاً المخفي بالفلتر)</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#009e49] text-white text-[10px] font-black">موصى به — كامل البيانات</span>
+      </div>
+      <div class="text-[10.5px] font-bold text-emerald-800 mt-1">قراءة جميع الشاحنات المسجلة في الورقة (${only.sName}) دون إسقاط الصفوف المفلترة</div>
+    </div>
+    <div class="shrink-0 text-center px-3.5 py-1.5 rounded-xl bg-[#009e49] text-white">
+      <div class="text-sm font-black leading-none">${allCnt}</div>
+      <div class="text-[9.5px] font-bold mt-0.5">شاحنة</div>
+    </div>
+  </button>
+  <button type="button" onclick="confirmExcelSheetSelection(1)" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-500 hover:bg-amber-50/40 transition flex items-center justify-between gap-3">
+    <div class="min-w-0 flex-1">
+      <div class="text-xs sm:text-sm font-black text-slate-900">🔍 قراءة الصفوف الظاهرة بفلتر الإكسل فقط</div>
+      <div class="text-[10px] font-bold text-slate-500 mt-1">استبعاد (${allCnt - visCnt}) صف مخفي داخل ملف الإكسل</div>
+    </div>
+    <div class="shrink-0 text-center px-3.5 py-1.5 rounded-xl bg-slate-800 text-white">
+      <div class="text-sm font-black leading-none">${visCnt}</div>
+      <div class="text-[9.5px] font-bold mt-0.5">شاحنة</div>
+    </div>
+  </button>`;
+modal.classList.remove('hidden');
+return new Promise((resolve) => { __sheetPickerResolver = resolve; });
+}
+}
+}
+return Promise.resolve(only.rows);
+}
 const modal = document.getElementById('excel-sheet-picker-modal');
 const body = document.getElementById('excel-sheet-picker-body');
 const sub = document.getElementById('excel-sheet-picker-subtitle');
@@ -3557,24 +3865,58 @@ const def = effectiveList.find(c => c.isActiveTab) || effectiveList[0];
 return Promise.resolve(def.rows);
 }
 if (sub) {
-sub.textContent = `الملف (${fileName || 'Excel'}) يحتوي على (${effectiveList.length}) أوراق عمل — اختر الورقة المحدّثة لاعتمادها:`;
+sub.textContent = `الملف (${fileName || 'Excel'}) يحتوي على (${effectiveList.length}) أوراق عمل — يمكنك دمج جميع الأوراق معاً أو اختيار ورقة محددة:`;
 }
 const ordered = [...effectiveList].sort((a, b) => (b.isActiveTab ? 1 : 0) - (a.isActiveTab ? 1 : 0) || a.sIdx - b.sIdx);
-window.__currentSheetPickerCandidates = ordered;
-body.innerHTML = ordered.map((c, idx) => {
-let previewCount = c.rows.filter(r => !isSummaryTotalRow(r)).length;
-if (kind === 'intl') {
-try { previewCount = mapIntlRows(c.rows).length; } catch (e) {}
-} else if (kind === 'trips') {
-try { previewCount = mapTripsRows(c.rows).length; } catch (e) {}
-} else if (kind === 'cars') {
-try { previewCount = mapCarsRows(c.rows).length; } catch (e) {}
-} else if (kind === 'maint') {
-try { previewCount = mapMaintFileRows(c.rows).length; } catch (e) {}
+const combinedVisibleRows = ordered.flatMap(c => c.rows || []);
+const combinedAllRows = ordered.flatMap(c => c.allRowsIncludingHidden || c.rows || []);
+const combinedVisCount = countPreviewRowsForKind(combinedVisibleRows, kind);
+const combinedAllCount = countPreviewRowsForKind(combinedAllRows, kind);
+const pickerOptions = [];
+let topButtonsHtml = '';
+if (combinedVisCount > 0) {
+const mergeIdx = pickerOptions.length;
+pickerOptions.push({ sName: 'دمج جميع الأوراق', rows: combinedVisibleRows });
+topButtonsHtml += `
+  <button type="button" onclick="confirmExcelSheetSelection(${mergeIdx})" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/90 hover:bg-emerald-100/80 transition flex items-center justify-between gap-3 shadow-xs">
+    <div class="min-w-0 flex-1">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs sm:text-sm font-black text-emerald-950">📚 قراءة ودمج جميع أوراق الملف معاً (${ordered.length} أوراق)</span>
+        <span class="px-2 py-0.5 rounded-full bg-[#009e49] text-white text-[10px] font-black">كامل الملف</span>
+      </div>
+      <div class="text-[10px] font-bold text-emerald-800 mt-1 truncate">يشمل: ${ordered.map(x => x.sName).join(' + ')}</div>
+    </div>
+    <div class="shrink-0 text-center px-3.5 py-1.5 rounded-xl bg-[#009e49] text-white">
+      <div class="text-sm font-black leading-none">${combinedVisCount}</div>
+      <div class="text-[9.5px] font-bold mt-0.5">سجل فعلي</div>
+    </div>
+  </button>`;
 }
+if (kind === 'intl' && combinedAllCount > combinedVisCount) {
+const mergeUnfilteredIdx = pickerOptions.length;
+pickerOptions.push({ sName: 'دمج جميع الأوراق شاملاً المفلتر', rows: combinedAllRows });
+topButtonsHtml += `
+  <button type="button" onclick="confirmExcelSheetSelection(${mergeUnfilteredIdx})" class="allow-user-edit w-full text-right p-3 rounded-xl border-2 border-teal-500 bg-teal-50/90 hover:bg-teal-100/80 transition flex items-center justify-between gap-3">
+    <div class="min-w-0 flex-1">
+      <div class="text-xs font-black text-teal-950">🌐 دمج جميع الأوراق شاملاً الصفوف المخفية بالفلتر</div>
+      <div class="text-[10px] font-bold text-teal-800 mt-0.5">يتضمن (+${combinedAllCount - combinedVisCount}) شاحنة مخفية بفلتر الإكسل</div>
+    </div>
+    <div class="shrink-0 text-center px-3.5 py-1.5 rounded-xl bg-teal-700 text-white">
+      <div class="text-sm font-black leading-none">${combinedAllCount}</div>
+      <div class="text-[9.5px] font-bold mt-0.5">شاحنة</div>
+    </div>
+  </button>`;
+}
+const individualHtml = ordered.map((c) => {
+const optIdx = pickerOptions.length;
+const useRows = (kind === 'intl' && c.rows.length === 0 && (c.allRowsIncludingHidden?.length || 0) > 0)
+? c.allRowsIncludingHidden
+: c.rows;
+pickerOptions.push({ sName: c.sName, rows: useRows });
+const previewCount = countPreviewRowsForKind(useRows, kind);
 const colsPreview = (c.headers || []).slice(0, 5).join(' ، ');
 return `
-          <button type="button" onclick="confirmExcelSheetSelection(${idx})" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 transition flex items-center justify-between gap-3 ${c.isActiveTab ? 'bg-amber-50/90 border-amber-500 hover:bg-amber-100/80 shadow-xs' : 'bg-white border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40'}">
+          <button type="button" onclick="confirmExcelSheetSelection(${optIdx})" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 transition flex items-center justify-between gap-3 ${c.isActiveTab ? 'bg-amber-50/90 border-amber-500 hover:bg-amber-100/80 shadow-xs' : 'bg-white border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40'}">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-xs sm:text-sm font-black text-slate-900">📄 ${c.sName}</span>
@@ -3589,6 +3931,8 @@ return `
           </button>
         `;
 }).join('');
+window.__currentSheetPickerCandidates = pickerOptions;
+body.innerHTML = topButtonsHtml + individualHtml;
 modal.classList.remove('hidden');
 return new Promise((resolve) => {
 __sheetPickerResolver = resolve;
@@ -3640,19 +3984,30 @@ return null;
 async function readAnySpreadsheetFile(file, kind = '') {
 const buf = await file.arrayBuffer();
 const xlsxMeta = await extractXlsxHiddenRowsAndActiveTab(buf);
+const isCsvFile = /\.csv$/i.test(String(file?.name || ''));
+if (!isCsvFile) {
 try {
 const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellStyles: true });
 if (wb && wb.SheetNames && wb.SheetNames.length) {
 const { candidates, defaultSheet } = parseExcelAllCandidateSheets(wb, xlsxMeta);
-if (candidates.length > 1 && kind) {
+if (candidates.length >= 1 && kind) {
+if (candidates.length > 1 || (kind === 'intl' && (candidates[0]?.allRowsIncludingHidden?.length || 0) > (candidates[0]?.rows?.length || 0))) {
 return await chooseExcelSheetInteractive(candidates, file.name, kind);
 }
-if (defaultSheet && defaultSheet.rows.length) return defaultSheet.rows;
+}
+if (defaultSheet && (defaultSheet.rows.length || defaultSheet.allRowsIncludingHidden?.length)) {
+return defaultSheet.rows.length ? defaultSheet.rows : defaultSheet.allRowsIncludingHidden;
+}
 }
 } catch (e1) {}
+}
 let textStr = '';
 try {
 textStr = new TextDecoder('utf-8').decode(buf);
+if (textStr.includes('\uFFFD')) {
+const win1256 = new TextDecoder('windows-1256').decode(buf);
+if (/[ء-ي]/.test(win1256)) textStr = win1256;
+}
 } catch (e) {}
 const htmlWb = parseHtmlTableFallback(textStr);
 if (htmlWb) {
@@ -3899,28 +4254,83 @@ proofArrivalText
 function deduplicateIntlMappedTrucks(mappedList) {
 if (!Array.isArray(mappedList) || !mappedList.length) return [];
 const lastIdxByCode = new Map();
+const mergedFieldsByCode = new Map();
 mappedList.forEach((item, idx) => {
-const k = normalizeCodeOrPlateKey(item?.truckCode);
-if (k && k !== '-') lastIdxByCode.set(k, idx);
+const k = getUniqueFleetTruckKeyOrEmpty(item?.truckCode);
+if (!k) return;
+lastIdxByCode.set(k, idx);
+const prev = mergedFieldsByCode.get(k) || {};
+mergedFieldsByCode.set(k, {
+plateNo: (item.plateNo && item.plateNo !== '-') ? item.plateNo : (prev.plateNo || '-'),
+tripNo: (item.tripNo && item.tripNo !== '-') ? item.tripNo : (prev.tripNo || '-'),
+driverName: (item.driverName && item.driverName !== '-') ? item.driverName : (prev.driverName || '-'),
+driverCode: (item.driverCode && item.driverCode !== '-') ? item.driverCode : (prev.driverCode || '-'),
+driverPhone: item.driverPhone || prev.driverPhone || '',
+notes: item.notes || prev.notes || ''
+});
 });
 return mappedList.filter((item, idx) => {
-const k = normalizeCodeOrPlateKey(item?.truckCode);
-if (!k || k === '-') return true;
+const k = getUniqueFleetTruckKeyOrEmpty(item?.truckCode);
+if (!k) return true;
 return lastIdxByCode.get(k) === idx;
+}).map(item => {
+const k = getUniqueFleetTruckKeyOrEmpty(item?.truckCode);
+if (!k || !mergedFieldsByCode.has(k)) return item;
+const m = mergedFieldsByCode.get(k);
+return {
+...item,
+plateNo: (item.plateNo && item.plateNo !== '-') ? item.plateNo : m.plateNo,
+tripNo: (item.tripNo && item.tripNo !== '-') ? item.tripNo : m.tripNo,
+driverName: (item.driverName && item.driverName !== '-') ? item.driverName : m.driverName,
+driverCode: (item.driverCode && item.driverCode !== '-') ? item.driverCode : m.driverCode,
+driverPhone: item.driverPhone || m.driverPhone,
+notes: item.notes || m.notes
+};
 });
 }
 function mapIntlRows(rawList) {
+let activeCarryCountry = '';
+let activeCarryStatement = '';
+let activeCarrySheet = '';
 const mapped = (rawList || []).filter(r => !isSummaryTotalRow(r)).map((r, idx) => {
 const src = r.rawRow || r;
 const arr = Array.isArray(src.__rowArr) ? src.__rowArr : [];
-const truckCode = cleanCellStr(getExactOrBestCol(
+const sheetNm = cleanCellStr(src.__sheetName || '');
+if (sheetNm !== activeCarrySheet) {
+activeCarrySheet = sheetNm;
+activeCarryCountry = cleanCellStr(src.__sectionCountry) || detectInternationalCountryName(sheetNm) || '';
+activeCarryStatement = cleanCellStr(src.__sectionTitle) || '';
+} else if (src.__sectionCountry) {
+activeCarryCountry = cleanCellStr(src.__sectionCountry);
+if (src.__sectionTitle) activeCarryStatement = cleanCellStr(src.__sectionTitle);
+}
+const rawTruckColVal = cleanCellStr(getExactOrBestCol(
 src,
-['كود الشاحنة', 'كود الشاحنه', 'رمز الشاحنة', 'رقم الشاحنة', 'كود المركبة', 'Truck Code', 'Vehicle Code'],
-['كود الشاحن', 'رمز الشاحن']
-)) || findTruckCodeColVal(src) || cleanCellStr(r.truckCode);
+[
+'كود الشاحنة', 'كود الشاحنه', 'رمز الشاحنة', 'رمز الشاحنه', 'رقم الشاحنة', 'رقم الشاحنه',
+'الشاحنة/اسم العرض', 'الشاحنه/اسم العرض', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنه/اسم العرض',
+'استيكر الشاحنة', 'استيكر الشاحنه', 'الاستيكر', 'استيكر',
+'اسم الشاحنة/الاسم', 'اسم الشاحنه/الاسم', 'اسم الشاحنة', 'اسم الشاحنه', 'الشاحنة', 'الشاحنه',
+'كود المركبة', 'كود المركبه', 'رقم المركبة', 'رقم المركبه', 'المركبة/اسم العرض', 'المركبة', 'المركبه',
+'كود الناقلة', 'كود الناقله', 'رقم الناقلة', 'رقم الناقله', 'الناقلة', 'الناقله',
+'رقم التريلا', 'رقم الراس', 'رقم الرأس', 'الكود', 'الرمز',
+'Truck Code', 'Vehicle Code', 'Truck No', 'Truck Number', 'Truck Sticker', 'Sticker', 'Truck'
+],
+['كود الشاحن', 'رمز الشاحن', 'رقم الشاحن', 'استيكر الشاحن', 'الشاحنه/اسم', 'كود المركب', 'رقم المركب', 'كود الناقل', 'رقم الناقل']
+));
+const parsedFromExplicit = extractCleanTruckCodeAndPlate(rawTruckColVal);
+let truckCode = parsedFromExplicit.code || findTruckCodeColVal(src) || cleanCellStr(r.truckCode);
+let plateFromTruckCol = parsedFromExplicit.plate;
+if (truckCode && isSaudiPlatePattern(truckCode)) {
+if (!plateFromTruckCol) plateFromTruckCol = truckCode;
+truckCode = '';
+}
+if (truckCode && normalizeArabicText(truckCode).includes('كود الشاحن')) {
+return [];
+}
 let tripNo = cleanCellStr(getExactOrBestCol(
 src,
-['رقم الرحلة', 'رقم الرحله', 'رقم الطلب', 'رقم السند', 'الرحلة', 'Trip No', 'Order No'],
+['رقم الرحلة', 'رقم الرحله', 'رقم الطلب', 'رقم السند', 'المرجع', 'الرحلة', 'Trip No', 'Order No', 'Reference'],
 ['رقم الرحل', 'رقم الطلب']
 ));
 if (!tripNo && r.tripNo && !isDateOrNumericNoise(r.tripNo)) {
@@ -3929,7 +4339,7 @@ tripNo = cleanCellStr(r.tripNo);
 if (!tripNo) tripNo = '-';
 let rawType = cleanCellStr(getExactOrBestCol(
 src,
-['نوع الشاحنة', 'نوع الشاحنه', 'نوع الشاحنات', 'نوع الناقلة', 'نوع الناقله', 'نوع المركبة', 'نوع المركبه', 'فئة الشاحنة', 'Truck Type', 'Vehicle Type'],
+['نوع الشاحنة', 'نوع الشاحنه', 'نوع الشاحنات', 'اسم نوع الشاحنة', 'نوع الناقلة', 'نوع الناقله', 'نوع المركبة', 'نوع المركبه', 'فئة الشاحنة', 'النوع', 'Truck Type', 'Vehicle Type', 'Type'],
 ['نوع الشاحن', 'نوع الناقل', 'نوع المركب', 'فئه الشاحن']
 ));
 if (!rawType && arr.length) {
@@ -3943,47 +4353,55 @@ if (!rawType && r.truckCategory && !/^0?\d{8,12}$/.test(cleanCellStr(r.truckCate
 rawType = cleanCellStr(r.truckCategory);
 }
 const rowId = r.id || `INTL_ROW_${idx}_${truckCode || tripNo}`;
-const normTrkKey = normalizeCodeOrPlateKey(truckCode);
+const normTrkKey = getUniqueFleetTruckKeyOrEmpty(truckCode);
 const editedTypeByCode = normTrkKey ? state.intlTruckNotes?.[normTrkKey]?.truckCategory : '';
 const editedType = editedTypeByCode || state.intlEdits?.[rowId]?.truckCategory;
 const resolvedTruckCategory = editedType || classifyTruckCategory(rawType);
-let rawCountry = cleanCellStr(getExactOrBestCol(
+const rawCountryCol = cleanCellStr(getExactOrBestCol(
 src,
-['الدولة', 'الدوله', 'اسم الدولة', 'اسم الدوله', 'الدولة / الوجهة', 'البلد', 'Country', 'Destination Country'],
+['الدولة', 'الدوله', 'اسم الدولة', 'اسم الدوله', 'الدولة / الوجهة', 'البلد', 'المنفذ', 'Country', 'Destination Country'],
 ['الدول', 'البلد']
 ));
-if (!rawCountry && arr.length) {
-const foundCountryCell = arr.find(c => Boolean(detectInternationalCountryName(c)));
-if (foundCountryCell) rawCountry = foundCountryCell;
-}
-if (!rawCountry) rawCountry = cleanCellStr(r.country) || 'دولي';
-const statement = cleanCellStr(getExactOrBestCol(
+const rawStmtCol = cleanCellStr(getExactOrBestCol(
 src,
-['البيان', 'تفصيل البيان', 'البيان / الوجهة', 'Statement', 'Description'],
-['البيان']
-)) || cleanCellStr(r.statement) || rawCountry;
-const rawOrigin = cleanCellStr(getExactOrBestCol(
-src,
-['من فرع/اسم العرض', 'من فرع / اسم العرض', 'فرع الانطلاق/اسم العرض', 'فرع الانطلاق', 'نقطة الانطلاق', 'من فرع', 'فرع التحميل', 'Origin', 'From Branch'],
-['من فرع', 'فرع الانطلاق', 'نقطه الانطلاق']
+['البيان', 'تفصيل البيان', 'البيان / الوجهة', 'الوجهة', 'الوجهه', 'وجهة الشاحنة', 'المسار', 'خط السير', 'Statement', 'Description', 'Route'],
+['البيان', 'الوجه']
 ));
-const originBranch = (rawOrigin && !isDateOrNumericNoise(rawOrigin)) ? rawOrigin : ((r.originBranch && !isDateOrNumericNoise(r.originBranch)) ? cleanCellStr(r.originBranch) : '-');
 const rawDestCol = cleanCellStr(getExactOrBestCol(
 src,
 ['إلى فرع/اسم العرض', 'الي فرع/اسم العرض', 'فرع الوصول/اسم العرض', 'فرع الوصول', 'فرع التنزيل', 'وجهة الوصول', 'إلى فرع', 'الي فرع', 'محطة الوصول', 'Destination', 'To Branch'],
 ['الي فرع', 'فرع الوصول', 'فرع التنزيل', 'محطه الوصول', 'وجهه الوصول']
 ));
-const explicitDestBranch = (rawDestCol && !isDateOrNumericNoise(rawDestCol)) ? rawDestCol : cleanCellStr(r.explicitDestBranch || '');
+let rawCountry = rawCountryCol;
+if (!rawCountry && arr.length) {
+const foundCountryCell = arr.find(c => Boolean(detectInternationalCountryName(c)));
+if (foundCountryCell) rawCountry = detectInternationalCountryName(foundCountryCell) || foundCountryCell;
+}
+if (!rawCountry && cleanCellStr(r.country) && cleanCellStr(r.country) !== 'دولي') {
+rawCountry = cleanCellStr(r.country);
+}
+if (!rawCountry && activeCarryCountry) {
+rawCountry = activeCarryCountry;
+}
+if (!rawCountry) rawCountry = cleanCellStr(r.country) || 'دولي';
+let statement = rawStmtCol || cleanCellStr(r.statement);
+if (!statement && rawDestCol && !isDateOrNumericNoise(rawDestCol)) {
+statement = rawDestCol;
+}
+if (!statement && activeCarryStatement) {
+statement = activeCarryStatement;
+}
+if (!statement) statement = rawCountry;
 let driverCode = cleanCellStr(getExactOrBestCol(
 src,
 ['كود السائق', 'رقم السائق', 'رمز السائق', 'Driver Code', 'Driver ID'],
 ['كود السائق', 'رقم السائق']
-)) || '-';
+)) || cleanCellStr(r.driverCode) || '-';
 let driverName = cleanCellStr(getExactOrBestCol(
 src,
-['اسم السائق', 'السائق', 'Driver Name', 'Driver'],
+['اسم السائق', 'السائق', 'الشاحنة/السائق', 'Driver Name', 'Driver'],
 ['اسم السائق', 'السائق']
-)) || '-';
+)) || cleanCellStr(r.driverName) || '-';
 let extractedPhoneFromName = '';
 if (/^0?5\d{8}$/.test(driverName.replace(/\s+/g, ''))) {
 extractedPhoneFromName = driverName.replace(/\s+/g, '');
@@ -3993,59 +4411,57 @@ let driverPhone = cleanCellStr(getExactOrBestCol(
 src,
 ['رقم الجوال', 'جوال السائق', 'الجوال', 'رقم الهاتف', 'الهاتف', 'Mobile', 'Phone'],
 ['جوال', 'هاتف', 'mobile', 'phone']
-)) || extractedPhoneFromName || '';
+)) || extractedPhoneFromName || cleanCellStr(r.driverPhone) || '';
 if (!/^0?\d{8,14}$/.test(driverPhone.replace(/[\s+()-]/g, ''))) {
 driverPhone = extractedPhoneFromName || '';
 }
-const scheduleStartDate = parseAnyDate(getExactOrBestCol(
-src,
-[
-'تاريخ بدء الجدولة', 'تاريخ بدا الجدولة', 'تاريخ بدء الجدوله', 'تاريخ بدا الجدوله',
-'وقت بدء الجدولة', 'وقت بدا الجدولة', 'تاريخ ووقت بدء الجدولة',
-'بدء الجدولة', 'بدا الجدولة', 'بدء الجدوله', 'بدا الجدوله',
-'تاريخ بداية الجدولة', 'تاريخ بدايه الجدوله', 'بداية الجدولة', 'موعد بدء الجدولة',
-'تاريخ الجدولة', 'تاريخ الجدوله', 'تاريخ بدء الرحلة', 'تاريخ بدا الرحلة',
-'Schedule Start Date', 'Scheduled Start Date', 'Scheduled Date', 'Schedule Date', 'Planned Start Date'
-],
-['بدء الجدول', 'بدا الجدول', 'بدايه الجدول', 'تاريخ الجدول', 'بدء الرحل', 'بدا الرحل', 'schedule start', 'scheduled start', 'scheduled date']
-) || r.scheduleStartDate);
-const expectedDate = parseAnyDate(getExactOrBestCol(
-src,
-['تاريخ الوصول المتوقع', 'وقت الوصول المتوقع', 'الوصول المتوقع', 'موعد الوصول المتوقع', 'Expected Arrival Date', 'Expected Arrival', 'Expected Date', 'Planned Arrival', 'ETA'],
-['تاريخ الوصول المتوقع', 'الوصول المتوقع', 'expected arrival', 'expected date']
-) || r.expectedDate);
 const dateFromStatement = extractDateFromStatementText(statement);
 const colDateRaw = getExactOrBestCol(
 src,
-['تاريخ الدخول', 'تاريخ الانطلاق', 'تاريخ الوصول', 'التاريخ', 'Entry Date', 'Date'],
-['تاريخ الدخول', 'تاريخ الانطلاق', 'التاريخ']
+[
+'تاريخ الدخول', 'تاريخ الانطلاق', 'تاريخ الخروج', 'تاريخ السفر', 'تاريخ المغادرة',
+'تاريخ الوصول', 'تاريخ التحميل', 'تاريخ التسجيل', 'التاريخ',
+'تاريخ بدء الجدولة', 'تاريخ بداء الجدولة', 'تاريخ بدا الجدولة',
+'Entry Date', 'Departure Date', 'Date'
+],
+['تاريخ الدخول', 'تاريخ الخروج', 'تاريخ السفر', 'تاريخ الانطلاق', 'التاريخ']
 );
 const entryDate = dateFromStatement || parseAnyDate(colDateRaw) || parseAnyDate(r.entryDate);
 let status = cleanCellStr(getExactOrBestCol(
 src,
 ['حالة الرحلة', 'حاله الرحله', 'الحالة', 'حالة الشاحنة', 'Status'],
 ['حاله الرحل', 'حاله الشاحن', 'الحال']
-)) || 'في الطريق';
+)) || cleanCellStr(r.status) || 'في الطريق';
 if (/^[A-Za-z]\d{3,6}$/.test(status)) {
 if (driverCode === '-') driverCode = status;
 status = 'في الطريق';
 }
-const detectedCountry = detectInternationalCountryName(rawCountry) || detectInternationalCountryName(`${statement} ${rawDestCol}`);
+const detectedCountry = detectInternationalCountryName(rawCountryCol) ||
+detectInternationalCountryName(`${rawStmtCol} ${rawDestCol}`) ||
+detectInternationalCountryName(rawCountry) ||
+detectInternationalCountryName(`${statement} ${sheetNm}`);
 const isOman = detectedCountry === 'سلطنة عمان';
-const country = isOman ? 'سلطنة عمان' : (detectedCountry || rawCountry);
-const destBranch = explicitDestBranch ? explicitDestBranch : (isOman ? 'ميناء الدقم ، مسقط' : country);
-const plateNo = extractTruckPlateFromRow(src, r, arr);
+const country = isOman ? 'سلطنة عمان' : (detectedCountry || rawCountry || 'دولي');
+if (country && country !== 'دولي') {
+activeCarryCountry = country;
+}
+if (rawStmtCol) {
+activeCarryStatement = rawStmtCol;
+}
+const extractedPlate = extractTruckPlateFromRow(src, r, arr);
+const plateNo = (extractedPlate && extractedPlate !== '-') ? extractedPlate : (plateFromTruckCol || '-');
 const rawNotesVal = cleanCellStr(getExactOrBestCol(
 src,
-['ملاحظات', 'ملاحظة', 'الملاحظات', 'ملاحظه', 'بيان إضافي', 'Notes', 'Note', 'Remarks'],
+['ملاحظات', 'ملاحظة', 'الملاحظات', 'ملاحظه', 'بيان إضافي', 'التوجيه', 'الإجراء', 'Notes', 'Note', 'Remarks'],
 ['ملاحظ', 'remark', 'note']
 )) || cleanCellStr(r.notes) || '';
 const notes = rawNotesVal === '-' ? '' : rawNotesVal;
-const summaryCountVal = Number(getExactOrBestCol(
+const rawSummaryCount = cleanCellStr(getExactOrBestCol(
 src,
-['عدد الشاحنات', 'عدد الناقلات', 'العدد', 'Truck Count', 'Count'],
-['عدد الشاحن']
-)) || 0;
+['عدد الشاحنات', 'عدد الناقلات', 'العدد', 'عدد', 'الكمية', 'اجمالي الشاحنات', 'إجمالي الشاحنات', 'Truck Count', 'Count', 'Qty'],
+['عدد الشاحن', 'عدد الناقل', 'العدد']
+));
+const summaryCountVal = Number(normalizeDigitsAndMarks(rawSummaryCount).replace(/[^\d.]/g, '')) || 0;
 const baseObj = {
 id: rowId,
 rawRow: src,
@@ -4056,42 +4472,50 @@ notes,
 truckCategory: resolvedTruckCategory,
 country,
 statement,
-originBranch,
-destBranch,
-explicitDestBranch,
+originBranch: '-',
+destBranch: '-',
+explicitDestBranch: '',
 driverName,
 driverCode,
 driverPhone,
-scheduleStartDate,
-expectedDate,
+scheduleStartDate: null,
+expectedDate: null,
 entryDate,
 status,
 isIntlTagged: true
 };
-const sheetHasTruckCol = hasExplicitTruckCodeHeader(src);
-const hasSummaryCountHeader = Array.isArray(src.__rawHeaders) && src.__rawHeaders.some(h => normalizeArabicText(h).includes('عدد الشاحن'));
-if (sheetHasTruckCol && !hasSummaryCountHeader && (!truckCode || truckCode === '-')) {
-return [];
-}
-if ((!truckCode || truckCode === '-') && hasSummaryCountHeader) {
-if (summaryCountVal <= 0) return [];
+const hasRealCode = Boolean(truckCode && truckCode !== '-' && !isGenericPlaceholderTruckCode(truckCode));
+if (!hasRealCode && summaryCountVal > 1) {
 const expanded = [];
-for (let n = 1; n <= summaryCountVal; n++) {
+for (let n = 1; n <= Math.floor(summaryCountVal); n++) {
 expanded.push({
 ...baseObj,
 id: `${rowId}_S${n}`,
-truckCode: `-`,
+truckCode: (truckCode && truckCode !== '-') ? truckCode : '-',
 isSummaryExpanded: true
 });
 }
 return expanded;
 }
-const rawStmtInFile = cleanCellStr(getExactOrBestCol(src, ['البيان', 'تفصيل البيان', 'البيان / الوجهة', 'Statement', 'Description'], ['البيان'])) || cleanCellStr(r.statement);
-if ((!truckCode || truckCode === '-') && !rawStmtInFile) {
+if (!hasRealCode) {
+const hasPlate = Boolean(plateNo && plateNo !== '-');
+const hasDriver = Boolean(driverName && driverName !== '-');
+const hasTrip = Boolean(tripNo && tripNo !== '-' && !tripNo.startsWith('TR-'));
+const hasExplicitIntlInfo = Boolean(rawStmtCol || rawCountryCol || (rawDestCol && !isDateOrNumericNoise(rawDestCol)) || summaryCountVal === 1 || r.isSummaryExpanded);
+if (!hasPlate && !hasDriver && !hasTrip && !hasExplicitIntlInfo) {
 return [];
 }
+}
 return [baseObj];
-}).flat().filter(t => (t.truckCode && t.truckCode !== '-') || (t.isSummaryExpanded && t.statement) || (t.statement && t.statement !== 'دولي'));
+}).flat().filter(t =>
+(t.truckCode && t.truckCode !== '-') ||
+(t.plateNo && t.plateNo !== '-') ||
+(t.driverName && t.driverName !== '-') ||
+(t.tripNo && t.tripNo !== '-') ||
+(t.isSummaryExpanded && t.statement) ||
+(t.country && t.country !== 'دولي') ||
+(t.statement && t.statement !== 'دولي')
+);
 return deduplicateIntlMappedTrucks(mapped);
 }
 function normalizeCreatedColHeader(str) {
@@ -4439,20 +4863,26 @@ proofArrivalText: cleanCellStr(r.proofArrivalText) || (parseAnyDate(r.proofArriv
 ).filter(Boolean);
 }
 if (Array.isArray(data.intlRaw)) {
+const needsRawMapping = data.intlRaw.some(r => r && typeof r === 'object' && !r.isIntlTagged && !r.country && !r.statement);
+if (needsRawMapping) {
+state.intlRaw = mapIntlRows(data.intlRaw);
+} else {
 state.intlRaw = data.intlRaw.map(r => {
 if (!r || typeof r !== 'object') return null;
-if (r.rawRow) return mapIntlRows([r])[0];
 return {
 ...r,
 country: r.country || 'دولي',
 statement: r.statement || r.country || 'دولي',
-explicitDestBranch: cleanCellStr(r.explicitDestBranch || ''),
-scheduleStartDate: parseAnyDate(r.scheduleStartDate),
-expectedDate: parseAnyDate(r.expectedDate),
+originBranch: '-',
+destBranch: '-',
+explicitDestBranch: '',
+scheduleStartDate: null,
+expectedDate: null,
 entryDate: parseAnyDate(r.entryDate),
 isIntlTagged: true
 };
 }).filter(Boolean);
+}
 }
 if (Array.isArray(data.carsRaw)) {
 state.carsRaw = data.carsRaw.map(r => {
@@ -5641,7 +6071,7 @@ if (ph && t.driverName && t.driverName !== '-') tripByPhoneMap.set(ph, t);
 const intlCodesSet = new Set();
 const intlByCodeMap = new Map();
 (state.intlRaw || []).forEach(it => {
-const k = normalizeCodeOrPlateKey(it.truckCode);
+const k = getUniqueFleetTruckKeyOrEmpty(it.truckCode);
 if (!k) return;
 intlCodesSet.add(k);
 if (!intlByCodeMap.has(k)) intlByCodeMap.set(k, it);
@@ -5650,7 +6080,7 @@ const allIntlTrucks = [];
 const allLocalTrucks = [];
 const matchedIntlCodes = new Set();
 allFleetFromTrips.forEach((t, idx) => {
-const k = normalizeCodeOrPlateKey(t.truckCode);
+const k = getUniqueFleetTruckKeyOrEmpty(t.truckCode);
 const matchedIntl = k ? intlByCodeMap.get(k) : null;
 if (matchedIntl) {
 matchedIntlCodes.add(k);
@@ -5689,9 +6119,9 @@ allLocalTrucks.push(t);
 }
 });
 (state.intlRaw || []).forEach((it, idx) => {
-const k = normalizeCodeOrPlateKey(it.truckCode);
-if (k && k !== '-' && matchedIntlCodes.has(k)) return;
-if (k && k !== '-') matchedIntlCodes.add(k);
+const k = getUniqueFleetTruckKeyOrEmpty(it.truckCode);
+if (k && matchedIntlCodes.has(k)) return;
+if (k) matchedIntlCodes.add(k);
 const entryDt = it.entryDate || refStart;
 const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
 const byTripNo = (it.tripNo && it.tripNo !== '-') ? tripByTripNoMap.get(cleanCellStr(it.tripNo)) : null;
@@ -5802,7 +6232,7 @@ const sfBranch = [], sfToday = [], sfTomorrow = [], sfAfter = [];
 if (isIntlBranch) {
 const seenIntlTruckKeys = new Set();
 const addIntlBranchTruck = (t) => {
-const tKey = normalizeCodeOrPlateKey(t.truckCode) || `TRK_${t.tripNo}_${seenIntlTruckKeys.size}`;
+const tKey = getUniqueFleetTruckKeyOrEmpty(t.truckCode) || `TRK_${t.id || t.tripNo}_${seenIntlTruckKeys.size}`;
 if (seenIntlTruckKeys.has(tKey)) return;
 seenIntlTruckKeys.add(tKey);
 const isFlat = t.truckCategory === 'سطحة كبيرة';
@@ -18894,9 +19324,16 @@ ref: null,
 len: -1,
 stampMs: -1,
 byCode: new Map(),
+byNumericCode: new Map(),
+byPlate: new Map(),
 byTripNo: new Map(),
 rawSet: new WeakSet()
 };
+
+function stripLeadingZerosKeyV79(k) {
+const s = String(k || '');
+return /^0+\d+$/.test(s) ? s.replace(/^0+/, '') : '';
+}
 
 function getTripsOnlyIndex() {
 const pool = Array.isArray(state.tripsRaw) ? state.tripsRaw : [];
@@ -18908,16 +19345,24 @@ tripsOnlyIndex.ref = pool;
 tripsOnlyIndex.len = pool.length;
 tripsOnlyIndex.stampMs = stampMs;
 tripsOnlyIndex.byCode.clear();
+tripsOnlyIndex.byNumericCode.clear();
+tripsOnlyIndex.byPlate.clear();
 tripsOnlyIndex.byTripNo.clear();
 tripsOnlyIndex.rawSet = new WeakSet();
 for (let i = 0; i < pool.length; i++) {
 const tr = pool[i];
 if (!tr || typeof tr !== 'object') continue;
 tripsOnlyIndex.rawSet.add(tr);
-const ck = normalizeCodeOrPlateKey(tr.truckCode);
+const ck = getUniqueFleetTruckKeyOrEmpty(tr.truckCode);
 const tn = cleanCellStr(tr.tripNo);
-if (ck && ck !== '-' && !tripsOnlyIndex.byCode.has(ck)) {
+const pk = (tr.plateNo && tr.plateNo !== '-') ? normalizeCodeOrPlateKey(tr.plateNo) : '';
+if (ck && !tripsOnlyIndex.byCode.has(ck)) {
 tripsOnlyIndex.byCode.set(ck, tr);
+const numK = stripLeadingZerosKeyV79(ck);
+if (numK && !tripsOnlyIndex.byNumericCode.has(numK)) tripsOnlyIndex.byNumericCode.set(numK, tr);
+}
+if (pk && pk !== '-' && !tripsOnlyIndex.byPlate.has(pk)) {
+tripsOnlyIndex.byPlate.set(pk, tr);
 }
 if (tn && tn !== '-' && !tn.startsWith('TR-') && !tripsOnlyIndex.byTripNo.has(tn)) {
 tripsOnlyIndex.byTripNo.set(tn, tr);
@@ -18931,15 +19376,18 @@ if (!t || typeof t !== 'object') {
 return { hasTrip: false, originBranch: '-', destBranch: '-', scheduleStartDate: null, expectedDate: null };
 }
 const idx = getTripsOnlyIndex();
-const ck = normalizeCodeOrPlateKey(t.truckCode);
+const ck = getUniqueFleetTruckKeyOrEmpty(t.truckCode);
 const tn = cleanCellStr(t.tripNo || t.tripNoSnapshot || t.matchedTrip?.tripNo);
 let tr = null;
-if (ck && ck !== '-') {
-const byC = idx.byCode.get(ck);
-if (byC) tr = byC;
+if (ck) {
+tr = idx.byCode.get(ck) || idx.byNumericCode.get(stripLeadingZerosKeyV79(ck) || ck) || null;
 }
 if (!tr && tn && tn !== '-' && !tn.startsWith('TR-')) {
 tr = idx.byTripNo.get(tn) || null;
+}
+if (!tr && t.plateNo && t.plateNo !== '-') {
+const pk = normalizeCodeOrPlateKey(t.plateNo);
+if (pk) tr = idx.byPlate.get(pk) || null;
 }
 if (!tr && !t.isIntlTagged && !t.workshop && idx.rawSet.has(t)) {
 tr = t;
@@ -20016,6 +20464,970 @@ if (document.readyState === 'loading') {
 document.addEventListener('DOMContentLoaded', initV77);
 } else {
 initV77();
+}
+})();
+</script>
+<!-- منظومة الإرسال التتابعي المحكم عبر واتساب ويب بدون أي تخطي تلقائي للسائقين (v81) -->
+<style id="albassami-v81-sequential-wa-styles">
+#wa-queue-modal {
+z-index: 130 !important;
+}
+#wa-web-floating-navigator {
+z-index: 128 !important;
+}
+.wa-oneclick-mode-select,
+.v73-del-wa-mode-host,
+#btn-wa-open-all-simultaneous,
+#btn-wa-auto-stepper {
+display: none !important;
+}
+@keyframes waActivePulseBorder {
+0%, 100% { box-shadow: 0 0 0 0 rgba(0, 158, 73, 0.35); }
+50% { box-shadow: 0 0 0 5px rgba(0, 158, 73, 0.12); }
+}
+.wa-seq-active-row {
+animation: waActivePulseBorder 1.8s infinite;
+}
+</style>
+<script id="albassami-v81-sequential-wa-controller">
+(function () {
+const WA_POPUP_PREF_KEY = 'bassami_wa_seq_popup_mode_v81';
+const OPEN_COOLDOWN_MS = 1500; // حماية من الضغط المزدوج حتى لا يتم تخطي السائق قبل فتح نافذته
+let activeWaWebWindow = null;
+let waModalMinimizedToBar = false;
+let lastDriverOpenedAtMs = 0;
+let cooldownUnlockTimer = null;
+
+function getUsePopupWindowPref() {
+try {
+const v = localStorage.getItem(WA_POPUP_PREF_KEY);
+if (v === '0') return false;
+return true;
+} catch (e) {
+return true;
+}
+}
+
+window.toggleWaSeqPopupWindowPref = function (checked) {
+try {
+localStorage.setItem(WA_POPUP_PREF_KEY, checked ? '1' : '0');
+} catch (e) {}
+};
+
+// تطبيع ذكي وشامل لأرقام الجوال (يدعم الأرقام العربية ٠-٩، الكسور العشرية .0 من الإكسل، الخانات التي فيها رقمان، وأرقام الخليج والدولي)
+function normalizeWaPhoneSmart(raw, countryHint = '') {
+if (raw === null || raw === undefined) return '';
+let s = String(raw).trim();
+if (!s || s === '-' || s === '--') return '';
+// تحويل الأرقام العربية/الفارسية إلى إنجليزية
+s = s
+.replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+.replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+.replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '');
+// إزالة .0 الناتج عن قراءة الأرقام العشرية في الإكسل
+s = s.replace(/\.0+$/, '');
+// إذا كانت الخانة تحتوي على أكثر من رقم مفصول بشرطة مائلة أو فاصلة نأخذ أول رقم صالح
+const parts = s.split(/[\/|,،;\n]+/).map(p => p.trim()).filter(Boolean);
+const cNorm = typeof normalizeArabicText === 'function' ? normalizeArabicText(countryHint || '') : '';
+
+for (const part of parts) {
+let digits = part.replace(/[^\d]/g, '');
+if (!digits) continue;
+if (digits.startsWith('00')) digits = digits.slice(2);
+if (digits.startsWith('96605') && digits.length === 13) return '966' + digits.slice(4);
+if (digits.startsWith('05') && digits.length === 10) return '966' + digits.slice(1);
+if (digits.startsWith('5') && digits.length === 9) return '966' + digits;
+if (digits.startsWith('97105') && digits.length === 13) return '971' + digits.slice(4);
+if (digits.startsWith('96207') && digits.length === 13) return '962' + digits.slice(4);
+if (digits.length === 8) {
+if (cNorm.includes('عمان')) return '968' + digits;
+if (cNorm.includes('كويت')) return '965' + digits;
+if (cNorm.includes('قطر')) return '974' + digits;
+if (cNorm.includes('بحرين')) return '973' + digits;
+}
+if (digits.length >= 9 && digits.length <= 15) return digits;
+}
+return '';
+}
+window.formatSaPhone = function (raw) {
+return normalizeWaPhoneSmart(raw, '');
+};
+
+// البحث الاحتياطي عن رقم جوال السائق من تقرير الرحلات إذا كان فارغاً في جدول الدولي أو الصيانة
+function resolveFallbackPhoneFromTrips(t) {
+if (!t || typeof t !== 'object') return { rawPhone: '', cleanPhone: '' };
+const countryHint = t.country || t.destBranch || '';
+const directRaw = cleanCellStr(t.driverPhone);
+const directClean = normalizeWaPhoneSmart(directRaw, countryHint);
+if (directClean) return { rawPhone: directRaw, cleanPhone: directClean };
+
+const pool = Array.isArray(state.tripsRaw) ? state.tripsRaw : [];
+if (pool.length) {
+const cKey = typeof getUniqueFleetTruckKeyOrEmpty === 'function'
+? getUniqueFleetTruckKeyOrEmpty(t.truckCode)
+: normalizeCodeOrPlateKey(t.truckCode);
+const tNo = cleanCellStr(t.tripNo);
+let matched = null;
+if (cKey && cKey !== '-') {
+matched = pool.find(tr => normalizeCodeOrPlateKey(tr.truckCode) === cKey && normalizeWaPhoneSmart(tr.driverPhone));
+}
+if (!matched && tNo && tNo !== '-' && !tNo.startsWith('TR-')) {
+matched = pool.find(tr => cleanCellStr(tr.tripNo) === tNo && normalizeWaPhoneSmart(tr.driverPhone));
+}
+if (matched) {
+const mRaw = cleanCellStr(matched.driverPhone);
+return { rawPhone: mRaw, cleanPhone: normalizeWaPhoneSmart(mRaw, countryHint) };
+}
+}
+return { rawPhone: directRaw || '', cleanPhone: '' };
+}
+
+// إخفاء قوائم الإرسال الأوتوماتيكي القديمة
+window.buildWaOneClickModeSelectHtml = function () {
+return '';
+};
+
+function upgradeBulkWaButtonsLabelsV81() {
+document.querySelectorAll('.wa-oneclick-mode-select, .v73-del-wa-mode-host').forEach(el => {
+el.style.display = 'none';
+});
+const selectors = [
+'#intl-page-detail-section button[onclick*="sendBulkIntlPageWhatsApp"]',
+'#view-maintenance button[onclick*="sendBulkMaintenanceWhatsApp"]',
+'#sec-del-proof button[onclick*="sendBulkProofArrivalWa"]',
+'#sec-del-trucks button[onclick*="sendBulkDelayedWhatsApp"]',
+'#sec-del-branch button[onclick*="sendBulkDelayedBranchWa"]',
+'#sec-del-intl button[onclick*="sendBulkDelayedIntlWhatsApp"]',
+'#modal-body button[onclick*="sendBulkModalDrilldownWa"]'
+];
+selectors.forEach(sel => {
+document.querySelectorAll(sel).forEach(btn => {
+btn.innerHTML = '📲 إرسال تتابعي واتساب للمحددين';
+});
+});
+}
+
+function buildWaWebSendUrl(phone, text) {
+const cleanPhone = String(phone || '').replace(/\D/g, '');
+if (!cleanPhone) return '';
+return `https://web.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(String(text || ''))}`;
+}
+
+function getPopupWindowFeatures() {
+if (!getUsePopupWindowPref()) return '';
+const w = Math.min(1080, Math.max(780, (window.screen?.availWidth || 1280) - 140));
+const h = Math.min(760, Math.max(580, (window.screen?.availHeight || 860) - 110));
+const left = Math.max(20, Math.round(((window.screen?.availWidth || 1280) - w) / 2));
+const top = Math.max(20, Math.round(((window.screen?.availHeight || 860) - h) / 2));
+return `popup=yes,width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`;
+}
+
+// إغلاق مقبض نافذة الواتساب السابقة إن كان المتصفح يسمح بذلك (بدون أي مؤقت مراقبة لـ win.closed لأن سياسة COOP في واتساب ويب تفصل المقبض فور التحميل!)
+function closeCurrentActiveWaWebWindow() {
+let closedAttempted = false;
+if (activeWaWebWindow) {
+try {
+if (!activeWaWebWindow.closed) {
+activeWaWebWindow.close();
+closedAttempted = true;
+}
+} catch (e) {}
+activeWaWebWindow = null;
+}
+return closedAttempted;
+}
+window.closeCurrentActiveWaWebWindow = closeCurrentActiveWaWebWindow;
+
+// فتح نافذة واتساب ويب مباشرة وفوراً للسائق المحدد دون أي مؤقت خلفي يغيّر حالة السائق أو يتخطاه
+function openManagedWaWebWindow(phone, text) {
+const waUrl = buildWaWebSendUrl(phone, text);
+if (!waUrl) {
+showToast('⚠️ يرجى التأكد من إدخال رقم جوال صالح للسائق أولاً', 'error');
+return false;
+}
+closeCurrentActiveWaWebWindow();
+const features = getPopupWindowFeatures();
+const targetName = 'albassami_wa_single_popup';
+const win = features ? window.open(waUrl, targetName, features) : window.open(waUrl, targetName);
+if (!win) {
+showToast('⚠️ منع المتصفح فتح نافذة الواتساب — يرجى السماح بالنوافذ المنبثقة (Popups) من شريط العنوان أعلى المتصفح ثم الضغط مرة أخرى', 'error');
+return false;
+}
+activeWaWebWindow = win;
+try { win.focus(); } catch (e) {}
+lastDriverOpenedAtMs = Date.now();
+if (cooldownUnlockTimer) clearTimeout(cooldownUnlockTimer);
+cooldownUnlockTimer = setTimeout(() => {
+cooldownUnlockTimer = null;
+renderSequentialWaModalUI();
+}, OPEN_COOLDOWN_MS + 30);
+return true;
+}
+
+function isWithinOpenCooldown() {
+return (Date.now() - lastDriverOpenedAtMs) < OPEN_COOLDOWN_MS;
+}
+
+function stopAllLegacyAutoTimers() {
+if (typeof window.stopActiveWaBulkRunner === 'function') {
+try { window.stopActiveWaBulkRunner(); } catch (e) {}
+}
+}
+
+// إيجاد أول سائق تالٍ بالانتظار (لا يتخطى أي سائق بانتظار الإرسال)
+function findNextPendingDriverIndex(startFrom = 0) {
+const list = state.waQueue || [];
+for (let i = Math.max(0, startFrom); i < list.length; i++) {
+const st = list[i]._status || 'pending';
+if (st === 'pending') return i;
+}
+for (let i = 0; i < Math.min(startFrom, list.length); i++) {
+const st = list[i]._status || 'pending';
+if (st === 'pending') return i;
+}
+return -1;
+}
+
+function findPrevDriverIndex(currentIdx) {
+const list = state.waQueue || [];
+if (!list.length) return -1;
+if (currentIdx > 0) return currentIdx - 1;
+for (let i = list.length - 1; i >= 0; i--) {
+if (list[i]._status === 'sent' || list[i]._status === 'skipped') return i;
+}
+return -1;
+}
+
+function scrollToWaQueueRow(idx) {
+setTimeout(() => {
+document.getElementById(`wa-q-row-${idx}`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}, 50);
+}
+
+// تعديل رقم الجوال مباشرة من داخل نافذة السائقين إذا كان السائق بدون رقم أو برقم ناقص
+window.updateWaQueueRowPhoneLive = function (idx, rawVal) {
+const item = state.waQueue?.[idx];
+if (!item) return;
+item.rawPhone = String(rawVal || '').trim() || '-';
+item.phone = normalizeWaPhoneSmart(rawVal, item.countryHint || '');
+};
+
+window.saveAndOpenWaQueueRowPhone = function (idx) {
+const inp = document.getElementById(`wa-q-phone-inp-${idx}`);
+if (inp) {
+window.updateWaQueueRowPhoneLive(idx, inp.value);
+}
+const item = state.waQueue?.[idx];
+if (!item || !item.phone) {
+showToast('⚠️ يرجى كتابة رقم جوال صحيح (مثال: 05XXXXXXXX) أولاً', 'error');
+inp?.focus();
+return;
+}
+window.openSequentialWaDriverAt(idx, true);
+};
+
+// فتح سائق محدد برقم الفهرس (لا يعلّم أي سائق آخر كمُرسَل إلا إذا أكد المستخدم الإرسال صراحةً!)
+window.openSequentialWaDriverAt = function (idx, bypassCooldown = false) {
+stopAllLegacyAutoTimers();
+const list = state.waQueue || [];
+const target = list[idx];
+if (!target) return;
+
+if (!bypassCooldown && isWithinOpenCooldown() && target._status !== 'active') {
+return;
+}
+
+if (!target.phone) {
+// السائق ليس له رقم جوال بعد: نضعه في موضع التركيز ليدخل المستخدم رقمه أو يتخطاه يدوياً دون القفز عنه بصمت!
+list.forEach((item, i) => {
+if (i !== idx && item._status === 'active') {
+item._status = 'pending';
+}
+});
+renderSequentialWaModalUI();
+scrollToWaQueueRow(idx);
+setTimeout(() => { document.getElementById(`wa-q-phone-inp-${idx}`)?.focus(); }, 80);
+showToast(`⚠️ السائق (${idx + 1}/${list.length}: ${target.driverName}) بدون رقم جوال — أدخل رقمه أو اضغط (تخطي) للانتقال للتالي`, 'error');
+return;
+}
+
+// ملاحظة مهمة جداً: إذا كان هناك سائق آخر مفتوح ولم يضغط المستخدم "تم الإرسال"، نعيده إلى "بالانتظار" ولا نعلّمه "تم الإرسال" زوراً!
+list.forEach((item, i) => {
+if (i !== idx && item._status === 'active') {
+item._status = 'pending';
+}
+});
+
+const openedOk = openManagedWaWebWindow(target.phone, target.text);
+if (!openedOk) {
+renderSequentialWaModalUI();
+return;
+}
+target._status = 'active';
+target._openedCount = (Number(target._openedCount) || 0) + 1;
+renderSequentialWaModalUI();
+scrollToWaQueueRow(idx);
+showToast(`📲 فُتحت نافذة واتساب السائق (${idx + 1} من ${list.length}): ${target.driverName} — أرسل الرسالة بالواتساب ثم اضغط الزر الأخضر`);
+};
+
+// الزر الرئيسي التتابعي: تأكيد إرسال السائق المفتوح حالياً + إغلاق نافذته + فتح السائق التالي بالترتيب بدون تخطي أي سائق
+window.completeCurrentCloseWaAndOpenNext = function () {
+stopAllLegacyAutoTimers();
+const list = state.waQueue || [];
+if (!list.length) return;
+
+if (isWithinOpenCooldown()) {
+showToast('⏳ انتظر لحظة ريثما تفتح نافذة واتساب السائق الحالي قبل الانتقال للتالي...');
+return;
+}
+
+const activeIdx = list.findIndex(x => x._status === 'active');
+
+// إذا لم يكن هناك سائق مفتوح حالياً، نفتح أول سائق بالانتظار (دون تخطيه ودون تعليمه كمُرسل!)
+if (activeIdx === -1) {
+const firstPending = findNextPendingDriverIndex(0);
+if (firstPending === -1) {
+closeCurrentActiveWaWebWindow();
+showToast('🎉 اكتمل الإرسال لجميع السائقين في القائمة');
+renderSequentialWaModalUI();
+return;
+}
+window.openSequentialWaDriverAt(firstPending, true);
+return;
+}
+
+// المستخدم أكّد الآن أنه أرسل للسائق المفتوح حالياً
+const prevDriver = list[activeIdx];
+prevDriver._status = 'sent';
+closeCurrentActiveWaWebWindow();
+
+const nextIdx = findNextPendingDriverIndex(activeIdx + 1);
+if (nextIdx === -1) {
+renderSequentialWaModalUI();
+showToast(`🎉 تم تأكيد الإرسال لجميع السائقين المحددين (${list.length} سائق) بنجاح!`);
+return;
+}
+
+const nextDriver = list[nextIdx];
+if (!nextDriver.phone) {
+renderSequentialWaModalUI();
+scrollToWaQueueRow(nextIdx);
+setTimeout(() => { document.getElementById(`wa-q-phone-inp-${nextIdx}`)?.focus(); }, 80);
+showToast(`⚠️ وصل الدور للسائق (${nextIdx + 1}/${list.length}: ${nextDriver.driverName}) وهو بدون رقم جوال — أدخل رقمه أو اضغط تخطي`, 'error');
+return;
+}
+
+const openedOk = openManagedWaWebWindow(nextDriver.phone, nextDriver.text);
+if (openedOk) {
+nextDriver._status = 'active';
+nextDriver._openedCount = (Number(nextDriver._openedCount) || 0) + 1;
+renderSequentialWaModalUI();
+scrollToWaQueueRow(nextIdx);
+showToast(`✅ تم تسجيل إرسال (${prevDriver.driverName}) وفتح واتساب السائق (${nextIdx + 1}/${list.length}): ${nextDriver.driverName}`);
+} else {
+// حتى لو منع المتصفح النافذة المنبثقة، يبقى السائق التالي في حالة "بالانتظار" ولا يتم تخطيه أبداً!
+nextDriver._status = 'pending';
+renderSequentialWaModalUI();
+scrollToWaQueueRow(nextIdx);
+}
+};
+
+// تأكيد إرسال السائق الحالي فقط والوقوف على السائق التالي بدون فتح نافذته تلقائياً
+window.completeCurrentAndCloseWaOnly = function () {
+stopAllLegacyAutoTimers();
+if (isWithinOpenCooldown()) return;
+const list = state.waQueue || [];
+const activeIdx = list.findIndex(x => x._status === 'active');
+closeCurrentActiveWaWebWindow();
+if (activeIdx !== -1) {
+const drv = list[activeIdx];
+drv._status = 'sent';
+renderSequentialWaModalUI();
+const nextIdx = findNextPendingDriverIndex(activeIdx + 1);
+if (nextIdx !== -1) {
+scrollToWaQueueRow(nextIdx);
+showToast(`✅ تم تسجيل إرسال (${drv.driverName}) — اضغط (فتح واتساب السائق ${nextIdx + 1}/${list.length}) عندما تكون جاهزاً`);
+} else {
+showToast(`🎉 اكتمل الإرسال لجميع السائقين (${list.length}) بنجاح!`);
+}
+}
+};
+
+// زر الرجوع للسائق السابق لإعادة فتحه عند الحاجة
+window.goBackToPreviousWaDriver = function () {
+stopAllLegacyAutoTimers();
+const list = state.waQueue || [];
+if (!list.length) return;
+const activeIdx = list.findIndex(x => x._status === 'active');
+const refIdx = activeIdx !== -1 ? activeIdx : findNextPendingDriverIndex(0);
+const prevIdx = findPrevDriverIndex(refIdx === -1 ? list.length : refIdx);
+if (prevIdx === -1) {
+showToast('ℹ️ أنت بالفعل عند السائق الأول في القائمة');
+return;
+}
+if (activeIdx !== -1 && list[activeIdx]) {
+list[activeIdx]._status = 'pending';
+}
+closeCurrentActiveWaWebWindow();
+list[prevIdx]._status = 'pending';
+renderSequentialWaModalUI();
+scrollToWaQueueRow(prevIdx);
+showToast(`⬅️ تم الرجوع إلى السائق رقم (${prevIdx + 1}): ${list[prevIdx].driverName}`);
+};
+
+window.skipSequentialWaDriverAt = function (idx) {
+stopAllLegacyAutoTimers();
+const list = state.waQueue || [];
+const item = list[idx];
+if (!item) return;
+if (item._status === 'active') {
+closeCurrentActiveWaWebWindow();
+}
+item._status = 'skipped';
+renderSequentialWaModalUI();
+const nextIdx = findNextPendingDriverIndex(idx + 1);
+if (nextIdx !== -1) scrollToWaQueueRow(nextIdx);
+};
+
+window.returnDriverToPendingAt = function (idx) {
+const item = state.waQueue?.[idx];
+if (!item) return;
+if (item._status === 'active') closeCurrentActiveWaWebWindow();
+item._status = 'pending';
+renderSequentialWaModalUI();
+scrollToWaQueueRow(idx);
+};
+
+window.toggleWaQueueRowMessagePreview = function (idx) {
+const item = state.waQueue?.[idx];
+if (!item) return;
+item._showMsg = !item._showMsg;
+renderSequentialWaModalUI();
+};
+
+window.updateWaQueueRowCustomText = function (idx, newVal) {
+const item = state.waQueue?.[idx];
+if (!item) return;
+item.text = String(newVal || '');
+};
+
+window.resetSequentialWaQueueAll = function () {
+stopAllLegacyAutoTimers();
+closeCurrentActiveWaWebWindow();
+lastDriverOpenedAtMs = 0;
+(state.waQueue || []).forEach(x => {
+x._status = 'pending';
+x._error = '';
+});
+renderSequentialWaModalUI();
+scrollToWaQueueRow(0);
+showToast('↺ تمت إعادة ضبط جميع السائقين إلى وضع الانتظار من السائق رقم (1)');
+};
+
+window.minimizeWaQueueModalToFloatingBar = function () {
+waModalMinimizedToBar = true;
+document.getElementById('wa-queue-modal')?.classList.add('hidden');
+renderSequentialWaModalUI();
+};
+
+window.restoreWaQueueModalFromFloatingBar = function () {
+waModalMinimizedToBar = false;
+document.getElementById('wa-queue-modal')?.classList.remove('hidden');
+renderSequentialWaModalUI();
+};
+
+function ensureSequentialModalHeaderUpgraded() {
+const modal = document.getElementById('wa-queue-modal');
+if (!modal || modal.dataset.v81Upgraded === '1') return;
+modal.dataset.v81Upgraded = '1';
+
+const h3 = modal.querySelector('h3');
+if (h3) {
+h3.textContent = '📲 نافذة الإرسال التتابعي للسائقين المحددين (سائقاً تلو الآخر بدون تخطي)';
+}
+const pill = document.getElementById('wa-api-status-pill');
+if (pill) {
+pill.textContent = 'تحكم يدوي تتابعي 100% — لا يتخطى أي سائق تلقائياً';
+}
+const subP = h3?.parentElement?.nextElementSibling;
+if (subP && subP.tagName === 'P') {
+subP.textContent = 'يبقى المؤشر ثابتاً على السائق الحالي حتى تضغط بنفسك (تم الإرسال وفتح السائق التالي) بعد إرسال الرسالة في واتساب ويب';
+}
+
+const oldActionStrip = document.getElementById('wa-v80-seq-control-host') ||
+document.getElementById('btn-wa-auto-stepper')?.closest('div.bg-emerald-50\\/90');
+if (oldActionStrip) {
+oldActionStrip.id = 'wa-v81-seq-control-host';
+oldActionStrip.className = 'bg-emerald-50/95 border-b-2 border-emerald-300 px-4 sm:px-5 py-3.5 space-y-2.5 text-xs';
+oldActionStrip.innerHTML = `<div id="wa-v81-seq-hero"></div>`;
+}
+}
+
+function renderSequentialWaModalUI() {
+ensureSequentialModalHeaderUpgraded();
+const modal = document.getElementById('wa-queue-modal');
+const list = state.waQueue || [];
+const total = list.length;
+const sentCount = list.filter(x => x._status === 'sent').length;
+const activeIdx = list.findIndex(x => x._status === 'active');
+const skippedCount = list.filter(x => x._status === 'skipped').length;
+const pendingCount = list.filter(x => !x._status || x._status === 'pending').length;
+const noPhoneCount = list.filter(x => !x.phone).length;
+const doneOrSkipped = sentCount + skippedCount;
+const pct = total > 0 ? Math.round((doneOrSkipped / total) * 100) : 0;
+const inCooldown = isWithinOpenCooldown();
+
+const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+setTxt('wa-stat-total', total);
+setTxt('wa-stat-sent', sentCount);
+setTxt('wa-stat-failed', skippedCount);
+setTxt('wa-stat-pending', pendingCount + (activeIdx !== -1 ? 1 : 0));
+
+const failedStatWrap = document.getElementById('wa-stat-failed')?.parentElement;
+if (failedStatWrap) {
+failedStatWrap.innerHTML = `⏭️ تخطي: <strong id="wa-stat-failed">${skippedCount}</strong>`;
+}
+
+const bar = document.getElementById('wa-bulk-progress-bar');
+if (bar) bar.style.width = `${pct}%`;
+
+const progLbl = document.getElementById('wa-bulk-progress-label');
+if (progLbl) {
+if (total === 0) {
+progLbl.textContent = 'لا يوجد سائقون في القائمة';
+} else if (activeIdx !== -1) {
+progLbl.innerHTML = `<span class="text-emerald-900">🟢 مفتوح الآن السائق رقم (<strong>${activeIdx + 1}</strong> من <strong>${total}</strong>): <strong>${list[activeIdx].driverName}</strong> — لن ينتقل النظام للتالي إلا بعد ضغطك على تأكيد الإرسال</span>`;
+} else if (pendingCount === 0) {
+progLbl.innerHTML = `<span class="text-emerald-700">🎉 اكتمل الإرسال التتابعي لجميع السائقين (${sentCount} مرسل من أصل ${total})</span>`;
+} else {
+const nxt = findNextPendingDriverIndex(0);
+progLbl.innerHTML = `المكتمل: (<strong>${sentCount}</strong>) من (<strong>${total}</strong>)${noPhoneCount > 0 ? ` <span class="text-rose-700">| ⚠️ بدون جوال: ${noPhoneCount}</span>` : ''} — الدور الحالي على السائق رقم (<strong>${nxt + 1}</strong>)`;
+}
+}
+
+const heroEl = document.getElementById('wa-v81-seq-hero');
+if (heroEl) {
+const usePopup = getUsePopupWindowPref();
+const hasAnyDone = sentCount > 0 || skippedCount > 0 || activeIdx > 0;
+const topControlsRight = `
+  <div class="flex flex-wrap items-center gap-1.5">
+    <label class="inline-flex items-center gap-1.5 bg-white border border-emerald-300 px-2.5 py-1 rounded-xl text-[10.5px] font-extrabold text-emerald-950 cursor-pointer select-none">
+      <input type="checkbox" ${usePopup ? 'checked' : ''} onchange="toggleWaSeqPopupWindowPref(this.checked)" class="allow-user-edit w-3.5 h-3.5 accent-[#009e49]" />
+      <span>🪟 فتح في نافذة منبثقة مستقلة</span>
+    </label>
+    ${hasAnyDone ? `<button type="button" onclick="goBackToPreviousWaDriver()" class="allow-user-edit px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[10.5px] font-black transition" title="الرجوع خطوة للسائق السابق">⬅️ السائق السابق</button>` : ''}
+    ${total > 1 ? `<button type="button" onclick="minimizeWaQueueModalToFloatingBar()" class="allow-user-edit px-2.5 py-1 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[10.5px] font-black transition">🗕 تصغير لشريط</button>` : ''}
+    <button type="button" onclick="resetSequentialWaQueueAll()" class="allow-user-edit px-2.5 py-1 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-[10.5px] font-black transition">↺ إعادة من الأول</button>
+  </div>`;
+
+if (total === 0) {
+heroEl.innerHTML = `<div class="text-slate-500 font-bold">لا توجد بيانات سائقين محددة حالياً.</div>`;
+} else if (activeIdx !== -1) {
+const curr = list[activeIdx];
+const afterNextIdx = findNextPendingDriverIndex(activeIdx + 1);
+const afterNext = afterNextIdx !== -1 ? list[afterNextIdx] : null;
+const cooldownDisAttr = inCooldown ? 'disabled' : '';
+const cooldownCls = inCooldown
+? 'bg-slate-400 cursor-wait opacity-85'
+: 'bg-[#009e49] hover:bg-emerald-700 active:scale-99 cursor-pointer';
+
+heroEl.innerHTML = `
+  <div class="bg-white border-2 border-[#009e49] rounded-2xl p-3.5 shadow-sm space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-black shrink-0">🟢 السائق الحالي (${activeIdx + 1} / ${total})</span>
+        <span class="font-black text-slate-900 text-xs sm:text-sm truncate">${curr.driverName} — شاحنة (${curr.truckCode})</span>
+        <span class="font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md text-xs shrink-0" dir="ltr">${curr.rawPhone}</span>
+      </div>
+      ${topControlsRight}
+    </div>
+    <div class="text-[11px] font-extrabold text-amber-950 bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 leading-relaxed">
+      1️⃣ في نافذة واتساب ويب المفتوحة: اضغط <strong>إرسال (Enter)</strong> ثم أغلق نافذة الواتساب <strong>(✕ أو Ctrl+W)</strong>.<br/>
+      2️⃣ بعدها اضغط الزر الأخضر أدناه لتسجيل السائق الحالي كمكتمل ${afterNext ? `وفتح السائق التالي رقم <strong>(${afterNextIdx + 1})</strong>:` : 'وإنهاء القائمة:'}
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      ${afterNext ? `
+        <button type="button" ${cooldownDisAttr} onclick="completeCurrentCloseWaAndOpenNext()" class="allow-user-edit flex-1 min-w-[240px] py-2.5 px-4 rounded-xl ${cooldownCls} text-white text-xs sm:text-sm font-black shadow-md transition">
+          ${inCooldown
+            ? `⏳ جاري فتح نافذة واتساب (${curr.driverName})...`
+            : `✅ تم الإرسال ← افتح السائق التالي (${afterNextIdx + 1}/${total}): ${afterNext.driverName}`}
+        </button>
+        <button type="button" ${cooldownDisAttr} onclick="completeCurrentAndCloseWaOnly()" class="allow-user-edit py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-black shadow-xs transition" title="تأكيد إرسال السائق الحالي دون فتح التالي تلقائياً">
+          ☑️ تأكيد الإرسال فقط
+        </button>
+      ` : `
+        <button type="button" ${cooldownDisAttr} onclick="completeCurrentAndCloseWaOnly()" class="allow-user-edit flex-1 min-w-[240px] py-2.5 px-4 rounded-xl ${cooldownCls} text-white text-xs sm:text-sm font-black shadow-md transition">
+          ${inCooldown
+            ? `⏳ جاري فتح نافذة واتساب (${curr.driverName})...`
+            : `✅ تم الإرسال للسائق الأخير (${activeIdx + 1}/${total}) ← إنهاء القائمة`}
+        </button>
+      `}
+      <button type="button" onclick="openSequentialWaDriverAt(${activeIdx}, true)" class="allow-user-edit py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-black transition" title="إعادة فتح محادثة نفس السائق الحالي في واتساب ويب">
+        🔄 إعادة فتح نفس السائق
+      </button>
+    </div>
+  </div>`;
+} else {
+const nextIdx = findNextPendingDriverIndex(0);
+if (nextIdx !== -1) {
+const nxt = list[nextIdx];
+const isFirstStart = sentCount === 0 && skippedCount === 0;
+heroEl.innerHTML = `
+  <div class="bg-white border-2 border-emerald-400 rounded-2xl p-3.5 shadow-xs space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10.5px] font-black shrink-0">👈 الدور الحالي (${nextIdx + 1} / ${total})</span>
+        <span class="font-black text-slate-900 text-xs sm:text-sm truncate">${nxt.driverName} — شاحنة (${nxt.truckCode})</span>
+        <span class="font-bold ${nxt.phone ? 'text-slate-700' : 'text-rose-700'} text-xs shrink-0" dir="ltr">${nxt.phone ? nxt.rawPhone : '⚠️ بدون رقم جوال'}</span>
+      </div>
+      ${topControlsRight}
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      ${nxt.phone ? `
+        <button type="button" onclick="openSequentialWaDriverAt(${nextIdx}, true)" class="allow-user-edit flex-1 min-w-[240px] py-2.5 px-4 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs sm:text-sm font-black shadow-md transition active:scale-99">
+          📲 ${isFirstStart ? `بدء الإرسال التتابعي: افتح واتساب السائق الأول (1/${total})` : `افتح نافذة واتساب السائق (${nextIdx + 1}/${total})`}: ${nxt.driverName}
+        </button>
+      ` : `
+        <div class="flex-1 flex flex-wrap items-center gap-2 bg-rose-50 border border-rose-300 rounded-xl px-3 py-2">
+          <span class="text-xs font-black text-rose-900">⚠️ السائق رقم (${nextIdx + 1}) ليس له رقم جوال مسجل — أدخل رقمه بالأسفل أو تخطاه:</span>
+          <button type="button" onclick="skipSequentialWaDriverAt(${nextIdx})" class="allow-user-edit px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black">⏭️ تخطي هذا السائق للذي يليه</button>
+        </div>
+      `}
+    </div>
+  </div>`;
+} else {
+heroEl.innerHTML = `
+  <div class="bg-emerald-100/90 border-2 border-[#009e49] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="font-black text-emerald-950 text-xs sm:text-sm">
+      🎉 اكتملت قائمة السائقين المحددين بالكامل (تم الإرسال: ${sentCount}${skippedCount > 0 ? ` | تم التخطي: ${skippedCount}` : ''} من أصل ${total})!
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="resetSequentialWaQueueAll()" class="allow-user-edit px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-emerald-400 text-emerald-950 text-xs font-black transition">↺ إعادة القائمة من البداية</button>
+      <button type="button" onclick="closeWaQueueModal()" class="allow-user-edit px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-black transition">✕ إغلاق النافذة</button>
+    </div>
+  </div>`;
+}
+}
+}
+
+// رسم قائمة جميع السائقين المحددين بنفس ترتيب الجدول دون إسقاط أي سائق
+const body = document.getElementById('wa-queue-body');
+if (body) {
+const nextReadyIdx = activeIdx === -1 ? findNextPendingDriverIndex(0) : -1;
+body.innerHTML = list.map((item, idx) => {
+const st = item._status || 'pending';
+const isAct = st === 'active';
+const isSent = st === 'sent';
+const isSkipped = st === 'skipped';
+const isNextReady = !isAct && idx === nextReadyIdx;
+const hasPhone = Boolean(item.phone);
+
+let badgeHtml = hasPhone
+? '<span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10.5px] font-black">⏳ بالانتظار</span>'
+: '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10.5px] font-black">⚠️ بدون رقم جوال</span>';
+let cardCls = hasPhone ? 'border-slate-200 bg-slate-50/80' : 'border-rose-200 bg-rose-50/35';
+
+if (isAct) {
+badgeHtml = '<span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-black">🟢 مفتوح الآن للإرسال</span>';
+cardCls = 'wa-seq-active-row border-2 border-[#009e49] bg-emerald-50/75 shadow-sm';
+} else if (isSent) {
+badgeHtml = '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-400 text-emerald-900 text-[10.5px] font-black">✅ تم الإرسال</span>';
+cardCls = 'border-emerald-200 bg-emerald-50/30 opacity-90';
+} else if (isSkipped) {
+badgeHtml = '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10.5px] font-black">⏭️ تم التخطي يدوياً</span>';
+cardCls = 'border-amber-200 bg-amber-50/30 opacity-80';
+} else if (isNextReady) {
+badgeHtml = '<span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10.5px] font-black">👈 الدور الحالي</span>';
+cardCls = 'border-2 border-amber-400 bg-amber-50/45 shadow-2xs';
+}
+
+const afterThisIdx = isAct ? findNextPendingDriverIndex(idx + 1) : -1;
+let rowActionsHtml = '';
+if (isAct) {
+rowActionsHtml = `
+  ${afterThisIdx !== -1 ? `
+    <button type="button" ${inCooldown ? 'disabled' : ''} onclick="completeCurrentCloseWaAndOpenNext()" class="allow-user-edit px-3.5 py-1.5 rounded-xl ${inCooldown ? 'bg-slate-400 cursor-wait' : 'bg-[#009e49] hover:bg-emerald-700'} text-white text-[11px] font-black shadow-xs transition">
+      ${inCooldown ? '⏳ جاري الفتح...' : `✅ تم الإرسال ← افتح التالي (#${afterThisIdx + 1})`}
+    </button>
+  ` : `
+    <button type="button" ${inCooldown ? 'disabled' : ''} onclick="completeCurrentAndCloseWaOnly()" class="allow-user-edit px-3.5 py-1.5 rounded-xl ${inCooldown ? 'bg-slate-400 cursor-wait' : 'bg-[#009e49] hover:bg-emerald-700'} text-white text-[11px] font-black shadow-xs transition">
+      ${inCooldown ? '⏳ جاري الفتح...' : '✅ تم الإرسال وإنهاء'}
+    </button>
+  `}
+  <button type="button" onclick="openSequentialWaDriverAt(${idx}, true)" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-[10.5px] font-black transition">🔄 إعادة فتح</button>
+  <button type="button" onclick="skipSequentialWaDriverAt(${idx})" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10.5px] font-black transition">⏭️ تخطي</button>
+`;
+} else if (isSent || isSkipped) {
+rowActionsHtml = `
+  ${hasPhone ? `<button type="button" onclick="openSequentialWaDriverAt(${idx}, true)" class="allow-user-edit px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-400 text-emerald-900 text-[11px] font-black transition">🔄 إعادة فتح واتساب</button>` : ''}
+  <button type="button" onclick="returnDriverToPendingAt(${idx})" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-[10.5px] font-black transition">↩️ إرجاع للانتظار</button>
+`;
+} else if (!hasPhone) {
+rowActionsHtml = `
+  <div class="inline-flex items-center gap-1" dir="ltr">
+    <input type="text" id="wa-q-phone-inp-${idx}" placeholder="05XXXXXXXX" oninput="updateWaQueueRowPhoneLive(${idx}, this.value)" class="allow-user-edit w-28 px-2 py-1 rounded-lg border border-rose-300 bg-white text-xs font-bold text-slate-900 text-left focus:outline-none focus:border-[#009e49]" />
+    <button type="button" onclick="saveAndOpenWaQueueRowPhone(${idx})" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-[10.5px] font-black whitespace-nowrap">📲 فتح واتساب</button>
+  </div>
+  <button type="button" onclick="skipSequentialWaDriverAt(${idx})" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-[10.5px] font-black transition">⏭️ تخطي</button>
+`;
+} else {
+rowActionsHtml = `
+  <button type="button" onclick="openSequentialWaDriverAt(${idx}, true)" class="allow-user-edit px-3.5 py-1.5 rounded-xl ${isNextReady ? 'bg-[#009e49] hover:bg-emerald-700 text-white shadow-xs' : 'bg-emerald-100 hover:bg-[#009e49] text-emerald-950 hover:text-white border border-emerald-300'} text-[11px] font-black transition">
+    📲 فتح في واتساب ويب
+  </button>
+  <button type="button" onclick="skipSequentialWaDriverAt(${idx})" class="allow-user-edit px-2.5 py-1.5 rounded-xl bg-slate-200/80 hover:bg-slate-300 text-slate-700 text-[10.5px] font-black transition">⏭️ تخطي</button>
+`;
+}
+
+return `
+  <div id="wa-q-row-${idx}" class="border rounded-xl p-3 space-y-2 text-xs transition ${cardCls}">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg ${isAct ? 'bg-[#009e49] text-white' : (isSent ? 'bg-emerald-200 text-emerald-950' : 'bg-slate-200 text-slate-800')} font-black text-[11px] shrink-0">${idx + 1}</span>
+          <span class="font-black text-slate-900 text-xs sm:text-[13px]">${item.driverName}</span>
+          <span class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-900 text-[10.5px] font-black">شاحنة: ${item.truckCode}</span>
+          <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 text-[10.5px] font-bold">رحلة: ${item.tripNo}</span>
+          ${badgeHtml}
+        </div>
+        <div class="flex items-center gap-3 mt-1">
+          <span class="${hasPhone ? 'text-slate-700' : 'text-rose-600'} font-extrabold" dir="ltr">📞 ${hasPhone ? item.rawPhone : 'لا يوجد رقم جوال'}</span>
+          <button type="button" onclick="toggleWaQueueRowMessagePreview(${idx})" class="allow-user-edit text-[10.5px] font-black text-indigo-700 hover:underline">
+            ${item._showMsg ? '🔼 إخفاء نص الرسالة' : '👁️ عرض / تعديل نص الرسالة'}
+          </button>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        ${rowActionsHtml}
+      </div>
+    </div>
+    ${item._showMsg ? `
+      <div class="pt-1.5 border-t border-slate-200/80">
+        <textarea rows="3" oninput="updateWaQueueRowCustomText(${idx}, this.value)" class="allow-user-edit w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-[11px] font-bold text-slate-900 focus:outline-none focus:border-[#009e49] leading-relaxed">${String(item.text || '').replace(/</g, '&lt;')}</textarea>
+      </div>
+    ` : ''}
+  </div>`;
+}).join('');
+}
+
+// شريط عائم مصغر عند تصغير النافذة فقط
+let nav = document.getElementById('wa-web-floating-navigator');
+const modalHidden = !modal || modal.classList.contains('hidden');
+if (!waModalMinimizedToBar || !modalHidden || total === 0) {
+nav?.remove();
+return;
+}
+if (!nav) {
+nav = document.createElement('div');
+nav.id = 'wa-web-floating-navigator';
+nav.className = 'no-print fixed bottom-4 right-4 max-w-[95vw] w-[480px] bg-slate-900 text-white rounded-2xl shadow-2xl border-2 border-[#009e49] p-3.5 space-y-2.5';
+document.body.appendChild(nav);
+}
+const nextPending = findNextPendingDriverIndex(activeIdx !== -1 ? activeIdx + 1 : 0);
+nav.innerHTML = `
+  <div class="flex items-start justify-between gap-2">
+    <div class="text-xs min-w-0 flex-1">
+      <div class="font-black text-emerald-400">📲 الإرسال التتابعي للواتساب (${sentCount} من ${total} مكتمل)</div>
+      ${activeIdx !== -1
+        ? `<div class="text-[11px] text-white font-bold mt-0.5 truncate">🟢 مفتوح الآن (${activeIdx + 1}/${total}): ${list[activeIdx].driverName}</div>`
+        : (nextPending !== -1
+            ? `<div class="text-[11px] text-amber-300 font-bold mt-0.5 truncate">👈 الدور الحالي (${nextPending + 1}/${total}): ${list[nextPending].driverName}</div>`
+            : `<div class="text-[11px] text-emerald-300 font-black mt-0.5">🎉 اكتمل الإرسال لجميع السائقين!</div>`)}
+    </div>
+    <button type="button" onclick="closeFloatingWaWebNavigator()" class="allow-user-edit w-7 h-7 shrink-0 rounded-lg bg-white/10 hover:bg-rose-600 text-white font-black text-xs">✕</button>
+  </div>
+  <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-700">
+    ${activeIdx !== -1 ? `
+      <button type="button" ${inCooldown ? 'disabled' : ''} onclick="completeCurrentCloseWaAndOpenNext()" class="allow-user-edit flex-1 px-3 py-1.5 rounded-xl ${inCooldown ? 'bg-slate-600' : 'bg-[#009e49] hover:bg-emerald-600'} text-white text-xs font-black shadow transition">
+        ${inCooldown ? '⏳ جاري الفتح...' : (nextPending !== -1 ? `✅ تم الإرسال ← افتح التالي (${nextPending + 1}/${total})` : '✅ تم الإرسال وإنهاء')}
+      </button>
+    ` : (nextPending !== -1 ? `
+      <button type="button" onclick="openSequentialWaDriverAt(${nextPending}, true)" class="allow-user-edit flex-1 px-3 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-600 text-white text-xs font-black shadow transition">
+        📲 فتح واتساب السائق (${nextPending + 1}/${total})
+      </button>
+    ` : '')}
+    <button type="button" onclick="restoreWaQueueModalFromFloatingBar()" class="allow-user-edit px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[11px] font-black transition">
+      📋 القائمة (${total})
+    </button>
+  </div>`;
+}
+
+// ربط جميع دوال الواتساب العامة بالمنظومة التتابعية المحكمة
+window.refreshWaModalAndFloatingUI = renderSequentialWaModalUI;
+window.openSingleWaQueueRowManual = function (idx) {
+window.openSequentialWaDriverAt(idx, true);
+};
+window.sendNextInWaQueue = function () {
+window.completeCurrentCloseWaAndOpenNext();
+};
+window.startSequentialDesktopWaStepper = function () {
+window.completeCurrentCloseWaAndOpenNext();
+};
+window.launchAllRemainingSimultaneousWaWeb = function () {
+window.completeCurrentCloseWaAndOpenNext();
+};
+
+// فتح نافذة قائمة السائقين المحددين بالكامل وبنفس ترتيب الجدول دون حذف أو تخطي أي سائق قبل فتح النافذة
+window.openWaDispatchCenterWithList = async function (queueItems) {
+stopAllLegacyAutoTimers();
+closeCurrentActiveWaWebWindow();
+lastDriverOpenedAtMs = 0;
+const prepared = (queueItems || []).map(x => {
+const cleanPh = x.phone || normalizeWaPhoneSmart(x.rawPhone, x.countryHint || '');
+return {
+...x,
+phone: cleanPh,
+rawPhone: cleanCellStr(x.rawPhone) || cleanPh || '-',
+_status: 'pending',
+_error: '',
+_showMsg: false
+};
+});
+if (!prepared.length) {
+showToast('⚠️ يرجى تحديد سائق واحد على الأقل من الجدول أولاً', 'error');
+return;
+}
+state.waQueue = prepared;
+waModalMinimizedToBar = false;
+const modal = document.getElementById('wa-queue-modal');
+if (modal) modal.classList.remove('hidden');
+renderSequentialWaModalUI();
+scrollToWaQueueRow(0);
+};
+
+window.openWaQueueWithItems = function (items, template) {
+if (typeof canCurrentUserSendWhatsApp === 'function' && !canCurrentUserSendWhatsApp()) {
+showToast('⚠️ ليس لديك صلاحية إرسال رسائل واتساب', 'error');
+return;
+}
+if (!items || !items.length) {
+showToast('⚠️ يرجى تحديد سائق واحد على الأقل من الجدول أولاً', 'error');
+return;
+}
+// إدراج جميع السائقين المحددين بنفس الترتيب دون إسقاط أو تخطي أي سائق قبل فتح النافذة
+const allSelectedItems = items.map(t => {
+const phInfo = resolveFallbackPhoneFromTrips(t);
+return {
+driverName: formatDriverNameWithCode(t),
+truckCode: t.truckCode || '-',
+tripNo: t.tripNo || '-',
+countryHint: t.country || t.destBranch || '',
+phone: phInfo.cleanPhone,
+rawPhone: phInfo.rawPhone || '-',
+text: window.buildDriverWaMessage(template, t)
+};
+});
+window.openWaDispatchCenterWithList(allSelectedItems);
+};
+
+window.sendBulkMaintenanceWhatsApp = function () {
+if (typeof canCurrentUserSendWhatsApp === 'function' && !canCurrentUserSendWhatsApp()) {
+showToast('⚠️ ليس لديك صلاحية إرسال رسائل واتساب', 'error');
+return;
+}
+const rows = window.__currentFilteredMaintRows || [];
+const selected = [];
+document.querySelectorAll('.maint-wa-chk:checked').forEach(chk => {
+const idx = Number(chk.getAttribute('data-row-idx'));
+if (Number.isInteger(idx) && rows[idx]) selected.push(rows[idx]);
+});
+if (!selected.length) {
+showToast('⚠️ يرجى تحديد شاحنة واحدة على الأقل لإرسال واتساب', 'error');
+return;
+}
+const allSelectedMaint = selected.map(m => {
+const phInfo = resolveFallbackPhoneFromTrips(m);
+return {
+driverName: m.driverName || '-',
+truckCode: m.truckCode || '-',
+tripNo: `${m.workshop} - ${m.location}`,
+countryHint: m.destBranch || m.location || '',
+phone: phInfo.cleanPhone,
+rawPhone: phInfo.rawPhone || '-',
+text: buildMaintenanceWaText(m)
+};
+});
+window.openWaDispatchCenterWithList(allSelectedMaint);
+};
+
+window.openDirectWhatsAppWebChat = function (phone, text) {
+return openManagedWaWebWindow(phone, text);
+};
+
+window.sendSingleMaintenanceWhatsApp = function (id) {
+if (typeof canCurrentUserSendWhatsApp === 'function' && !canCurrentUserSendWhatsApp()) {
+showToast('⚠️ ليس لديك صلاحية إرسال رسائل واتساب', 'error');
+return;
+}
+const list = getEnrichedMaintenanceTrucks();
+const found = list.find(x => String(x.id) === String(id));
+if (!found) return;
+const phInfo = resolveFallbackPhoneFromTrips(found);
+window.openWaDispatchCenterWithList([{
+driverName: found.driverName || '-',
+truckCode: found.truckCode || '-',
+tripNo: `${found.workshop} - ${found.location}`,
+countryHint: found.destBranch || found.location || '',
+phone: phInfo.cleanPhone,
+rawPhone: phInfo.rawPhone || '-',
+text: buildMaintenanceWaText(found)
+}]);
+};
+
+window.sendSingleDelayedRowWa = function (chkClass, rowIdx) {
+if (typeof canCurrentUserSendWhatsApp === 'function' && !canCurrentUserSendWhatsApp()) {
+showToast('⚠️ ليس لديك صلاحية إرسال رسائل واتساب', 'error');
+return;
+}
+const rows = window.__waTableRowsMap?.[chkClass] || [];
+const item = rows[rowIdx];
+if (!item) return;
+let tpl = state.waTemplates?.road || DEFAULT_WA_TEMPLATES.road;
+if (chkClass === 'proof-wa-chk') {
+tpl = document.getElementById('proof-arrival-wa-msg')?.value || state.waTemplates?.proof || DEFAULT_WA_TEMPLATES.proof;
+} else if (chkClass === 'branch-wa-chk') {
+tpl = document.getElementById('delayed-branch-wa-msg')?.value || state.waTemplates?.branch || DEFAULT_WA_TEMPLATES.branch;
+} else if (chkClass === 'intl-wa-chk') {
+tpl = document.getElementById('delayed-intl-wa-msg')?.value || state.waTemplates?.intl || DEFAULT_WA_TEMPLATES.intl;
+} else {
+tpl = document.getElementById('delayed-wa-msg')?.value || state.waTemplates?.road || DEFAULT_WA_TEMPLATES.road;
+}
+window.openWaQueueWithItems([item], tpl);
+};
+
+window.closeWaQueueModal = function () {
+waModalMinimizedToBar = false;
+stopAllLegacyAutoTimers();
+closeCurrentActiveWaWebWindow();
+document.getElementById('wa-web-floating-navigator')?.remove();
+document.getElementById('wa-queue-modal')?.classList.add('hidden');
+};
+
+window.closeFloatingWaWebNavigator = function () {
+waModalMinimizedToBar = false;
+stopAllLegacyAutoTimers();
+closeCurrentActiveWaWebWindow();
+document.getElementById('wa-web-floating-navigator')?.remove();
+};
+
+const prevRenderDrill = window.renderDrilldownTable;
+if (typeof prevRenderDrill === 'function') {
+window.renderDrilldownTable = function () {
+const r = prevRenderDrill.apply(this, arguments);
+upgradeBulkWaButtonsLabelsV81();
+return r;
+};
+}
+
+function initV81SequentialWa() {
+ensureSequentialModalHeaderUpgraded();
+upgradeBulkWaButtonsLabelsV81();
+}
+
+if (document.readyState === 'loading') {
+document.addEventListener('DOMContentLoaded', initV81SequentialWa);
+} else {
+initV81SequentialWa();
 }
 })();
 </script>
