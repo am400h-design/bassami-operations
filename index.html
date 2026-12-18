@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v83-20261217" />
+<meta name="albassami-build-id" content="v84-20261217" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2777,8 +2777,29 @@ if (cl.region) return cl.region;
 }
 }
 const found = (state.branchDirectory || []).find(b => normalizeArabicText(b.name) === norm);
-return found ? (found.region || 'غير محدد') : 'غير محدد';
+if (found && found.region) return found.region;
+if (detectInternationalCountryName(branchName) || norm === 'دولي') return 'الفروع الدولية';
+return 'غير محدد';
 }
+function resolveIntlCountryStrict(t) {
+if (!t || typeof t !== 'object') return 'دولي';
+const rawC = cleanCellStr(t.country);
+if (rawC && rawC !== '-' && rawC !== 'دولي') {
+const detFromCol = detectInternationalCountryName(rawC);
+if (detFromCol) return detFromCol;
+const normRaw = normalizeBranchCanonicalKey(rawC);
+const isLocalDirBranch = (state.branchDirectory || []).some(b =>
+normalizeBranchCanonicalKey(b.name) === normRaw && !detectInternationalCountryName(b.name)
+);
+if (!isLocalDirBranch) return rawC;
+}
+const detFromStmt = detectInternationalCountryName(t.statement || '');
+if (detFromStmt) return detFromStmt;
+const detFromDest = detectInternationalCountryName(t.destBranch || '');
+if (detFromDest) return detFromDest;
+return 'دولي';
+}
+window.resolveIntlCountryStrict = resolveIntlCountryStrict;
 function getMergedSubBranchesText(branchName) {
 if (!state.branchClustersEnabled) return '';
 const norm = normalizeArabicText(branchName);
@@ -6173,7 +6194,15 @@ const uniqueCarsRaw = activeMonthFilter
 const seenFleetCodes = new Set();
 const allFleetFromTrips = [];
 (state.tripsRaw || []).forEach((t, idx) => {
-const key = normalizeCodeOrPlateKey(t.truckCode) || `TRIP_${t.tripNo}_${idx}`;
+if (!t || typeof t !== 'object') return;
+if (!getUniqueFleetTruckKeyOrEmpty(t.truckCode) && t.rawRow) {
+const recT = extractTruckCodeAndPlateFromAllCols(t.rawRow);
+if (recT.code) t.truckCode = recT.code;
+if (recT.plate && (!t.plateNo || t.plateNo === '-')) t.plateNo = recT.plate;
+}
+const cKey = getUniqueFleetTruckKeyOrEmpty(t.truckCode);
+const pKey = (!cKey && t.plateNo && t.plateNo !== '-') ? `PLATE_${normalizeCodeOrPlateKey(t.plateNo)}` : '';
+const key = cKey || pKey || `TRIP_${t.tripNo}_${idx}`;
 if (seenFleetCodes.has(key)) return;
 seenFleetCodes.add(key);
 allFleetFromTrips.push(t);
@@ -6283,12 +6312,32 @@ const intlByNumCodeMap = new Map();
 const intlByTripNoMap = new Map();
 const intlByPlateMap = new Map();
 (state.intlRaw || []).forEach(it => {
+if (!it || typeof it !== 'object') return;
+it.country = resolveIntlCountryStrict(it);
+const linkedTr = linkedTripByIntlMap.get(it) || null;
 const k = getUniqueFleetTruckKeyOrEmpty(it.truckCode);
 if (k) {
 intlCodesSet.add(k);
 if (!intlByCodeMap.has(k)) intlByCodeMap.set(k, it);
 const nk = stripZerosHelper(k);
 if (nk && !intlByNumCodeMap.has(nk)) intlByNumCodeMap.set(nk, it);
+}
+if (linkedTr) {
+const lk = getUniqueFleetTruckKeyOrEmpty(linkedTr.truckCode);
+if (lk) {
+intlCodesSet.add(lk);
+if (!intlByCodeMap.has(lk)) intlByCodeMap.set(lk, it);
+const lnk = stripZerosHelper(lk);
+if (lnk && !intlByNumCodeMap.has(lnk)) intlByNumCodeMap.set(lnk, it);
+}
+const ltn = cleanCellStr(linkedTr.tripNo);
+if (ltn && ltn !== '-' && !ltn.startsWith('TR-') && !intlByTripNoMap.has(ltn)) {
+intlByTripNoMap.set(ltn, it);
+}
+const lpk = (linkedTr.plateNo && linkedTr.plateNo !== '-') ? normalizeCodeOrPlateKey(linkedTr.plateNo) : '';
+if (lpk && lpk !== '-' && !intlByPlateMap.has(lpk)) {
+intlByPlateMap.set(lpk, it);
+}
 }
 const tn = cleanCellStr(it.tripNo);
 if (tn && tn !== '-' && !tn.startsWith('TR-') && !intlByTripNoMap.has(tn)) {
@@ -6458,11 +6507,16 @@ allLocalTrucks.forEach(t => {
 const rawLoc = isTruckCurrentlyAtBranch(t) ? ((!isDateOrNumericNoise(t.lastStop)) ? t.lastStop : t.destBranch) : t.destBranch;
 if (!isDateOrNumericNoise(rawLoc)) branchNamesSet.add(resolveBranchDisplayName(rawLoc));
 });
+const activeIntlCountryCanons = new Set();
 allIntlTrucks.forEach(t => {
-const rawC = String(t.country || t.destBranch || '').trim();
-const detectedC = detectInternationalCountryName(`${t.country || ''} ${t.destBranch || ''} ${t.statement || ''}`);
-const cName = detectedC === 'سلطنة عمان' ? 'سلطنة عمان' : rawC;
-if (!isDateOrNumericNoise(cName) && cName !== 'دولي') branchNamesSet.add(resolveBranchDisplayName(cName));
+const strictC = resolveIntlCountryStrict(t);
+t.country = strictC;
+if (!isDateOrNumericNoise(strictC) && strictC !== '-') {
+const dispC = strictC === 'دولي' ? 'دولي' : resolveBranchDisplayName(strictC);
+branchNamesSet.add(dispC);
+const cCanon = normalizeBranchCanonicalKey(dispC);
+if (cCanon) activeIntlCountryCanons.add(cCanon);
+}
 });
 uniqueCarsRaw.forEach(c => {
 if (!isDateOrNumericNoise(c.loadBranch)) branchNamesSet.add(resolveBranchDisplayName(c.loadBranch));
@@ -6485,7 +6539,8 @@ const normMembers = members.map(normalizeBranchCanonicalKey);
 const computeMetricsForSubList = (subName, subMembersNorm) => {
 const matchSub = (raw) => subMembersNorm.includes(normalizeBranchCanonicalKey(raw));
 const detectedCountry = detectInternationalCountryName(subName);
-const isIntlBranch = Boolean(detectedCountry);
+const subCanonKey = normalizeBranchCanonicalKey(subName);
+const isIntlBranch = Boolean(detectedCountry) || subCanonKey === normalizeBranchCanonicalKey('دولي') || activeIntlCountryCanons.has(subCanonKey);
 const sCars = deduplicateCarsByRecordNo(uniqueCarsRaw.filter(c => matchSub(c.loadBranch)));
 const sLoadStats = calculateBranchCarLoads(sCars, subName);
 const sExt = externalRows.filter(e => !e.isCompleted && (Number(e.truckCount) || 0) > 0 && e.branchName && e.branchName !== '-' && matchSub(e.branchName));
@@ -6496,7 +6551,7 @@ const sfBranch = [], sfToday = [], sfTomorrow = [], sfAfter = [];
 if (isIntlBranch) {
 const seenIntlTruckKeys = new Set();
 const addIntlBranchTruck = (t) => {
-const tKey = getUniqueFleetTruckKeyOrEmpty(t.truckCode) || `TRK_${t.id || t.tripNo}_${seenIntlTruckKeys.size}`;
+const tKey = getUniqueFleetTruckKeyOrEmpty(t.truckCode) || ((t.plateNo && t.plateNo !== '-') ? `PLATE_${normalizeCodeOrPlateKey(t.plateNo)}` : `TRK_${t.id || t.tripNo}_${seenIntlTruckKeys.size}`);
 if (seenIntlTruckKeys.has(tKey)) return;
 seenIntlTruckKeys.add(tKey);
 const isFlat = t.truckCategory === 'سطحة كبيرة';
@@ -6520,11 +6575,12 @@ else stAfter.push(t);
 }
 };
 const matchIntlRecord = (t) => {
-const tFromCountryCol = detectInternationalCountryName(t.country || '');
-const tFromAll = detectInternationalCountryName(`${t.country || ''} ${t.destBranch || ''} ${t.statement || ''} ${t.lastStop || ''}`);
-const directMatch = matchSub(t.country) || matchSub(t.destBranch) || matchSub(t.lastStop);
-const countryMatch = Boolean(detectedCountry && ((tFromCountryCol && tFromCountryCol === detectedCountry) || (tFromAll && tFromAll === detectedCountry)));
-return directMatch || countryMatch;
+const strictC = resolveIntlCountryStrict(t);
+if (detectedCountry) {
+const detStrict = detectInternationalCountryName(strictC);
+return detStrict === detectedCountry || matchSub(strictC);
+}
+return matchSub(strictC);
 };
 allIntlTrucks.filter(matchIntlRecord).forEach(t => addIntlBranchTruck(t));
 } else {
@@ -13505,17 +13561,6 @@ const deviceDateStr = `${nowDevice.getFullYear()}-${String(nowDevice.getMonth() 
 updateExcelTimestampDisplays();
 const refDt = parseAnyDate(deviceDateStr) || nowDevice;
 const refStart = new Date(refDt.getFullYear(), refDt.getMonth(), refDt.getDate());
-const intlByCodeMap = new Map();
-(state.intlRaw || []).forEach(it => {
-const codeKey = normalizeCodeOrPlateKey(it.truckCode);
-if (!codeKey || intlByCodeMap.has(codeKey)) return;
-const countryVal = cleanCellStr(it.country) || detectInternationalCountryName(`${it.country || ''} ${it.statement || ''} ${it.destBranch || ''}`) || 'دولي';
-intlByCodeMap.set(codeKey, {
-...it,
-resolvedCountry: countryVal
-});
-});
-const seenReportTruckCodes = new Set();
 const branchesMap = new Map();
 window.__fleetReportCellTrucks = {};
 const ensureReportBranch = (bLabel) => {
@@ -13529,45 +13574,10 @@ fBranch: [], fToday: [], fTomorrow: [], fAfter: []
 }
 return branchesMap.get(key);
 };
-(state.tripsRaw || []).forEach((t, idx) => {
-const codeKey = normalizeCodeOrPlateKey(t.truckCode);
-const dedupKey = codeKey || `TRIP_ROW_${t.tripNo}_${idx}`;
-if (seenReportTruckCodes.has(dedupKey)) return;
-seenReportTruckCodes.add(dedupKey);
-const matchedIntl = codeKey ? intlByCodeMap.get(codeKey) : null;
-if (matchedIntl) {
-const countryDest = matchedIntl.resolvedCountry || 'دولي';
-const entry = ensureReportBranch(countryDest);
-const isFlat = (matchedIntl.truckCategory || t.truckCategory) === 'سطحة كبيرة';
-const truckObj = {
-...t,
-...matchedIntl,
-destBranch: countryDest,
-expectedDate: t.expectedDate || matchedIntl.expectedDate || matchedIntl.entryDate,
-status: (t.status && t.status !== '-') ? t.status : (matchedIntl.status || 'في الطريق'),
-isIntlTagged: true
-};
-const isAtBr = isTruckCurrentlyAtBranch(truckObj);
-if (isAtBr) {
-if (isFlat) entry.fBranch.push(truckObj);
-else entry.tBranch.push(truckObj);
-} else {
-const expDt = truckObj.expectedDate ? parseAnyDate(truckObj.expectedDate) : null;
-const expDay = expDt
-? new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate())
-: refStart;
-const diff = Math.round((expDay.getTime() - refStart.getTime()) / 86400000);
-if (isFlat) {
-if (diff <= 0) entry.fToday.push(truckObj);
-else if (diff === 1) entry.fTomorrow.push(truckObj);
-else entry.fAfter.push(truckObj);
-} else {
-if (diff <= 0) entry.tToday.push(truckObj);
-else if (diff === 1) entry.tTomorrow.push(truckObj);
-else entry.tAfter.push(truckObj);
-}
-}
-} else {
+
+// أولاً: الأسطول المحلي بحسب الفرع (آخر محطة للمتوقف بالفرع أو فرع الوصول للقادم بالطريق)
+(state.computed?.allLocalTrucks || []).forEach(t => {
+if (!t || typeof t !== 'object') return;
 const isAtBr = isTruckCurrentlyAtBranch(t);
 const rawDest = isAtBr
 ? ((!isDateOrNumericNoise(t.lastStop)) ? t.lastStop : t.destBranch)
@@ -13581,8 +13591,9 @@ if (isAtBr) {
 if (isFlat) entry.fBranch.push(t);
 else entry.tBranch.push(t);
 } else {
-const expDay = t.expectedDate
-? new Date(t.expectedDate.getFullYear(), t.expectedDate.getMonth(), t.expectedDate.getDate())
+const expDt = t.expectedDate ? parseAnyDate(t.expectedDate) : null;
+const expDay = expDt
+? new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate())
 : refStart;
 const diff = Math.round((expDay.getTime() - refStart.getTime()) / 86400000);
 if (isFlat) {
@@ -13594,6 +13605,39 @@ if (diff <= 0) entry.tToday.push(t);
 else if (diff === 1) entry.tTomorrow.push(t);
 else entry.tAfter.push(t);
 }
+}
+});
+
+// ثانياً: الأسطول الدولي يُقرأ ويُجمّع بحسب (الدولة) حصراً كما كان سابقاً وليس بفرع الوصول
+const seenReportIntlKeys = new Set();
+(state.computed?.allIntlTrucks || []).forEach((t, idx) => {
+if (!t || typeof t !== 'object') return;
+const dedupK = getUniqueFleetTruckKeyOrEmpty(t.truckCode) || ((t.plateNo && t.plateNo !== '-') ? `PLATE_${normalizeCodeOrPlateKey(t.plateNo)}` : `INTL_REP_${t.id || t.tripNo}_${idx}`);
+if (seenReportIntlKeys.has(dedupK)) return;
+seenReportIntlKeys.add(dedupK);
+const strictCountry = resolveIntlCountryStrict(t);
+const countryLabel = strictCountry === 'دولي' ? 'دولي' : resolveBranchDisplayName(strictCountry);
+const entry = ensureReportBranch(countryLabel);
+const isFlat = t.truckCategory === 'سطحة كبيرة';
+const isAtBr = isTruckCurrentlyAtBranch(t);
+if (isAtBr) {
+if (isFlat) entry.fBranch.push(t);
+else entry.tBranch.push(t);
+} else {
+const rawExp = t.expectedDate || t.entryDate;
+const expDt = rawExp ? parseAnyDate(rawExp) : null;
+const expDay = expDt
+? new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate())
+: refStart;
+const diff = Math.round((expDay.getTime() - refStart.getTime()) / 86400000);
+if (isFlat) {
+if (diff <= 0) entry.fToday.push(t);
+else if (diff === 1) entry.fTomorrow.push(t);
+else entry.fAfter.push(t);
+} else {
+if (diff <= 0) entry.tToday.push(t);
+else if (diff === 1) entry.tTomorrow.push(t);
+else entry.tAfter.push(t);
 }
 }
 });
@@ -13721,7 +13765,7 @@ nearDelayedCars.forEach(c => addIndividualBranchKey(c.loadBranch));
 delayedBranchTrucks.forEach(t => addIndividualBranchKey(t.destBranch));
 proofArrivalTrucks.forEach(t => addIndividualBranchKey(t.destBranch));
 delayedTrucks.forEach(t => addIndividualBranchKey(t.destBranch));
-delayedIntlTrucks.forEach(t => addIndividualBranchKey(t.country || t.destBranch));
+delayedIntlTrucks.forEach(t => addIndividualBranchKey(resolveIntlCountryStrict(t)));
 const sortDir = state.delayedMatrixSortDir || 'desc';
 const sortIconEl = document.getElementById('delayed-matrix-sort-icon');
 if (sortIconEl) sortIconEl.textContent = sortDir === 'asc' ? '↑' : '↓';
@@ -13739,7 +13783,7 @@ const nCar = nearDelayedCars.filter(c => matchSingleBranch(c.loadBranch)).length
 const dBr = delayedBranchTrucks.filter(t => matchSingleBranch(t.destBranch)).length;
 const prf = proofArrivalTrucks.filter(t => matchSingleBranch(t.destBranch)).length;
 const dRd = delayedTrucks.filter(t => matchSingleBranch(t.destBranch)).length;
-const dIn = delayedIntlTrucks.filter(t => matchSingleBranch(t.country || t.destBranch)).length;
+const dIn = delayedIntlTrucks.filter(t => matchSingleBranch(resolveIntlCountryStrict(t))).length;
 const total = exp + dCar + nCar + dBr + prf + dRd + dIn;
 return { bName, exp, dCar, nCar, dBr, prf, dRd, dIn, total };
 }).filter(r => (!q || normalizeArabicText(r.bName).includes(q)) && (!hideEmpty || r.total > 0))
@@ -20046,11 +20090,19 @@ ${typeof buildWaOneClickModeSelectHtml === 'function' ? buildWaOneClickModeSelec
 
 const byTruckBranch = {};
 rows.forEach(t => {
+let bName = '';
+if (t && t.isIntlTagged) {
+const strictC = typeof window.resolveIntlCountryStrict === 'function'
+? window.resolveIntlCountryStrict(t)
+: cleanCellStr(t.country || 'دولي');
+bName = String(strictC || 'دولي').trim();
+} else {
 const tf = resolveTripOnlyFields(t);
 const rawLoc = isTruckCurrentlyAtBranch(t)
 ? ((!isDateOrNumericNoise(t.lastStop) && cleanCellStr(t.lastStop) !== '-') ? t.lastStop : tf.destBranch)
 : tf.destBranch;
-const bName = String((rawLoc && rawLoc !== '-' && !isDateOrNumericNoise(rawLoc)) ? rawLoc : (t.country || 'غير محدد')).trim();
+bName = String((rawLoc && rawLoc !== '-' && !isDateOrNumericNoise(rawLoc)) ? rawLoc : (t.country || 'غير محدد')).trim();
+}
 if (!byTruckBranch[bName]) byTruckBranch[bName] = [];
 byTruckBranch[bName].push(t);
 });
@@ -20070,7 +20122,7 @@ const stoppedInGroup = sortedTrucks.filter(t => resolveTruckBranchStopInfo(t).is
 return `
 <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white shadow-2xs">
 <div class="bg-slate-100 border-b border-slate-300 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-<span class="font-black text-xs text-slate-900">📍 الفرع: ${bName}<\/span>
+<span class="font-black text-xs text-slate-900">${sortedTrucks.every(x => x && x.isIntlTagged) ? '🌐 الدولة' : '📍 الفرع'}: ${bName}<\/span>
 <div class="flex items-center gap-1.5">
 ${stoppedInGroup > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-purple-100 border border-purple-300 text-purple-950 text-[10.5px] font-black">⏱️ متوقفة بالفرع: ${stoppedInGroup}<\/span>` : ''}
 <span class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-black">${sortedTrucks.length} شاحنة<\/span>
@@ -20308,7 +20360,7 @@ return valCanon === targetCanon;
 };
 const filteredRaw = (list || []).filter(t => {
 const tf = resolveTripOnlyFields(t);
-return byBr(t.country || (tf.destBranch !== '-' ? tf.destBranch : t.lastStop));
+return byBr(typeof window.resolveIntlCountryStrict === 'function' ? window.resolveIntlCountryStrict(t) : (t.country || 'دولي'));
 });
 const filtered = sortTruckRowsByHoursDesc(filteredRaw, metricField, chkClass);
 window.__waTableRowsMap = window.__waTableRowsMap || {};
