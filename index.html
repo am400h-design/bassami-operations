@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v81-20261217" />
+<meta name="albassami-build-id" content="v83-20261217" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -1081,7 +1081,7 @@ page-break-inside: avoid !important;
 <p class="text-[11px] text-slate-500 font-semibold">اضغط على أي رقم داخل الجدول لفتح جدول التفاصيل الكامل لذلك الفرع</p>
 </div>
 <div class="flex flex-wrap items-center gap-2">
-<input type="text" id="delayed-matrix-search" oninput="renderDelayedPage()" placeholder="🔍 بحث باسم الفرع أو المجموعة..." class="bg-white border border-slate-300 rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
+<input type="search" id="delayed-matrix-search" name="albassami_delayed_matrix_filter_q" autocomplete="off" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly')" oninput="this.dataset.userTyped='1'; renderDelayedPage()" placeholder="🔍 بحث باسم الفرع أو المجموعة..." class="allow-user-edit bg-white border border-slate-300 rounded-xl px-3.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:border-amber-500" />
 <label class="flex items-center gap-1.5 bg-white border border-slate-300 px-3 py-1.5 rounded-xl text-xs font-extrabold text-slate-800 cursor-pointer">
 <input type="checkbox" id="delayed-matrix-nonempty-only" checked onchange="renderDelayedPage()" class="accent-amber-600" />
 <span>إخفاء الفروع الصفرية</span>
@@ -3215,31 +3215,67 @@ v.startsWith('اجمالي ') || v.startsWith('الاجمالي ') || v.startsWi
 );
 }
 function isSaudiPlatePattern(val) {
-const s = String(val || '').trim();
-if (!s) return false;
-return /^[\u0621-\u064A]\s+[\u0621-\u064A]\s+[\u0621-\u064A]\s*\d{1,4}$/.test(s) ||
-/^[\u0621-\u064A]{2,3}\s*\d{1,4}$/.test(s) ||
-/^\d{1,4}\s*[\u0621-\u064A]\s+[\u0621-\u064A]\s+[\u0621-\u064A]$/.test(s) ||
-/^\d{1,4}\s*[\u0621-\u064A]{2,3}$/.test(s);
+const s = normalizeDigitsAndMarks(String(val || '')).trim();
+if (!s || s.length > 22) return false;
+if (/^[A-Za-z]{0,3}\d{2,7}$/.test(s)) return false;
+if (/^[\u0621-\u064A]\s+[\u0621-\u064A]\s+[\u0621-\u064A]\s*\d{1,4}$/.test(s)) return true;
+if (/^\d{1,4}\s*[\u0621-\u064A]\s+[\u0621-\u064A]\s+[\u0621-\u064A]$/.test(s)) return true;
+const compactMatch = s.match(/^([\u0621-\u064A]{3})\s*(\d{1,4})$/) || s.match(/^(\d{1,4})\s*([\u0621-\u064A]{3})$/);
+if (compactMatch) {
+const lettersPart = /^[\u0621-\u064A]{3}$/.test(compactMatch[1]) ? compactMatch[1] : compactMatch[2];
+const nonPlateWords = new Set(['كود', 'رقم', 'رمز', 'سطح', 'نقل', 'فرع', 'خطط', 'عدد', 'شحن', 'طلب']);
+if (!nonPlateWords.has(normalizeArabicText(lettersPart))) return true;
+}
+return false;
 }
 function extractCleanTruckCodeAndPlate(rawVal) {
-const s = cleanCellStr(rawVal);
+let s = cleanCellStr(rawVal);
+if (!s || s === '-' || s === '--') return { code: '', plate: '' };
+s = normalizeDigitsAndMarks(s).replace(/\.0+$/, '').trim();
 if (!s || s === '-') return { code: '', plate: '' };
+// مسار سريع فوري للأكواد القياسية مثل 4395 أو F0800
+if (/^[A-Za-z]{0,3}\d{2,7}$/.test(s)) {
+return { code: s, plate: '' };
+}
 if (isSaudiPlatePattern(s)) return { code: '', plate: s };
-const bracketMatch = s.match(/^\[\s*([A-Za-z0-9\u0621-\u064A\-_]+)\s*\]\s*(.*)$/);
-if (bracketMatch) {
-const candCode = cleanCellStr(bracketMatch[1]);
-const rest = cleanCellStr(bracketMatch[2]).replace(/^[-–—\/|]+\s*/, '');
+const firstCh = s.charCodeAt(0);
+if (firstCh === 91 || firstCh === 40) {
+const closeCh = firstCh === 91 ? ']' : ')';
+const closeIdx = s.indexOf(closeCh);
+if (closeIdx > 1) {
+const candCode = cleanCellStr(s.slice(1, closeIdx)).replace(/\s+/g, '');
+const rest = cleanCellStr(s.slice(closeIdx + 1)).replace(/^[-–—\/|]+\s*/, '');
 if (candCode && !isSaudiPlatePattern(candCode)) {
 return { code: candCode, plate: isSaudiPlatePattern(rest) ? rest : '' };
 }
 }
-const splitMatch = s.match(/^([A-Za-z]{0,3}\d{2,6})\s*[-–—\/|]\s*(.+)$/);
-if (splitMatch) {
-const candCode = cleanCellStr(splitMatch[1]);
-const rest = cleanCellStr(splitMatch[2]);
+}
+const lastCh = s.charCodeAt(s.length - 1);
+if (lastCh === 93 || lastCh === 41) {
+const openCh = lastCh === 93 ? '[' : '(';
+const openIdx = s.lastIndexOf(openCh);
+if (openIdx > 0) {
+const candCode = cleanCellStr(s.slice(openIdx + 1, -1)).replace(/\s+/g, '');
+const rest = cleanCellStr(s.slice(0, openIdx)).replace(/\s*[-–—\/|]+$/, '');
+if (candCode && /^[A-Za-z0-9\-_]{2,15}$/.test(candCode) && !isSaudiPlatePattern(candCode)) {
 return { code: candCode, plate: isSaudiPlatePattern(rest) ? rest : '' };
 }
+}
+}
+if (/[-–—\/|]/.test(s)) {
+const parts = s.split(/\s*[-–—\/|]\s*/).map(p => cleanCellStr(p)).filter(Boolean);
+if (parts.length === 2) {
+const p0Plate = isSaudiPlatePattern(parts[0]);
+const p1Plate = isSaudiPlatePattern(parts[1]);
+if (p1Plate && !p0Plate && /^[A-Za-z]{0,4}\d{2,7}$/.test(parts[0].replace(/\s+/g, ''))) {
+return { code: parts[0].replace(/\s+/g, ''), plate: parts[1] };
+}
+if (p0Plate && !p1Plate && /^[A-Za-z]{0,4}\d{2,7}$/.test(parts[1].replace(/\s+/g, ''))) {
+return { code: parts[1].replace(/\s+/g, ''), plate: parts[0] };
+}
+}
+}
+if (/^\d{8,}$/.test(s.replace(/\s+/g, ''))) return { code: '', plate: '' };
 return { code: s, plate: '' };
 }
 function isGenericPlaceholderTruckCode(val) {
@@ -3260,8 +3296,14 @@ if (detectInternationalCountryName(raw)) return true;
 return false;
 }
 function getUniqueFleetTruckKeyOrEmpty(val) {
-if (isGenericPlaceholderTruckCode(val)) return '';
-const parsed = extractCleanTruckCodeAndPlate(val);
+const raw = cleanCellStr(val);
+if (!raw || raw === '-' || raw === '--' || raw === '---') return '';
+if (/^[A-Za-z]{0,3}-?\d{2,7}$/.test(raw)) {
+const fastKey = raw.replace(/-/g, '').toLowerCase();
+return /^0+$/.test(fastKey) ? '' : fastKey;
+}
+if (isGenericPlaceholderTruckCode(raw)) return '';
+const parsed = extractCleanTruckCodeAndPlate(raw);
 if (!parsed.code || isGenericPlaceholderTruckCode(parsed.code)) return '';
 return normalizeCodeOrPlateKey(parsed.code);
 }
@@ -3270,9 +3312,9 @@ const n = normalizeArabicText(text);
 if (!n) return '';
 const hasForeignUaeCity = n.includes('دبي') || n.includes('ابوظبي') || n.includes('ابو ظبي') || n.includes('الشارقه') || n.includes('جبل علي') || n.includes('المصفح') || n.includes('عجمان') || n.includes('راس الخيمه') || n.includes('الفجيره') || n.includes('ام القيوين') || n.includes('العين') || n.includes('خورفكان');
 if ((n.includes('البطحاء') || n.includes('بطحاء')) && !hasForeignUaeCity) return '';
-if (hasForeignUaeCity || n.includes('الامارات') || n.includes('امارات') || n.includes('الغويفات') || /uae/.test(n) || n.includes('dubai')) return 'الإمارات';
+if (hasForeignUaeCity || n.includes('الامارات') || n.includes('امارات') || n.includes('الغويفات') || /\buae\b/.test(n) || n.includes('dubai')) return 'الإمارات';
 if (n.includes('الاردن') || n.includes('اردن') || n.includes('العقبه') || n.includes('الزرقاء') || n.includes('اربد') || n.includes('عمان الاردن') || n.includes('ماركا') || n.includes('سحاب') || n.includes('المفرق') || n.includes('معان') || n.includes('جابر') || n.includes('العمري الاردن') || n.includes('jordan')) return 'الأردن';
-if (n.includes('سلطنه عمان') || n.includes('مسقط') || n.includes('صحار') || n.includes('صلاله') || n.includes('الدقم') || n.includes('ميناء الدقم') || n.includes('نزوي') || n.includes('البريمي') || n.includes('عبري') || n.includes('شناص') || n.includes('ريسوت') || (n.includes('عمان') && !n.includes('الاردن')) || /oman/.test(n)) return 'سلطنة عمان';
+if (n.includes('سلطنه عمان') || n.includes('مسقط') || n.includes('صحار') || n.includes('صلاله') || n.includes('الدقم') || n.includes('ميناء الدقم') || n.includes('نزوي') || n.includes('البريمي') || n.includes('عبري') || n.includes('شناص') || n.includes('ريسوت') || (n.includes('عمان') && !n.includes('الاردن')) || /\boman\b/.test(n)) return 'سلطنة عمان';
 if (n.includes('الكويت') || n.includes('كويت') || n.includes('الشويخ') || n.includes('النويصيب') || n.includes('السالمي') || n.includes('الجهراء') || n.includes('الاحمدي') || n.includes('kuwait')) return 'الكويت';
 if (n.includes('البحرين') || n.includes('بحرين') || n.includes('المنامه') || n.includes('المحرق') || n.includes('ستره') || n.includes('bahrain')) return 'البحرين';
 if (n.includes('قطر') || n.includes('الدوحه') || n.includes('مسيعيد') || n.includes('ابو سمره') || n.includes('ابوسمره') || n.includes('الوكره') || n.includes('qatar')) return 'قطر';
@@ -3299,55 +3341,136 @@ if (!row || typeof row !== 'object') return false;
 const hdrs = Array.isArray(row.__rawHeaders) ? row.__rawHeaders : Object.keys(row);
 return hdrs.some(h => {
 const nh = normalizeArabicText(h);
-if (nh.includes('نوع') || nh.includes('حاله') || nh.includes('لوح') || nh.includes('عدد')) return false;
-return nh === 'كود الشاحنه' || nh === 'رمز الشاحنه' || nh === 'رقم الشاحنه' ||
-nh === 'الشاحنه' || nh === 'الشاحنه/اسم العرض' || nh === 'اسم الشاحنه/الاسم' || nh === 'اسم الشاحنه' ||
-nh === 'استيكر الشاحنه/اسم العرض' || nh === 'استيكر الشاحنه' || nh === 'الاستيكر' ||
-nh === 'كود المركبه' || nh === 'رقم المركبه' || nh === 'المركبه' ||
-nh === 'كود الناقله' || nh === 'رقم الناقله' || nh === 'الناقله' || nh === 'الكود' ||
-nh === 'truck code' || nh === 'vehicle code' || nh === 'truck no' || nh === 'truck' || nh === 'sticker' ||
+if (nh.includes('نوع') || nh.includes('حاله') || nh.includes('لوح') || nh.includes('عدد') || nh.includes('سائق')) return false;
+return nh === 'كود الشاحنه' || nh === 'رمز الشاحنه' ||
+nh === 'استيكر الشاحنه/اسم العرض' || nh === 'استيكر الشاحنه' || nh === 'الاستيكر' || nh === 'ستيكر الشاحنه' ||
+nh === 'كود المركبه' || nh === 'كود الناقله' || nh === 'الكود' ||
+nh === 'truck code' || nh === 'vehicle code' || nh === 'truck sticker' || nh === 'sticker' ||
 nh.includes('كود الشاحن') || nh.includes('رمز الشاحن') || nh.includes('استيكر الشاحن');
 });
 }
-function findTruckCodeColVal(row) {
-if (!row || typeof row !== 'object') return '';
-const rawExplicit = cleanCellStr(getExactOrBestCol(
-row,
-[
-'كود الشاحنة', 'كود الشاحنه', 'رمز الشاحنة', 'رمز الشاحنه', 'رقم الشاحنة', 'رقم الشاحنه',
-'الشاحنة/اسم العرض', 'الشاحنه/اسم العرض', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنه/اسم العرض',
-'استيكر الشاحنة', 'استيكر الشاحنه', 'الاستيكر', 'استيكر',
-'اسم الشاحنة/الاسم', 'اسم الشاحنه/الاسم', 'اسم الشاحنة', 'اسم الشاحنه', 'الشاحنة', 'الشاحنه',
-'كود المركبة', 'كود المركبه', 'رقم المركبة', 'رقم المركبه', 'المركبة/اسم العرض', 'المركبة', 'المركبه',
-'كود الناقلة', 'كود الناقله', 'رقم الناقلة', 'رقم الناقله', 'الناقلة', 'الناقله',
-'رقم التريلا', 'رقم الراس', 'رقم الرأس', 'الكود', 'الرمز',
-'Truck Code', 'Vehicle Code', 'Truck No', 'Truck Number', 'Truck Sticker', 'Sticker', 'Truck'
-],
-['كود الشاحن', 'رمز الشاحن', 'رقم الشاحن', 'استيكر الشاحن', 'الشاحنه/اسم', 'كود المركب', 'رقم المركب', 'كود الناقل', 'رقم الناقل']
-));
-if (rawExplicit) {
-const parsed = extractCleanTruckCodeAndPlate(rawExplicit);
-if (parsed.code) return parsed.code;
+function extractTruckCodeAndPlateFromAllCols(row) {
+if (!row || typeof row !== 'object') return { code: '', plate: '' };
+const src = row.rawRow || row;
+const keys = Object.keys(src).filter(k => !k.startsWith('__') && k !== 'rawRow' && k !== 'matchedTrip' && k !== '__linkedTripRef');
+let detectedPlate = '';
+
+const rowDriverCodes = new Set();
+for (let i = 0; i < keys.length; i++) {
+const k = keys[i];
+const nk = normalizeArabicText(k);
+if (nk.includes('سائق') || nk.includes('driver')) {
+const v = cleanCellStr(src[k]);
+if (v && v !== '-') {
+rowDriverCodes.add(normalizeCodeOrPlateKey(v));
+const openP = v.lastIndexOf('(');
+const closeP = v.lastIndexOf(')');
+if (openP !== -1 && closeP > openP + 2) {
+rowDriverCodes.add(normalizeCodeOrPlateKey(v.slice(openP + 1, closeP)));
 }
-if (hasExplicitTruckCodeHeader(row)) return '';
-const keys = Object.keys(row).filter(k => !k.startsWith('__') && k !== 'rawRow');
-if (keys.length > 0) {
-const firstKeyNorm = normalizeArabicText(keys[0]);
-const isLikelyTruckHeader = (
-(firstKeyNorm.includes('شاحن') || firstKeyNorm.includes('مركب') || firstKeyNorm.includes('ناقل') || firstKeyNorm.includes('استيكر') || firstKeyNorm === 'كود' || firstKeyNorm === 'الكود') &&
-!firstKeyNorm.includes('نوع') && !firstKeyNorm.includes('حاله') && !firstKeyNorm.includes('عدد') && !firstKeyNorm.includes('لوح')
+}
+}
+}
+
+const tier1Exact = [
+'كود الشاحنه', 'كودالشاحنه', 'الشاحنه/كود الشاحنه', 'الشاحنه/الكود', 'الشاحنه/كود',
+'استيكر الشاحنه/اسم العرض', 'الشاحنه/استيكر الشاحنه/اسم العرض', 'الشاحنه/استيكر الشاحنه',
+'استيكر الشاحنه', 'الشاحنه/الاستيكر', 'الشاحنه/استيكر', 'استيكر المركبه', 'استيكر الناقله',
+'رقم الاستيكر', 'كود الاستيكر', 'الاستيكر', 'استيكر', 'ستيكر الشاحنه', 'ستيكر',
+'رمز الشاحنه', 'الشاحنه/رمز الشاحنه', 'الشاحنه/الرمز', 'كود المركبه', 'رمز المركبه',
+'كود الناقله', 'رمز الناقله', 'كود السطحه', 'كود التريلا', 'كود المعده', 'كود الاسطول',
+'المرجع الداخلي', 'الشاحنه/المرجع الداخلي', 'الكود', 'كود', 'الرمز',
+'truck code', 'vehicle code', 'truck sticker', 'vehicle sticker', 'sticker', 'fleet code', 'internal reference'
+];
+const tier1Partial = ['كود الشاحن', 'استيكر الشاحن', 'ستيكر الشاحن', 'رمز الشاحن', 'كود المركب', 'كود الناقل', 'استيكر'];
+
+const tier2Exact = [
+'رقم الشاحنه', 'رقم المركبه', 'رقم الناقله', 'رقم السطحه', 'رقم التريلا', 'رقم المعده',
+'رقم الراس', 'رقم التيدر/اسم العرض', 'رقم التيدر',
+'اسم الشاحنه/الاسم', 'الشاحنه/الاسم', 'اسم الشاحنه',
+'الشاحنه/اسم العرض', 'المركبه/اسم العرض', 'الشاحنه', 'المركبه', 'الناقله', 'السطحه', 'التريلا',
+'truck no', 'truck number', 'vehicle no', 'truck', 'vehicle'
+];
+const tier2Partial = ['رقم الشاحن', 'الشاحنه/اسم', 'اسم الشاحن', 'رقم المركب', 'رقم الناقل'];
+
+const normKeys = keys.map(k => ({ k, nk: normalizeArabicText(k) })).filter(x =>
+!x.nk.includes('نوع') && !x.nk.includes('حاله') && !x.nk.includes('عدد') && !x.nk.includes('سائق') && !x.nk.includes('ملاحظ')
 );
-if (isLikelyTruckHeader) {
-const firstVal = cleanCellStr(row[keys[0]]);
-const parsed = extractCleanTruckCodeAndPlate(firstVal);
-if (parsed.code && parsed.code.length <= 18) return parsed.code;
+
+const scanMatchingCols = (exactArr, partialArr) => {
+const matchedKeys = [];
+for (let c = 0; c < exactArr.length; c++) {
+const cand = exactArr[c];
+for (let i = 0; i < normKeys.length; i++) {
+if (normKeys[i].nk === cand && !matchedKeys.includes(normKeys[i].k)) matchedKeys.push(normKeys[i].k);
 }
 }
-if (row.__noHeader && Array.isArray(row.__rowArr) && row.__rowArr.length > 0) {
-const firstCell = cleanCellStr(row.__rowArr[0]);
-if (firstCell && /^[A-Za-z]{0,3}\d{2,6}$/.test(firstCell)) return firstCell;
+for (let c = 0; c < partialArr.length; c++) {
+const cand = partialArr[c];
+for (let i = 0; i < normKeys.length; i++) {
+if (normKeys[i].nk.includes(cand) && !matchedKeys.includes(normKeys[i].k)) matchedKeys.push(normKeys[i].k);
+}
+}
+for (let i = 0; i < matchedKeys.length; i++) {
+const rawVal = cleanCellStr(src[matchedKeys[i]]);
+if (!rawVal || rawVal === '-') continue;
+const parsed = extractCleanTruckCodeAndPlate(rawVal);
+if (parsed.plate && !detectedPlate) detectedPlate = parsed.plate;
+if (parsed.code && !isGenericPlaceholderTruckCode(parsed.code)) {
+const ck = normalizeCodeOrPlateKey(parsed.code);
+if (ck && !rowDriverCodes.has(ck) && !normalizeArabicText(parsed.code).includes('كود الشاحن')) {
+return parsed.code;
+}
+}
 }
 return '';
+};
+
+const codeT1 = scanMatchingCols(tier1Exact, tier1Partial);
+if (codeT1) return { code: codeT1, plate: detectedPlate };
+
+const codeT2 = scanMatchingCols(tier2Exact, tier2Partial);
+if (codeT2) return { code: codeT2, plate: detectedPlate };
+
+if (hasExplicitTruckCodeHeader(src)) {
+return { code: '', plate: detectedPlate };
+}
+
+if (keys.length > 0) {
+const firstKeyNorm = normalizeArabicText(keys[0]);
+const isNonCodeCol = ['#', 'م', 'ت', 'مسلسل', 'تسلسل', 'no', 'id', 'seq'].includes(firstKeyNorm) ||
+firstKeyNorm.startsWith('col_') ||
+firstKeyNorm.includes('لوح') || firstKeyNorm.includes('plate') ||
+firstKeyNorm.includes('بيان') || firstKeyNorm.includes('دول') || firstKeyNorm.includes('وجه') ||
+firstKeyNorm.includes('تاريخ') || firstKeyNorm.includes('وقت') || firstKeyNorm.includes('جدول') ||
+firstKeyNorm.includes('سائق') || firstKeyNorm.includes('جوال') || firstKeyNorm.includes('هاتف') ||
+firstKeyNorm.includes('رحل') || firstKeyNorm.includes('سند') || firstKeyNorm.includes('طلب') ||
+firstKeyNorm.includes('فرع') || firstKeyNorm.includes('نوع') || firstKeyNorm.includes('حال') ||
+firstKeyNorm.includes('عدد') || firstKeyNorm.includes('ملاحظ');
+if (!isNonCodeCol) {
+const firstVal = cleanCellStr(src[keys[0]]);
+const parsed = extractCleanTruckCodeAndPlate(firstVal);
+if (parsed.plate && !detectedPlate) detectedPlate = parsed.plate;
+if ((parsed.code && !isGenericPlaceholderTruckCode(parsed.code) && !isDateOrNumericNoise(parsed.code)) || (parsed.code && /^[A-Za-z]{0,3}\d{3,6}$/.test(parsed.code))) {
+const ck = normalizeCodeOrPlateKey(parsed.code);
+if (parsed.code.length <= 16 && ck && !rowDriverCodes.has(ck)) {
+return { code: parsed.code, plate: detectedPlate };
+}
+}
+}
+}
+
+if (src.__noHeader && Array.isArray(src.__rowArr) && src.__rowArr.length > 0) {
+const firstCell = cleanCellStr(src.__rowArr[0]);
+const parsed = extractCleanTruckCodeAndPlate(firstCell);
+if (parsed.code && /^[A-Za-z]{0,3}\d{3,6}$/.test(parsed.code) && !rowDriverCodes.has(normalizeCodeOrPlateKey(parsed.code))) {
+return { code: parsed.code, plate: detectedPlate };
+}
+}
+return { code: '', plate: detectedPlate };
+}
+function findTruckCodeColVal(row) {
+return extractTruckCodeAndPlateFromAllCols(row).code;
 }
 async function extractXlsxHiddenRowsAndActiveTab(buf) {
 const meta = { activeTab: -1, hiddenSheets: new Set(), hiddenRowsBySheetIdx: {} };
@@ -4304,23 +4427,10 @@ activeCarryStatement = cleanCellStr(src.__sectionTitle) || '';
 activeCarryCountry = cleanCellStr(src.__sectionCountry);
 if (src.__sectionTitle) activeCarryStatement = cleanCellStr(src.__sectionTitle);
 }
-const rawTruckColVal = cleanCellStr(getExactOrBestCol(
-src,
-[
-'كود الشاحنة', 'كود الشاحنه', 'رمز الشاحنة', 'رمز الشاحنه', 'رقم الشاحنة', 'رقم الشاحنه',
-'الشاحنة/اسم العرض', 'الشاحنه/اسم العرض', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنه/اسم العرض',
-'استيكر الشاحنة', 'استيكر الشاحنه', 'الاستيكر', 'استيكر',
-'اسم الشاحنة/الاسم', 'اسم الشاحنه/الاسم', 'اسم الشاحنة', 'اسم الشاحنه', 'الشاحنة', 'الشاحنه',
-'كود المركبة', 'كود المركبه', 'رقم المركبة', 'رقم المركبه', 'المركبة/اسم العرض', 'المركبة', 'المركبه',
-'كود الناقلة', 'كود الناقله', 'رقم الناقلة', 'رقم الناقله', 'الناقلة', 'الناقله',
-'رقم التريلا', 'رقم الراس', 'رقم الرأس', 'الكود', 'الرمز',
-'Truck Code', 'Vehicle Code', 'Truck No', 'Truck Number', 'Truck Sticker', 'Sticker', 'Truck'
-],
-['كود الشاحن', 'رمز الشاحن', 'رقم الشاحن', 'استيكر الشاحن', 'الشاحنه/اسم', 'كود المركب', 'رقم المركب', 'كود الناقل', 'رقم الناقل']
-));
-const parsedFromExplicit = extractCleanTruckCodeAndPlate(rawTruckColVal);
-let truckCode = parsedFromExplicit.code || findTruckCodeColVal(src) || cleanCellStr(r.truckCode);
-let plateFromTruckCol = parsedFromExplicit.plate;
+const extractedCodeAndPlate = extractTruckCodeAndPlateFromAllCols(src);
+const fallbackRowCode = r.truckCode ? extractCleanTruckCodeAndPlate(r.truckCode) : { code: '', plate: '' };
+let truckCode = extractedCodeAndPlate.code || fallbackRowCode.code || '';
+let plateFromTruckCol = extractedCodeAndPlate.plate || fallbackRowCode.plate || '';
 if (truckCode && isSaudiPlatePattern(truckCode)) {
 if (!plateFromTruckCol) plateFromTruckCol = truckCode;
 truckCode = '';
@@ -4765,6 +4875,8 @@ const copy = { ...item };
 delete copy.rawRow;
 delete copy.__rowArr;
 delete copy.__rawHeaders;
+delete copy.matchedTrip;
+delete copy.__linkedTripRef;
 return copy;
 });
 }
@@ -4847,8 +4959,12 @@ if (refInp) refInp.value = state.refDate;
 const dateDisp = document.getElementById('header-date-display');
 if (dateDisp) dateDisp.textContent = `التاريخ المرجعي (تاريخ اليوم): ${state.refDate}`;
 if (Array.isArray(data.tripsRaw)) {
-state.tripsRaw = data.tripsRaw.map(r => (r && r.truckCode && !r.rawRow)
-? {
+state.tripsRaw = data.tripsRaw.map(r => {
+if (!r || typeof r !== 'object') return null;
+if (r.matchedTrip) delete r.matchedTrip;
+if (r.__linkedTripRef) delete r.__linkedTripRef;
+if (r.truckCode && !r.rawRow) {
+const cleanCopy = {
 ...r,
 truckStatus: cleanCellStr(r.truckStatus || ''),
 tripCarsRaw: cleanCellStr(r.tripCarsRaw || ''),
@@ -4858,9 +4974,13 @@ expectedDate: parseAnyDate(r.expectedDate),
 actualDate: parseAnyDate(r.actualDate),
 proofArrivalDate: parseAnyDate(r.proofArrivalDate),
 proofArrivalText: cleanCellStr(r.proofArrivalText) || (parseAnyDate(r.proofArrivalDate) ? formatDateTimeStr(parseAnyDate(r.proofArrivalDate)) : '')
+};
+delete cleanCopy.matchedTrip;
+delete cleanCopy.__linkedTripRef;
+return cleanCopy;
 }
-: mapTripsRows([r])[0]
-).filter(Boolean);
+return mapTripsRows([r])[0];
+}).filter(Boolean);
 }
 if (Array.isArray(data.intlRaw)) {
 const needsRawMapping = data.intlRaw.some(r => r && typeof r === 'object' && !r.isIntlTagged && !r.country && !r.statement);
@@ -4869,7 +4989,9 @@ state.intlRaw = mapIntlRows(data.intlRaw);
 } else {
 state.intlRaw = data.intlRaw.map(r => {
 if (!r || typeof r !== 'object') return null;
-return {
+if (r.matchedTrip) delete r.matchedTrip;
+if (r.__linkedTripRef) delete r.__linkedTripRef;
+const cleanIntl = {
 ...r,
 country: r.country || 'دولي',
 statement: r.statement || r.country || 'دولي',
@@ -4881,6 +5003,9 @@ expectedDate: null,
 entryDate: parseAnyDate(r.entryDate),
 isIntlTagged: true
 };
+delete cleanIntl.matchedTrip;
+delete cleanIntl.__linkedTripRef;
+return cleanIntl;
 }).filter(Boolean);
 }
 }
@@ -6057,55 +6182,180 @@ const autoSyncedFromSavedTrips = syncAutoMaintenanceTrucksFromTrips(false);
 if (autoSyncedFromSavedTrips > 0) {
 setTimeout(() => { persistActiveDataset(false); }, 50);
 }
+const stripZerosHelper = (k) => (/^0+\d+$/.test(String(k || '')) ? String(k).replace(/^0+/, '') : '');
 const tripByCodeMap = new Map();
+const tripByNumCodeMap = new Map();
 const tripByTripNoMap = new Map();
+const tripByPlateMap = new Map();
+const tripByDriverCodeMap = new Map();
+const ambiguousTripDrvCodes = new Set();
 const tripByPhoneMap = new Map();
-allFleetFromTrips.forEach(t => {
-const k = normalizeCodeOrPlateKey(t.truckCode);
-if (k) tripByCodeMap.set(k, t);
-const tn = cleanCellStr(t.tripNo);
-if (tn && tn !== '-' && !tripByTripNoMap.has(tn)) tripByTripNoMap.set(tn, t);
-const ph = formatSaPhone(t.driverPhone);
-if (ph && t.driverName && t.driverName !== '-') tripByPhoneMap.set(ph, t);
+const regCodeByPlateMap = new Map();
+
+(state.intlTruckRegistry || []).forEach(reg => {
+if (!reg) return;
+const rCode = cleanCellStr(reg.truckCode);
+const rPlateKey = reg.plateNo ? normalizeCodeOrPlateKey(reg.plateNo) : '';
+if (rCode && rCode !== '-' && rPlateKey && rPlateKey !== '-') {
+regCodeByPlateMap.set(rPlateKey, rCode);
+}
 });
+
+const registerTripInLookup = (t) => {
+if (!t || typeof t !== 'object') return;
+if (!getUniqueFleetTruckKeyOrEmpty(t.truckCode) && t.rawRow) {
+const recT = extractTruckCodeAndPlateFromAllCols(t.rawRow);
+if (recT.code) t.truckCode = recT.code;
+if (recT.plate && (!t.plateNo || t.plateNo === '-')) t.plateNo = recT.plate;
+}
+const k = getUniqueFleetTruckKeyOrEmpty(t.truckCode);
+if (k) {
+if (!tripByCodeMap.has(k)) tripByCodeMap.set(k, t);
+const nk = stripZerosHelper(k);
+if (nk && !tripByNumCodeMap.has(nk)) tripByNumCodeMap.set(nk, t);
+}
+const tn = cleanCellStr(t.tripNo);
+if (tn && tn !== '-' && !tn.startsWith('TR-') && !tripByTripNoMap.has(tn)) {
+tripByTripNoMap.set(tn, t);
+}
+const pk = (t.plateNo && t.plateNo !== '-') ? normalizeCodeOrPlateKey(t.plateNo) : '';
+if (pk && pk !== '-' && !tripByPlateMap.has(pk)) {
+tripByPlateMap.set(pk, t);
+}
+const dc = normalizeCodeOrPlateKey(t.driverCode);
+if (dc && dc !== '-') {
+if (tripByDriverCodeMap.has(dc) && normalizeCodeOrPlateKey(tripByDriverCodeMap.get(dc).truckCode) !== k) {
+ambiguousTripDrvCodes.add(dc);
+} else if (!tripByDriverCodeMap.has(dc)) {
+tripByDriverCodeMap.set(dc, t);
+}
+}
+const ph = formatSaPhone(t.driverPhone);
+if (ph && !tripByPhoneMap.has(ph)) tripByPhoneMap.set(ph, t);
+};
+allFleetFromTrips.forEach(registerTripInLookup);
+(state.tripsRaw || []).forEach(registerTripInLookup);
+ambiguousTripDrvCodes.forEach(dc => tripByDriverCodeMap.delete(dc));
+
+// خريطة محلية نظيفة لربط كل صف دولي برحلته المطابقة دون إضافة أي مراجع دائرية على الكائنات الأصلية
+const linkedTripByIntlMap = new Map();
+(state.intlRaw || []).forEach(it => {
+if (!it || typeof it !== 'object') return;
+if (!getUniqueFleetTruckKeyOrEmpty(it.truckCode) && it.rawRow) {
+const ex = extractTruckCodeAndPlateFromAllCols(it.rawRow);
+if (ex.code) it.truckCode = ex.code;
+if (ex.plate && (!it.plateNo || it.plateNo === '-')) it.plateNo = ex.plate;
+}
+const curKey = getUniqueFleetTruckKeyOrEmpty(it.truckCode);
+const tn = cleanCellStr(it.tripNo);
+const pk = (it.plateNo && it.plateNo !== '-') ? normalizeCodeOrPlateKey(it.plateNo) : '';
+let dc = normalizeCodeOrPlateKey(it.driverCode);
+if ((!dc || dc === '-') && it.driverName) {
+const openP = String(it.driverName).lastIndexOf('(');
+const closeP = String(it.driverName).lastIndexOf(')');
+if (openP !== -1 && closeP > openP + 2) {
+dc = normalizeCodeOrPlateKey(String(it.driverName).slice(openP + 1, closeP));
+}
+}
+const linkedTrip = (curKey ? (tripByCodeMap.get(curKey) || tripByNumCodeMap.get(stripZerosHelper(curKey) || curKey)) : null) ||
+((tn && tn !== '-' && !tn.startsWith('TR-')) ? tripByTripNoMap.get(tn) : null) ||
+((pk && pk !== '-') ? tripByPlateMap.get(pk) : null) ||
+((dc && dc !== '-') ? tripByDriverCodeMap.get(dc) : null) ||
+null;
+
+if (!curKey) {
+const recoveredFromTrip = (linkedTrip && getUniqueFleetTruckKeyOrEmpty(linkedTrip.truckCode)) ? cleanCellStr(linkedTrip.truckCode) : '';
+const recoveredFromReg = (!recoveredFromTrip && pk) ? (regCodeByPlateMap.get(pk) || '') : '';
+const finalRecovered = recoveredFromTrip || recoveredFromReg;
+if (finalRecovered) it.truckCode = finalRecovered;
+}
+if (linkedTrip) {
+linkedTripByIntlMap.set(it, linkedTrip);
+if (!getUniqueFleetTruckKeyOrEmpty(linkedTrip.truckCode) && getUniqueFleetTruckKeyOrEmpty(it.truckCode)) {
+linkedTrip.truckCode = cleanCellStr(it.truckCode);
+}
+}
+});
+
 const intlCodesSet = new Set();
 const intlByCodeMap = new Map();
+const intlByNumCodeMap = new Map();
+const intlByTripNoMap = new Map();
+const intlByPlateMap = new Map();
 (state.intlRaw || []).forEach(it => {
 const k = getUniqueFleetTruckKeyOrEmpty(it.truckCode);
-if (!k) return;
+if (k) {
 intlCodesSet.add(k);
 if (!intlByCodeMap.has(k)) intlByCodeMap.set(k, it);
+const nk = stripZerosHelper(k);
+if (nk && !intlByNumCodeMap.has(nk)) intlByNumCodeMap.set(nk, it);
+}
+const tn = cleanCellStr(it.tripNo);
+if (tn && tn !== '-' && !tn.startsWith('TR-') && !intlByTripNoMap.has(tn)) {
+intlByTripNoMap.set(tn, it);
+}
+const pk = (it.plateNo && it.plateNo !== '-') ? normalizeCodeOrPlateKey(it.plateNo) : '';
+if (pk && pk !== '-' && !intlByPlateMap.has(pk)) {
+intlByPlateMap.set(pk, it);
+}
 });
+
 const allIntlTrucks = [];
 const allLocalTrucks = [];
+const matchedIntlSet = new Set();
 const matchedIntlCodes = new Set();
+
 allFleetFromTrips.forEach((t, idx) => {
 const k = getUniqueFleetTruckKeyOrEmpty(t.truckCode);
-const matchedIntl = k ? intlByCodeMap.get(k) : null;
+const nk = k ? stripZerosHelper(k) : '';
+const tn = cleanCellStr(t.tripNo);
+const pk = (t.plateNo && t.plateNo !== '-') ? normalizeCodeOrPlateKey(t.plateNo) : '';
+const matchedIntl = (k ? (intlByCodeMap.get(k) || (nk ? intlByNumCodeMap.get(nk) : null)) : null) ||
+((tn && tn !== '-' && !tn.startsWith('TR-')) ? intlByTripNoMap.get(tn) : null) ||
+((pk && pk !== '-') ? intlByPlateMap.get(pk) : null) ||
+null;
+
 if (matchedIntl) {
-matchedIntlCodes.add(k);
+matchedIntlSet.add(matchedIntl);
+const intlKey = getUniqueFleetTruckKeyOrEmpty(matchedIntl.truckCode);
+if (k) matchedIntlCodes.add(k);
+if (intlKey) matchedIntlCodes.add(intlKey);
+
+const resolvedTruckCode = intlKey ? cleanCellStr(matchedIntl.truckCode) : (k ? cleanCellStr(t.truckCode) : '-');
 const entryDt = matchedIntl.entryDate || t.actualDate || t.expectedDate || refStart;
 const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
-const resolvedTripNo = (matchedIntl.tripNo && matchedIntl.tripNo !== '-' && !isDateOrNumericNoise(matchedIntl.tripNo)) ? matchedIntl.tripNo : (t.tripNo || '-');
+const hasValidIntlTripNo = Boolean(matchedIntl.tripNo && matchedIntl.tripNo !== '-' && !String(matchedIntl.tripNo).startsWith('TR-'));
+const resolvedTripNo = hasValidIntlTripNo ? cleanCellStr(matchedIntl.tripNo) : (t.tripNo || '-');
 const rawIntlDrvName = (matchedIntl.driverName && matchedIntl.driverName !== '-' && !/^0?\d{8,14}$/.test(String(matchedIntl.driverName).replace(/\s+/g, ''))) ? matchedIntl.driverName : '';
 const rawTripDrvName = (t.driverName && t.driverName !== '-' && !/^0?\d{8,14}$/.test(String(t.driverName).replace(/\s+/g, ''))) ? t.driverName : '';
 const resolvedDriverName = rawIntlDrvName || rawTripDrvName || '-';
 const resolvedDriverCode = (matchedIntl.driverCode && matchedIntl.driverCode !== '-') ? matchedIntl.driverCode : (t.driverCode || '-');
 const resolvedStatus = (matchedIntl.status && matchedIntl.status !== '-' && !/^[A-Za-z]\d{3,6}$/.test(matchedIntl.status)) ? matchedIntl.status : (t.status || 'في الطريق');
 const resolvedPlate = (matchedIntl.plateNo && matchedIntl.plateNo !== '-') ? matchedIntl.plateNo : (t.plateNo || '-');
+const formattedDrv = (resolvedDriverCode !== '-' && resolvedDriverName !== '-' && !String(resolvedDriverName).includes(resolvedDriverCode))
+? `${resolvedDriverName} (${resolvedDriverCode})`
+: resolvedDriverName;
+
 allIntlTrucks.push({
 ...t,
 ...matchedIntl,
-id: matchedIntl.id || `INTL_TRIP_${idx}_${t.truckCode}`,
+id: matchedIntl.id || `INTL_TRIP_${idx}_${resolvedTruckCode}`,
+truckCode: resolvedTruckCode,
 tripNo: resolvedTripNo,
 plateNo: resolvedPlate,
 notes: matchedIntl.notes || '',
 truckCategory: matchedIntl.truckCategory || t.truckCategory,
-driverName: resolvedDriverCode !== '-' && resolvedDriverName !== '-' ? `${resolvedDriverName} (${resolvedDriverCode})` : resolvedDriverName,
+driverName: formattedDrv,
 driverCode: resolvedDriverCode,
 driverPhone: matchedIntl.driverPhone || t.driverPhone || '',
 originBranch: (t.originBranch && t.originBranch !== '-' && !isDateOrNumericNoise(t.originBranch)) ? t.originBranch : '-',
 destBranch: (t.destBranch && t.destBranch !== '-' && !isDateOrNumericNoise(t.destBranch)) ? t.destBranch : '-',
+lastStop: t.lastStop || '-',
+actualDate: t.actualDate || null,
+proofArrivalDate: t.proofArrivalDate || null,
+proofArrivalText: t.proofArrivalText || '',
+tripCarsRaw: t.tripCarsRaw || '',
+isTripLoaded: Boolean(t.isTripLoaded),
 scheduleStartDate: t.scheduleStartDate || null,
 expectedDate: t.expectedDate || null,
 entryDate: entryDt,
@@ -6118,29 +6368,43 @@ isIntlTagged: true
 allLocalTrucks.push(t);
 }
 });
+
 (state.intlRaw || []).forEach((it, idx) => {
+if (matchedIntlSet.has(it)) return;
 const k = getUniqueFleetTruckKeyOrEmpty(it.truckCode);
 if (k && matchedIntlCodes.has(k)) return;
 if (k) matchedIntlCodes.add(k);
 const entryDt = it.entryDate || refStart;
 const delayDays = Math.max(0, Math.floor((refStart.getTime() - new Date(entryDt.getFullYear(), entryDt.getMonth(), entryDt.getDate()).getTime()) / 86400000));
-const byTripNo = (it.tripNo && it.tripNo !== '-') ? tripByTripNoMap.get(cleanCellStr(it.tripNo)) : null;
-const byPhone = it.driverPhone ? tripByPhoneMap.get(formatSaPhone(it.driverPhone)) : null;
-const refTrip = byTripNo || byPhone || null;
+const refTrip = linkedTripByIntlMap.get(it) ||
+(k ? (tripByCodeMap.get(k) || tripByNumCodeMap.get(stripZerosHelper(k) || k)) : null) ||
+((it.tripNo && it.tripNo !== '-') ? tripByTripNoMap.get(cleanCellStr(it.tripNo)) : null) ||
+((it.plateNo && it.plateNo !== '-') ? tripByPlateMap.get(normalizeCodeOrPlateKey(it.plateNo)) : null) ||
+(it.driverPhone ? tripByPhoneMap.get(formatSaPhone(it.driverPhone)) : null) ||
+null;
+const resolvedTruckCode = k ? cleanCellStr(it.truckCode) : ((refTrip && getUniqueFleetTruckKeyOrEmpty(refTrip.truckCode)) ? cleanCellStr(refTrip.truckCode) : (it.truckCode || '-'));
+const resolvedTripNo = (it.tripNo && it.tripNo !== '-' && !String(it.tripNo).startsWith('TR-')) ? cleanCellStr(it.tripNo) : (refTrip?.tripNo || it.tripNo || '-');
+const resolvedPlate = (it.plateNo && it.plateNo !== '-') ? cleanCellStr(it.plateNo) : (refTrip?.plateNo || '-');
 const rawDrvName = (it.driverName && it.driverName !== '-') ? it.driverName : (refTrip?.driverName || '-');
 const resolvedDrvCode = (it.driverCode && it.driverCode !== '-') ? it.driverCode : (refTrip?.driverCode || '-');
 const drvName = (resolvedDrvCode !== '-' && rawDrvName !== '-' && !String(rawDrvName).includes(resolvedDrvCode))
 ? `${rawDrvName} (${resolvedDrvCode})`
 : rawDrvName;
+
 allIntlTrucks.push({
+...(refTrip || {}),
 ...it,
-id: it.id || `INTL_ONLY_${idx}_${it.truckCode}`,
+id: it.id || `INTL_ONLY_${idx}_${resolvedTruckCode}`,
+truckCode: resolvedTruckCode,
+tripNo: resolvedTripNo,
+plateNo: resolvedPlate,
 driverName: drvName,
 driverCode: resolvedDrvCode,
-originBranch: (byTripNo?.originBranch && byTripNo.originBranch !== '-' && !isDateOrNumericNoise(byTripNo.originBranch)) ? byTripNo.originBranch : '-',
-destBranch: (byTripNo?.destBranch && byTripNo.destBranch !== '-' && !isDateOrNumericNoise(byTripNo.destBranch)) ? byTripNo.destBranch : '-',
-scheduleStartDate: byTripNo?.scheduleStartDate || null,
-expectedDate: byTripNo?.expectedDate || null,
+driverPhone: it.driverPhone || refTrip?.driverPhone || '',
+originBranch: (refTrip?.originBranch && refTrip.originBranch !== '-' && !isDateOrNumericNoise(refTrip.originBranch)) ? refTrip.originBranch : '-',
+destBranch: (refTrip?.destBranch && refTrip.destBranch !== '-' && !isDateOrNumericNoise(refTrip.destBranch)) ? refTrip.destBranch : '-',
+scheduleStartDate: refTrip?.scheduleStartDate || null,
+expectedDate: refTrip?.expectedDate || null,
 entryDate: entryDt,
 delayDays,
 delayHours: delayDays * 24,
@@ -13430,7 +13694,14 @@ cardsEl.innerHTML = items.map(it => `
 }
 const matrixBody = document.getElementById('delayed-matrix-body');
 const matrixFoot = document.getElementById('delayed-matrix-foot');
-const q = normalizeArabicText(document.getElementById('delayed-matrix-search')?.value || '');
+const delSearchInp = document.getElementById('delayed-matrix-search');
+if (delSearchInp && delSearchInp.value && delSearchInp.dataset.userTyped !== '1') {
+const rawDelVal = delSearchInp.value.trim().toLowerCase();
+if ((state.users || []).some(u => String(u.username || '').toLowerCase() === rawDelVal)) {
+delSearchInp.value = '';
+}
+}
+const q = normalizeArabicText(delSearchInp?.value || '');
 const hideEmpty = document.getElementById('delayed-matrix-nonempty-only')?.checked ?? true;
 const individualBranchMap = new Map();
 const addIndividualBranchKey = (rawName) => {
@@ -19373,11 +19644,11 @@ return tripsOnlyIndex;
 
 function resolveTripOnlyFields(t) {
 if (!t || typeof t !== 'object') {
-return { hasTrip: false, originBranch: '-', destBranch: '-', scheduleStartDate: null, expectedDate: null };
+return { hasTrip: false, truckCode: '-', originBranch: '-', destBranch: '-', scheduleStartDate: null, expectedDate: null };
 }
 const idx = getTripsOnlyIndex();
 const ck = getUniqueFleetTruckKeyOrEmpty(t.truckCode);
-const tn = cleanCellStr(t.tripNo || t.tripNoSnapshot || t.matchedTrip?.tripNo);
+const tn = cleanCellStr(t.tripNo || t.tripNoSnapshot);
 let tr = null;
 if (ck) {
 tr = idx.byCode.get(ck) || idx.byNumericCode.get(stripLeadingZerosKeyV79(ck) || ck) || null;
@@ -19393,14 +19664,16 @@ if (!tr && !t.isIntlTagged && !t.workshop && idx.rawSet.has(t)) {
 tr = t;
 }
 if (!tr) {
-return { hasTrip: false, originBranch: '-', destBranch: '-', scheduleStartDate: null, expectedDate: null };
+return { hasTrip: false, truckCode: ck ? cleanCellStr(t.truckCode) : '-', originBranch: '-', destBranch: '-', scheduleStartDate: null, expectedDate: null };
 }
+const resolvedCode = ck ? cleanCellStr(t.truckCode) : (getUniqueFleetTruckKeyOrEmpty(tr.truckCode) ? cleanCellStr(tr.truckCode) : (cleanCellStr(t.truckCode) || '-'));
 const rawOrig = cleanCellStr(tr.originBranch);
 const rawDest = cleanCellStr(tr.destBranch);
 const schedDt = parseAnyDate(tr.scheduleStartDate) || (tr.rawRow ? extractScheduleStartDateStrictV77(tr.rawRow, tr) : null);
 const expDt = parseAnyDate(tr.expectedDate) || null;
 return {
 hasTrip: true,
+truckCode: resolvedCode,
 originBranch: (rawOrig && rawOrig !== '-' && !isDateOrNumericNoise(rawOrig)) ? rawOrig : '-',
 destBranch: (rawDest && rawDest !== '-' && !isDateOrNumericNoise(rawDest)) ? rawDest : '-',
 scheduleStartDate: schedDt,
@@ -19416,6 +19689,9 @@ for (let i = 0; i < arr.length; i++) {
 const t = arr[i];
 if (!t || typeof t !== 'object') continue;
 const tf = resolveTripOnlyFields(t);
+if (!getUniqueFleetTruckKeyOrEmpty(t.truckCode) && tf.truckCode && tf.truckCode !== '-') {
+t.truckCode = tf.truckCode;
+}
 t.originBranch = tf.originBranch;
 t.destBranch = tf.destBranch;
 t.scheduleStartDate = tf.scheduleStartDate;
