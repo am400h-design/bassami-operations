@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v85-20261217" />
+<meta name="albassami-build-id" content="v88-20261219" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -14163,6 +14163,8 @@ const dedicatedIntlEditsInit = await dbGet(STORAGE_KEYS.INTL_EDITS);
 if (dedicatedIntlEditsInit && typeof dedicatedIntlEditsInit === 'object') state.intlEdits = dedicatedIntlEditsInit;
 const dedicatedIntlTruckNotesInit = await dbGet(STORAGE_KEYS.INTL_TRUCK_NOTES);
 if (dedicatedIntlTruckNotesInit && typeof dedicatedIntlTruckNotesInit === 'object') state.intlTruckNotes = dedicatedIntlTruckNotesInit;
+const dedicatedIntlRegInit = await dbGet(STORAGE_KEYS.INTL_TRUCK_REGISTRY);
+if (Array.isArray(dedicatedIntlRegInit) && dedicatedIntlRegInit.length) state.intlTruckRegistry = dedicatedIntlRegInit;
 updateUrgentInstructionBar();
 applyWhatsAppTemplatesToUI();
 updateUploadStatusLabels();
@@ -14344,7 +14346,8 @@ itn: JSON.stringify(p.intlTruckNotes || {}),
 u: p.users?.length || 0,
 n: p.urgentInstruction || '',
 lu: p.fileMeta?.lastUploadMs || 0,
-cl: JSON.stringify(p.branchClusters || [])
+cl: JSON.stringify(p.branchClusters || []),
+ir: JSON.stringify(p.intlTruckRegistry || [])
 });
 const canCurrentUserPublishCloud = () => {
 return !state.currentUser ||
@@ -18228,7 +18231,7 @@ let stopHours = 0;
 if (isMaintRow) {
 isStopped = true;
 stopKind = 'MAINT';
-stopDate = parseAnyDate(t.expectedDateObj) || parseAnyDate(t.customEntryDate) || parseAnyDate(eff.actualDate) || parseAnyDate(t.lastActualDateSnapshot);
+stopDate = parseAnyDate(t.expectedDateObj) || parseAnyDate(t.customEntryDate) || parseAnyDate(eff.actualDate) || parseAnyDate(t.actualDateSnapshot) || parseAnyDate(t.lastActualDateSnapshot);
 stopHours = Number.isFinite(Number(t.downtimeHours))
 ? Number(t.downtimeHours)
 : (stopDate ? Math.max(0, Math.floor((nowMs - stopDate.getTime()) / 3600000)) : 0);
@@ -18255,7 +18258,7 @@ stopHours = stopDate
 } else if (maintRec) {
 isStopped = true;
 stopKind = 'MAINT';
-stopDate = parseAnyDate(maintRec.customEntryDate) || parseAnyDate(eff.actualDate) || parseAnyDate(maintRec.lastActualDateSnapshot);
+stopDate = parseAnyDate(maintRec.customEntryDate) || parseAnyDate(eff.actualDate) || parseAnyDate(maintRec.actualDateSnapshot) || parseAnyDate(maintRec.lastActualDateSnapshot);
 stopHours = stopDate ? Math.max(0, Math.floor((nowMs - stopDate.getTime()) / 3600000)) : 0;
 }
 
@@ -22302,6 +22305,1470 @@ initV81SequentialWa();
     document.addEventListener('DOMContentLoaded', () => setTimeout(loadHistoricalTripsForMaintV85, 150));
   } else {
     setTimeout(loadHistoricalTripsForMaintV85, 150);
+  }
+})();
+</script>
+<!-- تفعيل قراءة وإظهار التصنيف (دولي) + الترتيب التنازلي من الأعلى توقفاً بجميع الشاشات (v86) -->
+<script id="albassami-v86-intl-badge-and-stop-sort-fix">
+(function () {
+  /* =========================================================================
+     أولاً: قراءة وحماية ومطابقة التصنيف (دولي) في كافة الجداول والشاشات
+     ========================================================================= */
+  const INTL_REG_STAMP_KEY_V86 = 'bassami_intl_reg_updated_ms_v86';
+  let __intlRegVersionV86 = 1;
+  const intlClassifyCacheV86 = {
+    ver: -1,
+    regRef: null, regLen: -1,
+    intlRef: null, intlLen: -1,
+    compIntlRef: null, compIntlLen: -1,
+    codesSet: new Set(),
+    numCodesSet: new Set(),
+    platesSet: new Set(),
+    tripsSet: new Set()
+  };
+
+  function recordLocalIntlRegStampV86() {
+    const ms = Date.now();
+    state.intlRegUpdatedMs = ms;
+    try { localStorage.setItem(INTL_REG_STAMP_KEY_V86, String(ms)); } catch (e) {}
+    return ms;
+  }
+
+  function getLocalIntlRegStampV86() {
+    try {
+      return Math.max(Number(state.intlRegUpdatedMs) || 0, Number(localStorage.getItem(INTL_REG_STAMP_KEY_V86)) || 0);
+    } catch (e) {
+      return Number(state.intlRegUpdatedMs) || 0;
+    }
+  }
+
+  function stripLeadingZerosOnlyV86(k) {
+    const s = String(k || '');
+    return /^0+\d+$/.test(s) ? s.replace(/^0+/, '') : '';
+  }
+
+  function extractCodeAndPlatePairV86(rawCode, rawPlate) {
+    const parsed = typeof extractCleanTruckCodeAndPlate === 'function'
+      ? extractCleanTruckCodeAndPlate(rawCode)
+      : { code: cleanCellStr(rawCode), plate: '' };
+    let code = cleanCellStr(parsed.code || rawCode);
+    let plate = cleanCellStr(rawPlate);
+    if ((!plate || plate === '-') && parsed.plate) {
+      plate = cleanCellStr(parsed.plate);
+    }
+    if (code && typeof isSaudiPlatePattern === 'function' && isSaudiPlatePattern(code)) {
+      if (!plate || plate === '-') plate = code;
+      code = '';
+    }
+    if (code === '-' || code === '--') code = '';
+    if (plate === '-' || plate === '--') plate = '';
+    return { code, plate };
+  }
+
+  function sanitizeIntlRegistryListV86(list) {
+    if (!Array.isArray(list)) return [];
+    const mergedMap = new Map();
+    list.forEach((item, idx) => {
+      if (!item || typeof item !== 'object') return;
+      const pair = extractCodeAndPlatePairV86(item.truckCode, item.plateNo);
+      const cKey = pair.code ? normalizeCodeOrPlateKey(pair.code) : '';
+      const pKey = pair.plate ? normalizeCodeOrPlateKey(pair.plate) : '';
+      if (!cKey && !pKey) return;
+      const mapKey = cKey || `PLATE_${pKey}_${idx}`;
+      const prev = mergedMap.get(mapKey) || {};
+      mergedMap.set(mapKey, {
+        ...prev,
+        ...item,
+        truckCode: pair.code || prev.truckCode || '-',
+        plateNo: pair.plate || prev.plateNo || '',
+        truckType: item.truckType || prev.truckType || 'نقل سيارات'
+      });
+    });
+    return Array.from(mergedMap.values());
+  }
+
+  function registerTruckIntoIntlSetsV86(codeVal, plateVal, tripVal) {
+    const pair = extractCodeAndPlatePairV86(codeVal, plateVal);
+    if (pair.code) {
+      const ck = (typeof getUniqueFleetTruckKeyOrEmpty === 'function'
+        ? getUniqueFleetTruckKeyOrEmpty(pair.code)
+        : normalizeCodeOrPlateKey(pair.code)) || normalizeCodeOrPlateKey(pair.code);
+      if (ck && ck !== '-') {
+        intlClassifyCacheV86.codesSet.add(ck);
+        const nk = stripLeadingZerosOnlyV86(ck);
+        if (nk) intlClassifyCacheV86.numCodesSet.add(nk);
+      }
+    }
+    if (pair.plate) {
+      const pk = normalizeCodeOrPlateKey(pair.plate);
+      if (pk && pk !== '-' && pk.length >= 3) {
+        intlClassifyCacheV86.platesSet.add(pk);
+      }
+    }
+    const tn = cleanCellStr(tripVal);
+    if (tn && tn !== '-' && !tn.startsWith('TR-')) {
+      intlClassifyCacheV86.tripsSet.add(tn);
+    }
+  }
+
+  function getIntlClassificationLookupV86() {
+    const reg = Array.isArray(state.intlTruckRegistry) ? state.intlTruckRegistry : [];
+    const intl = Array.isArray(state.intlRaw) ? state.intlRaw : [];
+    const compIntl = Array.isArray(state.computed?.allIntlTrucks) ? state.computed.allIntlTrucks : [];
+
+    if (
+      intlClassifyCacheV86.ver === __intlRegVersionV86 &&
+      intlClassifyCacheV86.regRef === reg && intlClassifyCacheV86.regLen === reg.length &&
+      intlClassifyCacheV86.intlRef === intl && intlClassifyCacheV86.intlLen === intl.length &&
+      intlClassifyCacheV86.compIntlRef === compIntl && intlClassifyCacheV86.compIntlLen === compIntl.length
+    ) {
+      return intlClassifyCacheV86;
+    }
+
+    intlClassifyCacheV86.ver = __intlRegVersionV86;
+    intlClassifyCacheV86.regRef = reg; intlClassifyCacheV86.regLen = reg.length;
+    intlClassifyCacheV86.intlRef = intl; intlClassifyCacheV86.intlLen = intl.length;
+    intlClassifyCacheV86.compIntlRef = compIntl; intlClassifyCacheV86.compIntlLen = compIntl.length;
+    intlClassifyCacheV86.codesSet.clear();
+    intlClassifyCacheV86.numCodesSet.clear();
+    intlClassifyCacheV86.platesSet.clear();
+    intlClassifyCacheV86.tripsSet.clear();
+
+    for (let i = 0; i < reg.length; i++) {
+      const r = reg[i];
+      if (r) registerTruckIntoIntlSetsV86(r.truckCode, r.plateNo, '');
+    }
+    for (let i = 0; i < intl.length; i++) {
+      const it = intl[i];
+      if (it) registerTruckIntoIntlSetsV86(it.truckCode, it.plateNo, it.tripNo);
+    }
+    for (let i = 0; i < compIntl.length; i++) {
+      const ct = compIntl[i];
+      if (ct) registerTruckIntoIntlSetsV86(ct.truckCode, ct.plateNo, ct.tripNo);
+    }
+    return intlClassifyCacheV86;
+  }
+
+  // فحص شامل للشاحنة الدولية من (قاعدة الشاحنات الدولية الثابتة + تقرير الطلبات الدولي المرفوع)
+  window.isInternationalRegisteredTruck = function (t) {
+    if (!t) return false;
+    if (typeof t === 'object' && t.isIntlTagged) return true;
+    const lookup = getIntlClassificationLookupV86();
+    if (!lookup.codesSet.size && !lookup.platesSet.size && !lookup.tripsSet.size) return false;
+
+    const rawCode = typeof t === 'string' ? t : (t.truckCode || '');
+    const rawPlate = typeof t === 'object'
+      ? (t.plateNo && t.plateNo !== '-' ? t.plateNo : (t.plateNoSnapshot || ''))
+      : '';
+    const pair = extractCodeAndPlatePairV86(rawCode, rawPlate);
+
+    if (pair.code) {
+      const ck = (typeof getUniqueFleetTruckKeyOrEmpty === 'function'
+        ? getUniqueFleetTruckKeyOrEmpty(pair.code)
+        : normalizeCodeOrPlateKey(pair.code)) || normalizeCodeOrPlateKey(pair.code);
+      if (ck && ck !== '-') {
+        if (lookup.codesSet.has(ck) || lookup.platesSet.has(ck)) return true;
+        const nk = stripLeadingZerosOnlyV86(ck);
+        if (nk && (lookup.codesSet.has(nk) || lookup.numCodesSet.has(nk))) return true;
+      }
+    }
+
+    let effPlate = pair.plate;
+    if (!effPlate && typeof t === 'object' && typeof window.resolveTruckPlateNo === 'function') {
+      const resolvedP = cleanCellStr(window.resolveTruckPlateNo(t));
+      if (resolvedP && resolvedP !== '-') effPlate = resolvedP;
+    }
+    if (effPlate) {
+      const pk = normalizeCodeOrPlateKey(effPlate);
+      if (pk && pk !== '-' && lookup.platesSet.has(pk)) return true;
+    }
+
+    if (typeof t === 'object') {
+      const tn = cleanCellStr(t.tripNo || t.tripNoSnapshot);
+      if (tn && tn !== '-' && !tn.startsWith('TR-') && lookup.tripsSet.has(tn)) return true;
+    }
+    return false;
+  };
+
+  window.renderRedIntlBadgeHtml = function (t) {
+    if (!t) return '<span class="text-slate-400">-</span>';
+    const isIntl = Boolean(t.isIntlTagged) || window.isInternationalRegisteredTruck(t);
+    return isIntl
+      ? '<span class="px-2 py-0.5 rounded bg-rose-600 text-white text-[10.5px] font-black shadow-2xs whitespace-nowrap">دولي</span>'
+      : '<span class="text-slate-400 font-bold">-</span>';
+  };
+
+  // ترقية صفحة قاعدة الشاحنات الدولية الثابتة لمطابقة الأكواد واللوحات بدقة مع بيان الرحلات الحالي
+  window.renderIntlRegistryPage = function () {
+    const tbody = document.getElementById('intl-registry-tbody');
+    const statsEl = document.getElementById('intl-registry-stats');
+    const list = Array.isArray(state.intlTruckRegistry) ? state.intlTruckRegistry : [];
+    const navBadge = document.getElementById('nav-intlregistry-badge');
+    if (navBadge) navBadge.textContent = list.length;
+    if (!tbody) return;
+
+    const q = normalizeArabicText(document.getElementById('intl-registry-search')?.value || '');
+    const qCompact = normalizeCodeOrPlateKey(q);
+    const activeCodes = new Set();
+    const activeNums = new Set();
+    const activePlates = new Set();
+
+    (state.tripsRaw || []).forEach(tr => {
+      if (!tr) return;
+      const pair = extractCodeAndPlatePairV86(tr.truckCode, tr.plateNo);
+      if (pair.code) {
+        const ck = normalizeCodeOrPlateKey(pair.code);
+        if (ck && ck !== '-') {
+          activeCodes.add(ck);
+          const nk = stripLeadingZerosOnlyV86(ck);
+          if (nk) activeNums.add(nk);
+        }
+      }
+      if (pair.plate) {
+        const pk = normalizeCodeOrPlateKey(pair.plate);
+        if (pk && pk !== '-') activePlates.add(pk);
+      }
+    });
+
+    const isRegItemInTrips = (item) => {
+      if (!item) return false;
+      const pair = extractCodeAndPlatePairV86(item.truckCode, item.plateNo);
+      if (pair.code) {
+        const ck = normalizeCodeOrPlateKey(pair.code);
+        if (ck && (activeCodes.has(ck) || activePlates.has(ck))) return true;
+        const nk = stripLeadingZerosOnlyV86(ck);
+        if (nk && (activeCodes.has(nk) || activeNums.has(nk))) return true;
+      }
+      if (pair.plate) {
+        const pk = normalizeCodeOrPlateKey(pair.plate);
+        if (pk && activePlates.has(pk)) return true;
+      }
+      return false;
+    };
+
+    const filtered = list.filter(item =>
+      !q ||
+      normalizeArabicText(item.truckCode).includes(q) ||
+      normalizeArabicText(item.plateNo).includes(q) ||
+      normalizeArabicText(item.truckType).includes(q) ||
+      (qCompact && (
+        normalizeCodeOrPlateKey(item.truckCode).includes(qCompact) ||
+        normalizeCodeOrPlateKey(item.plateNo).includes(qCompact)
+      ))
+    );
+
+    const matchedCount = list.filter(isRegItemInTrips).length;
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <span class="px-3 py-1 rounded-xl bg-orange-100 text-orange-950 border border-orange-300">إجمالي الشاحنات الدولية الثابتة: ${list.length}</span>
+        <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-950 border border-emerald-300">مطابقة حالياً في بيان الرحلات: ${matchedCount}</span>
+      `;
+    }
+
+    const canEditIntl = typeof canCurrentUserEditIntl === 'function' ? canCurrentUserEditIntl() : true;
+    document.getElementById('intl-registry-add-form')?.classList.toggle('hidden', !canEditIntl);
+    document.getElementById('btn-import-intl-registry')?.classList.toggle('hidden', !canEditIntl);
+    document.getElementById('btn-clear-intl-registry')?.classList.toggle('hidden', !canEditIntl);
+
+    if (!filtered.length) {
+      tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد شاحنات مسجلة في قاعدة الشاحنات الدولية الثابتة حالياً</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = filtered.map((item, idx) => {
+      const origIdx = list.indexOf(item);
+      const isMatched = isRegItemInTrips(item);
+      return `<tr class="hover:bg-orange-50/40">
+        <td class="py-2.5 px-4 font-bold">${idx + 1}</td>
+        <td class="py-2.5 px-4 font-black text-slate-900">
+          <span>${item.truckCode || '-'}</span>
+          <span class="mr-2 px-2 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">دولي</span>
+        </td>
+        <td class="py-2.5 px-4 text-center font-bold">${item.plateNo || '-'}</td>
+        <td class="py-2.5 px-4 text-center font-bold">${item.truckType || 'نقل سيارات'}</td>
+        <td class="py-2.5 px-4 text-center">${isMatched ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-black text-[11px]">✓ نشط بالرحلات</span>' : '<span class="text-slate-400 font-bold">محفوظ بالقاعدة</span>'}</td>
+        <td class="py-2.5 px-4 text-center">${canEditIntl ? `<button type="button" onclick="deleteIntlRegistryTruck(${origIdx})" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white font-black transition">🗑️</button>` : `<span class="text-[10px] font-bold text-slate-400">للاطلاع</span>`}</td>
+      </tr>`;
+    }).join('');
+  };
+
+  // ترقية استيراد ملف قاعدة الشاحنات الدولية الثابتة ليقرأ كافة صيغ الأعمدة والأكواد واللوحات
+  window.importIntlRegistryExcel = async function (event) {
+    const file = event.target?.files?.[0];
+    if (!file) return;
+    if (typeof canCurrentUserEditIntl === 'function' && !canCurrentUserEditIntl()) {
+      showToast('⚠️ ليس لديك صلاحية استيراد قاعدة الشاحنات الدولية', 'error');
+      event.target.value = '';
+      return;
+    }
+    try {
+      let rows = await readAllSheetsRows(file);
+      if ((!rows || !rows.length) && typeof readAnySpreadsheetFile === 'function') {
+        rows = await readAnySpreadsheetFile(file, '');
+      }
+      const imported = [];
+      (rows || []).forEach(r => {
+        if (isSummaryTotalRow(r)) return;
+        const src = r.rawRow || r;
+        const arr = Array.isArray(src.__rowArr) ? src.__rowArr : [];
+        const ex = typeof extractTruckCodeAndPlateFromAllCols === 'function'
+          ? extractTruckCodeAndPlateFromAllCols(src)
+          : { code: findTruckCodeColVal(src), plate: '' };
+        const explicitCodeRaw = cleanCellStr(getExactOrBestCol(
+          src,
+          [
+            'كود الشاحنة', 'كود الشاحنه', 'استيكر الشاحنة/اسم العرض', 'استيكر الشاحنة',
+            'الاستيكر', 'رمز الشاحنة', 'رقم الشاحنة', 'الشاحنة/اسم العرض', 'الشاحنة',
+            'كود المركبة', 'رقم المركبة', 'الكود', 'Truck Code', 'Vehicle Code', 'Sticker'
+          ],
+          ['كود الشاحن', 'استيكر الشاحن', 'رمز الشاحن', 'رقم الشاحن']
+        ));
+        const pair = extractCodeAndPlatePairV86(ex.code || explicitCodeRaw, ex.plate);
+        const plateCol = typeof extractTruckPlateFromRow === 'function'
+          ? extractTruckPlateFromRow(src, {}, arr)
+          : cleanCellStr(getExactOrBestCol(src, ['رقم اللوحة', 'رقم اللوحه', 'اللوحة', 'Plate'], ['لوح']));
+        const finalCode = pair.code || '';
+        const finalPlate = (plateCol && plateCol !== '-') ? plateCol : (pair.plate || '');
+        if (!finalCode && !finalPlate) return;
+        if (finalCode && normalizeArabicText(finalCode).includes('كود الشاحن')) return;
+
+        const rawType = cleanCellStr(getExactOrBestCol(
+          src,
+          ['نوع الشاحنة', 'نوع الشاحنه', 'اسم نوع الشاحنة', 'نوع الناقلة', 'النوع', 'Truck Type'],
+          ['نوع الشاحن', 'نوع الناقل']
+        ));
+        imported.push({
+          truckCode: finalCode || '-',
+          plateNo: finalPlate,
+          truckType: classifyTruckCategory(rawType)
+        });
+      });
+
+      if (!imported.length) {
+        showToast('⚠️ لم يتم العثور على أكواد أو لوحات شاحنات صالحة في الملف', 'error');
+        return;
+      }
+      window.__intlRegistryExplicitlyClearedV86 = false;
+      state.intlTruckRegistry = sanitizeIntlRegistryListV86([
+        ...(state.intlTruckRegistry || []),
+        ...imported
+      ]);
+      recordLocalIntlRegStampV86();
+      __intlRegVersionV86++;
+      await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, state.intlTruckRegistry);
+      window.renderIntlRegistryPage();
+      if (typeof window.processAllData === 'function') window.processAllData();
+      if (typeof window.renderFleetReportPage === 'function') window.renderFleetReportPage();
+      await persistActiveDataset(true);
+      showToast(`✅ تم استيراد وحفظ (${imported.length}) شاحنة في قاعدة الشاحنات الدولية الثابتة`);
+    } finally {
+      event.target.value = '';
+    }
+  };
+
+  const origAddManualIntl = window.addManualIntlTruck;
+  if (typeof origAddManualIntl === 'function') {
+    window.addManualIntlTruck = async function () {
+      window.__intlRegistryExplicitlyClearedV86 = false;
+      recordLocalIntlRegStampV86();
+      const res = await origAddManualIntl.apply(this, arguments);
+      state.intlTruckRegistry = sanitizeIntlRegistryListV86(state.intlTruckRegistry);
+      __intlRegVersionV86++;
+      await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, state.intlTruckRegistry);
+      window.renderIntlRegistryPage();
+      if (typeof window.processAllData === 'function') window.processAllData();
+      return res;
+    };
+  }
+
+  const origDeleteIntlReg = window.deleteIntlRegistryTruck;
+  if (typeof origDeleteIntlReg === 'function') {
+    window.deleteIntlRegistryTruck = async function () {
+      recordLocalIntlRegStampV86();
+      __intlRegVersionV86++;
+      return await origDeleteIntlReg.apply(this, arguments);
+    };
+  }
+
+  const origClearIntlReg = window.clearIntlRegistry;
+  if (typeof origClearIntlReg === 'function') {
+    window.clearIntlRegistry = async function () {
+      window.__intlRegistryExplicitlyClearedV86 = true;
+      recordLocalIntlRegStampV86();
+      __intlRegVersionV86++;
+      return await origClearIntlReg.apply(this, arguments);
+    };
+  }
+
+  const origBuildPayloadV86 = window.buildFullPersistentPayload;
+  if (typeof origBuildPayloadV86 === 'function') {
+    window.buildFullPersistentPayload = function () {
+      const p = origBuildPayloadV86.apply(this, arguments);
+      if (p && typeof p === 'object') {
+        p.intlRegUpdatedMs = getLocalIntlRegStampV86();
+      }
+      return p;
+    };
+  }
+
+  const origRestorePayload = window.restorePayloadIntoState;
+  if (typeof origRestorePayload === 'function') {
+    window.restorePayloadIntoState = async function (data, showNotification = false) {
+      if (!data || typeof data !== 'object') {
+        return await origRestorePayload.apply(this, arguments);
+      }
+      const prevLocalReg = Array.isArray(state.intlTruckRegistry) ? [...state.intlTruckRegistry] : [];
+      const dedicatedBefore = typeof dbGet === 'function' ? await dbGet(STORAGE_KEYS.INTL_TRUCK_REGISTRY) : null;
+      const localBaseline = sanitizeIntlRegistryListV86(prevLocalReg.length ? prevLocalReg : (Array.isArray(dedicatedBefore) ? dedicatedBefore : []));
+      const incomingReg = sanitizeIntlRegistryListV86(Array.isArray(data.intlTruckRegistry) ? data.intlTruckRegistry : []);
+      const localRegMs = getLocalIntlRegStampV86();
+      const cloudRegMs = Number(data.intlRegUpdatedMs) || 0;
+
+      let resolvedReg = incomingReg;
+      if (window.__intlRegistryExplicitlyClearedV86 && localRegMs >= cloudRegMs) {
+        resolvedReg = [];
+      } else if (localRegMs > cloudRegMs && localBaseline.length >= 0) {
+        resolvedReg = localBaseline.length ? localBaseline : incomingReg;
+      } else if (!incomingReg.length && localBaseline.length) {
+        resolvedReg = localBaseline;
+      } else if (incomingReg.length && localBaseline.length && cloudRegMs === 0) {
+        resolvedReg = sanitizeIntlRegistryListV86([...localBaseline, ...incomingReg]);
+      }
+
+      if (cloudRegMs > localRegMs) {
+        state.intlRegUpdatedMs = cloudRegMs;
+        try { localStorage.setItem(INTL_REG_STAMP_KEY_V86, String(cloudRegMs)); } catch (e) {}
+      }
+
+      __intlRegVersionV86++;
+      const patchedData = { ...data, intlTruckRegistry: resolvedReg };
+      const res = await origRestorePayload.call(this, patchedData, showNotification);
+      if (resolvedReg.length && (!Array.isArray(state.intlTruckRegistry) || !state.intlTruckRegistry.length)) {
+        state.intlTruckRegistry = resolvedReg;
+      }
+      if (resolvedReg.length && typeof dbSet === 'function') {
+        await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, state.intlTruckRegistry);
+      }
+      return res;
+    };
+  }
+
+  async function ensureIntlRegistryRecoveredV86() {
+    if (window.__intlRegistryExplicitlyClearedV86) return;
+    const currentList = sanitizeIntlRegistryListV86(state.intlTruckRegistry);
+    const dedicatedReg = typeof dbGet === 'function' ? await dbGet(STORAGE_KEYS.INTL_TRUCK_REGISTRY) : null;
+    let combined = currentList.length ? currentList : sanitizeIntlRegistryListV86(dedicatedReg);
+
+    if (!combined.length && getLocalIntlRegStampV86() === 0 && typeof dbGet === 'function') {
+      const historyList = await dbGet(STORAGE_KEYS.HISTORY);
+      if (Array.isArray(historyList)) {
+        for (let i = 0; i < historyList.length; i++) {
+          const histReg = sanitizeIntlRegistryListV86(historyList[i]?.payload?.intlTruckRegistry);
+          if (histReg.length > 0) {
+            combined = histReg;
+            break;
+          }
+        }
+      }
+    }
+
+    if (combined.length > 0 && combined.length !== (state.intlTruckRegistry?.length || 0)) {
+      state.intlTruckRegistry = combined;
+      __intlRegVersionV86++;
+      if (typeof dbSet === 'function') await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, combined);
+      window.renderIntlRegistryPage();
+      if (typeof window.processAllData === 'function') window.processAllData();
+    }
+  }
+
+  /* =========================================================================
+     ثانياً: الترتيب التنازلي الموحد من الأعلى توقفاً في جميع الشاشات والجداول
+     ========================================================================= */
+  function getTruckStopMetricsV86(t, chkClass = '', metricField = '') {
+    if (!t || typeof t !== 'object') {
+      return { isStopped: false, stopTotalMins: 0, delayTotalMins: 0, stopTs: Number.MAX_SAFE_INTEGER, expTs: Number.MAX_SAFE_INTEGER };
+    }
+    const stopInfo = typeof window.resolveTruckBranchStopInfo === 'function'
+      ? window.resolveTruckBranchStopInfo(t)
+      : { isStopped: false, stopHours: 0, stopMins: 0, stopDate: null };
+
+    const isMaintObj = Boolean(t.workshop && (t.downtimeHours !== undefined || t.downtimeMs !== undefined));
+    const isStopped = Boolean(stopInfo.isStopped || isMaintObj);
+
+    let stopTotalMins = 0;
+    if (isMaintObj) {
+      stopTotalMins = Math.max(
+        Math.floor((Number(t.downtimeMs) || 0) / 60000),
+        (Number(t.downtimeHours) || 0) * 60,
+        (Number(stopInfo.stopHours) || 0) * 60 + (Number(stopInfo.stopMins) || 0)
+      );
+    } else if (isStopped) {
+      const infoMins = (Number(stopInfo.stopHours) || 0) * 60 + (Number(stopInfo.stopMins) || 0);
+      const rawFieldHrs = (metricField && metricField !== 'delayHours')
+        ? (Number(t[metricField]) || 0)
+        : (Number(t.stopHours) || Number(t.hoursSinceProof) || 0);
+      stopTotalMins = Math.max(infoMins, rawFieldHrs * 60);
+    }
+
+    const isIntlRow = chkClass === 'intl-wa-chk' || Boolean(t.isIntlTagged);
+    const delayHrs = isIntlRow
+      ? (Number(t.delayHours) || ((Number(t.delayDays) || 0) * 24))
+      : (Number(t.delayHours) || ((metricField === 'delayHours' ? Number(t[metricField]) : 0) || 0));
+    const delayTotalMins = Math.max(0, delayHrs * 60);
+
+    const stopDt = stopInfo.stopDate || parseAnyDate(t.expectedDateObj || t.actualDate || t.proofArrivalDate || t.actualDateSnapshot || t.entryDate);
+    const stopTs = stopDt ? stopDt.getTime() : Number.MAX_SAFE_INTEGER;
+
+    const tf = typeof window.resolveTripOnlyFields === 'function' ? window.resolveTripOnlyFields(t) : null;
+    const expDt = parseAnyDate(tf?.expectedDate || t.expectedDate || t.entryDate);
+    const expTs = expDt ? expDt.getTime() : Number.MAX_SAFE_INTEGER;
+
+    return { isStopped, stopTotalMins, delayTotalMins, stopTs, expTs };
+  }
+
+  // دالة مقارنة متعدية 100% (Total Order) تضع الأعلى توقفاً في الأعلى دائماً دون أي تداخل مع شاحنات الطريق
+  function compareTrucksHighestStopFirstV86(a, b, chkClass = '', metricField = '') {
+    const mA = getTruckStopMetricsV86(a, chkClass, metricField);
+    const mB = getTruckStopMetricsV86(b, chkClass, metricField);
+
+    if (chkClass === 'road-wa-chk') {
+      const effA = Math.max(mA.stopTotalMins, mA.delayTotalMins);
+      const effB = Math.max(mB.stopTotalMins, mB.delayTotalMins);
+      if (effB !== effA) return effB - effA;
+    }
+
+    // 1. الشاحنات المتوقفة (بالفرع / إثبات وصول / صيانة) أولاً دائماً قبل التي في الطريق
+    if (mA.isStopped !== mB.isStopped) return mA.isStopped ? -1 : 1;
+
+    // 2. بين الشاحنات المتوقفة: الترتيب التنازلي الصارم من الأعلى توقفاً إلى الأقل
+    if (mA.isStopped && mB.isStopped) {
+      if (mB.stopTotalMins !== mA.stopTotalMins) return mB.stopTotalMins - mA.stopTotalMins;
+      if (mA.stopTs !== mB.stopTs) return mA.stopTs - mB.stopTs;
+    }
+
+    // 3. بين الشاحنات في الطريق: الترتيب التنازلي حسب ساعات/أيام التأخير ثم الأقدم وصولاً متوقعاً
+    if (mB.delayTotalMins !== mA.delayTotalMins) return mB.delayTotalMins - mA.delayTotalMins;
+    if (mA.expTs !== mB.expTs) return mA.expTs - mB.expTs;
+
+    return String(a?.truckCode || '').localeCompare(String(b?.truckCode || ''), 'ar', { numeric: true });
+  }
+  window.compareTrucksHighestStopFirstV86 = compareTrucksHighestStopFirstV86;
+
+  // 1) تطبيق الترتيب التنازلي من الأعلى توقفاً في جداول المتأخرات الأربعة
+  window.sortTruckRowsByHoursDesc = function (rows, metricField, chkClass) {
+    return [...(rows || [])].sort((a, b) => compareTrucksHighestStopFirstV86(a, b, chkClass, metricField));
+  };
+
+  // 2) تطبيق الترتيب التنازلي من الأعلى توقفاً في جميع النوافذ المنبثقة (#drilldown-modal) للمجموعات والصفوف
+  const origRenderDrilldownTable = window.renderDrilldownTable;
+  if (typeof origRenderDrilldownTable === 'function') {
+    window.renderDrilldownTable = function (rows) {
+      if (!Array.isArray(rows) || !rows.length || Boolean(rows[0]?.recordNo || rows[0]?.model)) {
+        return origRenderDrilldownTable.apply(this, arguments);
+      }
+      const preSorted = [...rows].sort((a, b) => compareTrucksHighestStopFirstV86(a, b));
+      const res = origRenderDrilldownTable.call(this, preSorted);
+
+      const modalBody = document.getElementById('modal-body');
+      if (modalBody && Array.isArray(window.__modalDrilldownWaRows)) {
+        const waRows = window.__modalDrilldownWaRows;
+        modalBody.querySelectorAll('table tbody').forEach(tb => {
+          const trs = Array.from(tb.querySelectorAll('tr'));
+          if (trs.length <= 1) return;
+          const decorated = trs.map((tr, domIdx) => {
+            const chk = tr.querySelector('.modal-drill-wa-chk');
+            const waIdx = chk ? Number(chk.getAttribute('data-modal-wa-idx')) : -1;
+            const truckObj = (waIdx >= 0 && waRows[waIdx]) ? waRows[waIdx] : null;
+            return { tr, truckObj, domIdx };
+          });
+          if (decorated.every(d => d.truckObj)) {
+            decorated.sort((x, y) => compareTrucksHighestStopFirstV86(x.truckObj, y.truckObj));
+            decorated.forEach((d, newIdx) => {
+              tb.appendChild(d.tr);
+              const hasChkCol = Boolean(d.tr.querySelector('.modal-drill-wa-chk'));
+              const serialTd = d.tr.children[hasChkCol ? 1 : 0];
+              if (serialTd) serialTd.textContent = String(newIdx + 1);
+            });
+          }
+        });
+      }
+      return res;
+    };
+  }
+
+  // 3) ضمان ترتيب قائمة شاحنات الصيانة من الأعلى توقفاً تنازلياً + إضافة عمود التصنيف (دولي)
+  const origGetEnrichedMaintV86 = window.getEnrichedMaintenanceTrucks;
+  if (typeof origGetEnrichedMaintV86 === 'function') {
+    window.getEnrichedMaintenanceTrucks = function () {
+      const list = origGetEnrichedMaintV86.apply(this, arguments) || [];
+      return [...list].sort((a, b) => {
+        const validDiff = (b.hasValidDowntime ? 1 : 0) - (a.hasValidDowntime ? 1 : 0);
+        if (validDiff !== 0) return validDiff;
+        if ((b.downtimeMs || 0) !== (a.downtimeMs || 0)) return (b.downtimeMs || 0) - (a.downtimeMs || 0);
+        if ((b.downtimeHours || 0) !== (a.downtimeHours || 0)) return (b.downtimeHours || 0) - (a.downtimeHours || 0);
+        return compareTrucksHighestStopFirstV86(a, b);
+      });
+    };
+  }
+
+  const prevRenderMaintV86 = window.renderMaintenanceSection;
+  if (typeof prevRenderMaintV86 === 'function') {
+    window.renderMaintenanceSection = function () {
+      const res = prevRenderMaintV86.apply(this, arguments);
+
+      const headTr = document.querySelector('#view-maintenance table thead tr');
+      if (headTr && !headTr.querySelector('.v86-maint-intl-th')) {
+        const typeTh = Array.from(headTr.children).find(th => (th.textContent || '').trim() === 'نوع الشاحنة');
+        const intlTh = document.createElement('th');
+        intlTh.className = 'v86-maint-intl-th py-2 px-2 text-center whitespace-nowrap';
+        intlTh.textContent = 'التصنيف (دولي)';
+        if (typeTh) headTr.insertBefore(intlTh, typeTh);
+        else if (headTr.children[3]) headTr.insertBefore(intlTh, headTr.children[3]);
+      }
+
+      const pageBody = document.getElementById('maint-page-table-body');
+      if (pageBody) {
+        const rows = window.__currentFilteredMaintRows || [];
+        const trs = Array.from(pageBody.querySelectorAll('tr'));
+        if (trs.length === 1 && trs[0].children.length === 1 && trs[0].children[0].hasAttribute('colspan')) {
+          trs[0].children[0].setAttribute('colspan', '18');
+        } else {
+          trs.forEach((tr, idx) => {
+            if (tr.querySelector('.v86-maint-intl-td')) return;
+            const m = rows[idx];
+            const td = document.createElement('td');
+            td.className = 'v86-maint-intl-td py-1.5 px-2 text-center whitespace-nowrap';
+            td.innerHTML = window.renderRedIntlBadgeHtml(m);
+            if (tr.children[3]) tr.insertBefore(td, tr.children[3]);
+          });
+        }
+      }
+
+      const pageFoot = document.getElementById('maint-page-table-foot');
+      if (pageFoot) {
+        const footTr = pageFoot.querySelector('tr');
+        if (footTr && footTr.children.length === 3) {
+          footTr.children[2].setAttribute('colspan', '11');
+        }
+      }
+
+      const dashHeadTr = document.querySelector('#sec-maintenance table thead tr');
+      if (dashHeadTr && !dashHeadTr.querySelector('.v86-maint-dash-intl-th')) {
+        const typeTh = Array.from(dashHeadTr.children).find(th => (th.textContent || '').trim() === 'نوع الشاحنة');
+        const intlTh = document.createElement('th');
+        intlTh.className = 'v86-maint-dash-intl-th py-2 px-2 text-center whitespace-nowrap';
+        intlTh.textContent = 'التصنيف (دولي)';
+        if (typeTh) dashHeadTr.insertBefore(intlTh, typeTh);
+      }
+      const dashBody = document.getElementById('maint-dash-table-body');
+      if (dashBody) {
+        const enriched = typeof window.getEnrichedMaintenanceTrucks === 'function' ? window.getEnrichedMaintenanceTrucks() : [];
+        const qDash = normalizeArabicText(document.getElementById('maint-search-input')?.value || '');
+        const fDash = enriched.filter(m =>
+          !qDash ||
+          normalizeArabicText(m.truckCode).includes(qDash) ||
+          normalizeArabicText(m.driverName).includes(qDash) ||
+          normalizeArabicText(m.destBranch).includes(qDash) ||
+          normalizeArabicText(m.maintStatus).includes(qDash) ||
+          normalizeArabicText(m.workshop).includes(qDash) ||
+          normalizeArabicText(m.location).includes(qDash)
+        );
+        Array.from(dashBody.querySelectorAll('tr')).forEach((tr, idx) => {
+          if (tr.querySelector('.v86-maint-dash-intl-td')) return;
+          const td = document.createElement('td');
+          td.className = 'v86-maint-dash-intl-td py-1.5 px-2 text-center whitespace-nowrap';
+          td.innerHTML = window.renderRedIntlBadgeHtml(fDash[idx]);
+          if (tr.children[2]) tr.insertBefore(td, tr.children[2]);
+        });
+      }
+      return res;
+    };
+  }
+
+  // 4) إضافة عمود التصنيف (دولي) + الترتيب التنازلي من الأعلى توقفاً في نافذة تفاصيل النقل الدولي (#intl-page-detail-section)
+  const prevRenderIntlV86 = window.renderInternationalSection;
+  if (typeof prevRenderIntlV86 === 'function') {
+    window.renderInternationalSection = function () {
+      const res = prevRenderIntlV86.apply(this, arguments);
+      const headTr = document.querySelector('#intl-page-detail-section table thead tr');
+      if (headTr && !headTr.querySelector('.v86-intl-badge-th')) {
+        const typeTh = Array.from(headTr.children).find(th => (th.textContent || '').trim() === 'نوع الشاحنة');
+        const badgeTh = document.createElement('th');
+        badgeTh.className = 'v86-intl-badge-th py-2 px-2 text-center whitespace-nowrap';
+        badgeTh.textContent = 'التصنيف (دولي)';
+        if (typeTh) headTr.insertBefore(badgeTh, typeTh);
+      }
+
+      const tbody = document.getElementById('intl-page-trucks-tbody');
+      if (!tbody) return res;
+      const trucks = window.__currentFilteredIntlPageTrucks || [];
+      const trs = Array.from(tbody.querySelectorAll('tr'));
+      if (trs.length === 1 && trs[0].children.length === 1 && trs[0].children[0].hasAttribute('colspan')) {
+        trs[0].children[0].setAttribute('colspan', '21');
+        return res;
+      }
+
+      const paired = trs.map((tr, idx) => {
+        const t = trucks[idx];
+        if (t && !tr.querySelector('.v86-intl-badge-td')) {
+          const td = document.createElement('td');
+          td.className = 'v86-intl-badge-td py-1.5 px-2 text-center whitespace-nowrap';
+          td.innerHTML = window.renderRedIntlBadgeHtml(t);
+          if (tr.children[5]) tr.insertBefore(td, tr.children[5]);
+        }
+        return { tr, t, origIdx: idx };
+      });
+
+      if (paired.length > 1 && paired.every(p => p.t)) {
+        paired.sort((x, y) => compareTrucksHighestStopFirstV86(x.t, y.t, 'intl-wa-chk', 'delayHours'));
+        window.__currentFilteredIntlPageTrucks = paired.map(p => p.t);
+        paired.forEach((p, newIdx) => {
+          tbody.appendChild(p.tr);
+          if (p.tr.children[1]) p.tr.children[1].textContent = String(newIdx + 1);
+          const chk = p.tr.querySelector('.intl-page-wa-chk');
+          if (chk) chk.setAttribute('data-row-idx', String(newIdx));
+          const waBtn = p.tr.querySelector('button[onclick*="sendSingleIntlPageWhatsApp"]');
+          if (waBtn) waBtn.setAttribute('onclick', `sendSingleIntlPageWhatsApp(${newIdx})`);
+        });
+      }
+      return res;
+    };
+  }
+
+  // 5) تحديث دوال التصدير (Excel / PDF) لتتطابق مع الترتيب التنازلي من الأعلى توقفاً ومع التصنيف (دولي)
+  const origExportDrillExcel = window.exportDrilldownModalExcel;
+  if (typeof origExportDrillExcel === 'function') {
+    window.exportDrilldownModalExcel = function () {
+      if (Array.isArray(state.modalFilteredRows) && state.modalFilteredRows.length > 1 && !state.modalFilteredRows[0]?.recordNo) {
+        state.modalFilteredRows = [...state.modalFilteredRows].sort((a, b) => compareTrucksHighestStopFirstV86(a, b));
+      }
+      return origExportDrillExcel.apply(this, arguments);
+    };
+  }
+
+  const origExportDrillPdf = window.exportDrilldownModalPdf;
+  if (typeof origExportDrillPdf === 'function') {
+    window.exportDrilldownModalPdf = function () {
+      if (Array.isArray(state.modalFilteredRows) && state.modalFilteredRows.length > 1 && !state.modalFilteredRows[0]?.recordNo) {
+        state.modalFilteredRows = [...state.modalFilteredRows].sort((a, b) => compareTrucksHighestStopFirstV86(a, b));
+      }
+      return origExportDrillPdf.apply(this, arguments);
+    };
+  }
+
+  window.exportMaintenanceTrucksExcel = function () {
+    const list = window.getEnrichedMaintenanceTrucks();
+    if (!list.length) return showToast('⚠️ لا توجد شاحنات مسجلة في الصيانة للتصدير', 'error');
+    const rows = list.map((m, i) => {
+      const tf = window.resolveTripOnlyFields(m);
+      const isIntl = Boolean(m.isIntlTagged) || window.isInternationalRegisteredTruck(m);
+      return {
+        '#': i + 1,
+        'رقم الشاحنة': m.truckCode || '-',
+        'التصنيف (دولي)': isIntl ? 'دولي' : '-',
+        'نوع الشاحنة': m.truckType || '-',
+        'اسم السائق': m.driverName || '-',
+        'رقم الجوال': m.driverPhone || '-',
+        'فرع الانطلاق': tf.originBranch,
+        'فرع الوصول': tf.destBranch,
+        'تاريخ بدء الجدولة': formatDateYMD(tf.scheduleStartDate),
+        'تاريخ الوصول المتوقع': formatDateYMD(tf.expectedDate),
+        'الحالة': m.maintStatus || 'في الصيانة',
+        'ورشة الصيانة': m.workshop || '-',
+        'الموقع': m.location || '-',
+        'تاريخ آخر محطة وصول': m.isCustomDate ? `${m.expectedDateStr} (معدّل)` : m.expectedDateStr,
+        'ساعة التوقف بالفرع / الصيانة': m.downtimeLabel,
+        'الحمولة': resolveTruckTripLoadInfo(m).label
+      };
+    });
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'شاحنات_في_الصيانة');
+    XLSX.writeFile(wb, `شاحنات_في_الصيانة_${state.refDate}.xlsx`);
+  };
+
+  async function initV86AllScreensFix() {
+    await ensureIntlRegistryRecoveredV86();
+    __intlRegVersionV86++;
+    if (typeof window.renderIntlRegistryPage === 'function') window.renderIntlRegistryPage();
+    if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
+    if (typeof window.renderInternationalSection === 'function') window.renderInternationalSection();
+    if (typeof window.renderActiveDelayedTables === 'function') window.renderActiveDelayedTables();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initV86AllScreensFix, 180));
+  } else {
+    setTimeout(initV86AllScreensFix, 180);
+  }
+})();
+</script>
+<!-- استعادة التوضيح الأحمر لشاحنات الصيانة + تصغير الخط لإظهار جميع البيانات + إبراز زر إغلاق الشاشة عند الاستعراض عندما لا تكون مصغرة (v87/v88) -->
+<style id="albassami-v88-compact-screens-and-prominent-close-styles">
+@media screen {
+  /* 1) تصغير متوازن ودقيق للخط في كافة الشاشات والجداول لإظهار جميع البيانات والأعمدة بوضوح تام */
+  html {
+    font-size: 12.75px !important;
+  }
+  @media (max-width: 1440px) {
+    html {
+      font-size: 12.15px !important;
+    }
+  }
+  @media (max-width: 1023.98px) {
+    html {
+      font-size: 11.75px !important;
+    }
+  }
+
+  .num-pill {
+    min-width: 1.28rem !important;
+    padding: 0.06rem 0.28rem !important;
+    font-size: 9.4px !important;
+    border-radius: 0.35rem !important;
+  }
+
+  /* توسيع عرض نوافذ الاستعراض عندما لا تكون مصغرة لاستيعاب جميع الأعمدة داخل الشاشة */
+  .albassami-floating-window:not(.hidden):not(.is-win-minimized) {
+    max-width: calc(100vw - 14px) !important;
+    max-height: 90vh !important;
+  }
+  #drilldown-modal.albassami-floating-window:not(.hidden):not(.is-win-minimized),
+  #intl-page-detail-section.albassami-floating-window:not(.hidden):not(.is-win-minimized),
+  section[id^="sec-del-"].albassami-floating-window:not(.hidden):not(.is-win-minimized) {
+    width: min(1680px, calc(100vw - 16px));
+  }
+  #drilldown-modal.albassami-floating-window:not(.is-win-minimized) > div {
+    max-height: 90vh !important;
+  }
+  .albassami-floating-window.is-win-maximized:not(.hidden) {
+    width: calc(100vw - 14px) !important;
+    height: 94vh !important;
+    max-height: 94vh !important;
+    left: 7px !important;
+    top: 3vh !important;
+  }
+
+  /* جدول متابعة الفروع والمناطق (22 عمود) */
+  #sec-branches table {
+    font-size: 9.4px !important;
+  }
+  #sec-branches table thead tr:first-child th {
+    font-size: 9.4px !important;
+    padding: 4px 3px !important;
+  }
+  #sec-branches table thead tr:nth-child(2) th {
+    font-size: 8.9px !important;
+    padding: 3px 2px !important;
+  }
+  #sec-branches table tbody td,
+  #sec-branches table tfoot td {
+    font-size: 9.4px !important;
+    padding: 3px 2.5px !important;
+  }
+  #sec-branches table th:first-child,
+  #sec-branches table td:first-child {
+    min-width: 120px !important;
+  }
+
+  /* نافذة استعراض التفاصيل العامة (#drilldown-modal — 17 إلى 18 عمود) */
+  #drilldown-modal #modal-body {
+    padding: 0.55rem !important;
+  }
+  #drilldown-modal table {
+    font-size: 9.5px !important;
+  }
+  #drilldown-modal table thead th {
+    font-size: 9.2px !important;
+    padding: 4px 3.5px !important;
+  }
+  #drilldown-modal table tbody td {
+    font-size: 9.5px !important;
+    padding: 3px 3.5px !important;
+  }
+  #drilldown-modal table .min-w-\[170px\] {
+    min-width: 112px !important;
+  }
+  #drilldown-modal table input[type="text"] {
+    font-size: 9.3px !important;
+    height: 22px !important;
+    padding: 1px 5px !important;
+  }
+  #drilldown-modal table tbody button {
+    font-size: 9px !important;
+    padding: 1px 5px !important;
+    min-height: 20px !important;
+  }
+
+  /* صفحة المتأخرات ونوافذ استعراض المتأخرات الأربع (18 إلى 19 عمود) */
+  #view-delayed table {
+    font-size: 9.9px !important;
+  }
+  #view-delayed table thead th,
+  #view-delayed table tbody td,
+  #view-delayed table tfoot td {
+    padding: 4px 5px !important;
+  }
+  section[id^="sec-del-"] table {
+    font-size: 9.4px !important;
+  }
+  section[id^="sec-del-"] table thead th {
+    font-size: 9.1px !important;
+    padding: 4px 3px !important;
+  }
+  section[id^="sec-del-"] table tbody td {
+    font-size: 9.4px !important;
+    padding: 3px 3px !important;
+  }
+  section[id^="sec-del-"] table tbody button {
+    font-size: 8.9px !important;
+    padding: 1px 5px !important;
+  }
+
+  /* صفحة شاحنات في الصيانة (#view-maintenance — 18 عمود كاملة على شاشة واحدة) */
+  #view-maintenance table,
+  #sec-maintenance table {
+    font-size: 9.4px !important;
+  }
+  #view-maintenance table thead th,
+  #view-maintenance table tbody td,
+  #view-maintenance table tfoot td {
+    padding: 3px 3px !important;
+    min-width: 0 !important;
+  }
+  #view-maintenance table input.w-24 {
+    width: 64px !important;
+  }
+  #view-maintenance table td[dir="ltr"] input.w-24 {
+    width: 78px !important;
+  }
+  #view-maintenance table input.min-w-\[120px\] {
+    min-width: 94px !important;
+  }
+  #view-maintenance table select {
+    min-width: 0 !important;
+    width: auto !important;
+    max-width: 96px !important;
+    height: 23px !important;
+    padding: 1px 3px !important;
+    font-size: 9.2px !important;
+  }
+  #view-maintenance table input[type="text"] {
+    height: 23px !important;
+    padding: 1px 4px !important;
+    font-size: 9.3px !important;
+  }
+  #view-maintenance table input[type="datetime-local"] {
+    width: 124px !important;
+    height: 23px !important;
+    padding: 1px 3px !important;
+    font-size: 8.9px !important;
+  }
+  #view-maintenance table tbody button {
+    height: 22px !important;
+    padding: 0 5px !important;
+    font-size: 8.9px !important;
+  }
+
+  /* صفحة النقل الدولي ونافذة تفاصيل الشاحنات الدولية (21 عمود) */
+  #view-intl table,
+  #intl-page-detail-section table {
+    font-size: 9.4px !important;
+  }
+  #intl-page-detail-section table thead th,
+  #intl-page-detail-section table tbody td {
+    padding: 3px 3px !important;
+    min-width: 0 !important;
+  }
+  #intl-page-detail-section table select {
+    min-width: 72px !important;
+    height: 22px !important;
+    padding: 1px 3px !important;
+    font-size: 9.1px !important;
+  }
+  #intl-page-detail-section table input[type="text"] {
+    min-width: 95px !important;
+    height: 22px !important;
+    padding: 1px 5px !important;
+    font-size: 9.2px !important;
+  }
+  #intl-page-detail-section table tbody button {
+    height: 21px !important;
+    padding: 0 5px !important;
+    font-size: 8.9px !important;
+  }
+
+  /* باقي شاشات النظام: تقرير الأسطول، العجز، الفائض، الطلبات الخارجية، إدارة البيانات */
+  #view-fleetreport table,
+  #view-deficit table,
+  #view-surplus table,
+  #view-external table,
+  #view-data table {
+    font-size: 9.9px !important;
+  }
+  #view-fleetreport table th,
+  #view-fleetreport table td,
+  #view-deficit table th,
+  #view-deficit table td,
+  #view-surplus table th,
+  #view-surplus table td,
+  #view-external table th,
+  #view-external table td {
+    padding: 4px 5px !important;
+  }
+
+  /* شارات الصيانة الحمراء وساعات التوقف والترقيم الدولي بحجم مدمج أنيق */
+  .v87-maint-red-badge {
+    font-size: 9.1px !important;
+    padding: 1px 5px !important;
+    line-height: 1.25 !important;
+  }
+
+  /* 2) إبراز زر إغلاق الشاشة بشكل واضح جداً وعالي التباين عند الاستعراض عندما لا تكون الشاشة مصغرة */
+  .albassami-floating-window:not(.is-win-minimized) .albassami-prominent-close-btn,
+  #pdf-preview-modal .albassami-prominent-close-btn,
+  #wa-queue-modal .albassami-prominent-close-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.35rem !important;
+    width: auto !important;
+    min-width: 96px !important;
+    height: 31px !important;
+    padding: 0 0.85rem !important;
+    border-radius: 0.65rem !important;
+    background: linear-gradient(135deg, #e11d48 0%, #be123c 100%) !important;
+    color: #ffffff !important;
+    border: 2px solid #ffffff !important;
+    box-shadow: 0 0 0 2px #e11d48, 0 5px 14px rgba(190, 18, 60, 0.38) !important;
+    font-size: 11px !important;
+    font-weight: 900 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease !important;
+    z-index: 35 !important;
+  }
+  .albassami-floating-window:not(.is-win-minimized) .albassami-prominent-close-btn:hover,
+  #pdf-preview-modal .albassami-prominent-close-btn:hover,
+  #wa-queue-modal .albassami-prominent-close-btn:hover {
+    background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%) !important;
+    transform: scale(1.04) !important;
+    box-shadow: 0 0 0 2px #be123c, 0 7px 18px rgba(225, 29, 72, 0.5) !important;
+  }
+  /* في وضع التصغير فقط يظهر الزر مدمجاً ومتناسقاً مع الشريط العائم المصغر */
+  .albassami-floating-window.is-win-minimized .albassami-prominent-close-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0.2rem !important;
+    width: auto !important;
+    height: 26px !important;
+    padding: 0 0.55rem !important;
+    border-radius: 0.5rem !important;
+    background: #e11d48 !important;
+    color: #ffffff !important;
+    border: 1px solid #be123c !important;
+    font-size: 10px !important;
+    font-weight: 900 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .albassami-floating-window.is-win-minimized .albassami-prominent-close-btn .v88-close-full-word {
+    display: none !important;
+  }
+}
+</style>
+
+<script id="albassami-v87-v88-maint-clarification-and-ui-controller">
+(function () {
+  /* =========================================================================
+     أولاً (v87): استعادة وتثبيت التوضيح الأحمر للشاحنات المتواجدة بالصيانة مقابل كل شاحنة
+     ========================================================================= */
+  function stripMaintNumericCoreV87(val) {
+    const k = normalizeCodeOrPlateKey(val);
+    if (!k || k === '-') return '';
+    const digits = k.replace(/^[a-z\u0621-\u064A]+/i, '').replace(/^0+/, '');
+    return digits.length >= 3 ? digits : k.replace(/^0+/, '');
+  }
+
+  function extractMaintCleanPairV87(rawCode, rawPlate) {
+    const parsed = typeof extractCleanTruckCodeAndPlate === 'function'
+      ? extractCleanTruckCodeAndPlate(rawCode)
+      : { code: cleanCellStr(rawCode), plate: '' };
+    let code = cleanCellStr(parsed.code || rawCode);
+    let plate = cleanCellStr(rawPlate);
+    if ((!plate || plate === '-') && parsed.plate) plate = cleanCellStr(parsed.plate);
+    if (code && typeof isSaudiPlatePattern === 'function' && isSaudiPlatePattern(code)) {
+      if (!plate || plate === '-') plate = code;
+      code = '';
+    }
+    if (code === '-' || code === '--') code = '';
+    if (plate === '-' || plate === '--') plate = '';
+    return { code, plate };
+  }
+
+  function mergeTripStatusMaintWithActiveListV87() {
+    if (!Array.isArray(state.maintenanceTrucks)) state.maintenanceTrucks = [];
+    if (!Array.isArray(state.dismissedTripMaintCodes)) state.dismissedTripMaintCodes = [];
+
+    const dismissedSet = new Set(
+      state.dismissedTripMaintCodes.map(k => normalizeCodeOrPlateKey(k)).filter(Boolean)
+    );
+    const existingCodes = new Set();
+    const existingNums = new Set();
+
+    state.maintenanceTrucks.forEach(m => {
+      if (!m) return;
+      const pair = extractMaintCleanPairV87(m.truckCode, m.plateNoSnapshot || m.plateNo);
+      const ck = normalizeCodeOrPlateKey(pair.code || m.truckCode);
+      const nk = stripMaintNumericCoreV87(pair.code || m.truckCode);
+      if (ck && ck !== '-') existingCodes.add(ck);
+      if (nk) existingNums.add(nk);
+    });
+
+    const todayDefaultIso = typeof getTodayDefaultDatetimeLocalStr === 'function'
+      ? getTodayDefaultDatetimeLocalStr()
+      : `${state.refDate || getDeviceTodayYMD()}T00:00`;
+
+    let added = 0;
+    (state.tripsRaw || []).forEach((t, idx) => {
+      if (!t || typeof t !== 'object') return;
+      const matchedStatus = typeof getTripMaintenanceStatusMatch === 'function'
+        ? getTripMaintenanceStatusMatch(t)
+        : '';
+      if (!matchedStatus) return;
+
+      const pair = extractMaintCleanPairV87(t.truckCode, t.plateNo);
+      const ck = normalizeCodeOrPlateKey(pair.code || t.truckCode);
+      const nk = stripMaintNumericCoreV87(pair.code || t.truckCode);
+      if (!ck || ck === '-' || dismissedSet.has(ck)) return;
+      if (existingCodes.has(ck) || (nk && existingNums.has(nk))) return;
+
+      existingCodes.add(ck);
+      if (nk) existingNums.add(nk);
+
+      const bestTrip = (typeof window.findMatchedTripForMaintenanceTruck === 'function'
+        ? window.findMatchedTripForMaintenanceTruck(pair.code || t.truckCode)
+        : null) || t;
+      const rawDest = cleanCellStr(bestTrip?.destBranch);
+      const resolvedDest = (rawDest && rawDest !== '-' && !isDateOrNumericNoise(rawDest)) ? rawDest : '-';
+      const hasLastStop = Boolean(bestTrip?.actualDate);
+      const resolvedActualIso = hasLastStop && typeof formatDateForDatetimeLocalInput === 'function'
+        ? formatDateForDatetimeLocalInput(bestTrip.actualDate)
+        : todayDefaultIso;
+
+      let drvName = cleanCellStr(bestTrip?.driverName) || '-';
+      const dCode = cleanCellStr(bestTrip?.driverCode);
+      if (drvName !== '-' && dCode && dCode !== '-' && !drvName.includes(dCode)) {
+        drvName = `${drvName} (${dCode})`;
+      }
+
+      state.maintenanceTrucks.push({
+        id: `maint_auto_${ck}_${Date.now()}_${idx}`,
+        truckCode: pair.code || cleanCellStr(t.truckCode),
+        truckType: bestTrip?.truckCategory === 'سطحة كبيرة' ? 'سطحة كبيرة' : 'نقل سيارات',
+        plateNoSnapshot: pair.plate || cleanCellStr(bestTrip?.plateNo || ''),
+        driverName: drvName,
+        driverCodeSnapshot: (dCode && dCode !== '-') ? dCode : '',
+        tripNoSnapshot: (bestTrip?.tripNo && bestTrip.tripNo !== '-') ? cleanCellStr(bestTrip.tripNo) : '',
+        driverPhone: (bestTrip?.driverPhone && bestTrip.driverPhone !== '-') ? cleanCellStr(bestTrip.driverPhone) : '',
+        destBranchSnapshot: resolvedDest,
+        maintStatus: typeof resolveMaintenanceStatusCategory === 'function'
+          ? resolveMaintenanceStatusCategory(matchedStatus)
+          : 'في الصيانة',
+        workshop: 'صيانة البسامي',
+        location: 'الرياض',
+        customEntryDate: '',
+        actualDateSnapshot: resolvedActualIso,
+        usedTodayFallback: !hasLastStop,
+        autoFromTripStatus: true,
+        fromMaintFile: false,
+        isManualMaint: false,
+        tripStatusText: matchedStatus,
+        addedAt: new Date().toISOString(),
+        addedBy: 'تلقائي (تقرير الرحلات)'
+      });
+      added++;
+    });
+    return added;
+  }
+
+  const origSyncAutoMaint = window.syncAutoMaintenanceTrucksFromTrips;
+  if (typeof origSyncAutoMaint === 'function') {
+    window.syncAutoMaintenanceTrucksFromTrips = function (isNewTripsUpload = false) {
+      const res = origSyncAutoMaint.apply(this, arguments);
+      const extraAdded = mergeTripStatusMaintWithActiveListV87();
+      return (Number(res) || 0) + extraAdded;
+    };
+  }
+
+  window.getTruckMaintenanceInfo = function (truckOrCode) {
+    if (!truckOrCode) return null;
+    const list = Array.isArray(state.maintenanceTrucks) ? state.maintenanceTrucks : [];
+    const isObj = typeof truckOrCode === 'object';
+    const rawCode = isObj ? (truckOrCode.truckCode || '') : String(truckOrCode);
+    const rawPlate = isObj ? (truckOrCode.plateNo || truckOrCode.plateNoSnapshot || '') : '';
+    const pair = extractMaintCleanPairV87(rawCode, rawPlate);
+
+    const targetCk = normalizeCodeOrPlateKey(pair.code || rawCode);
+    const targetNk = stripMaintNumericCoreV87(pair.code || rawCode);
+    let effPlate = pair.plate;
+    if (!effPlate && isObj && typeof window.resolveTruckPlateNo === 'function') {
+      const rp = cleanCellStr(window.resolveTruckPlateNo(truckOrCode));
+      if (rp && rp !== '-') effPlate = rp;
+    }
+    const targetPk = effPlate ? normalizeCodeOrPlateKey(effPlate) : '';
+
+    for (let i = 0; i < list.length; i++) {
+      const m = list[i];
+      if (!m) continue;
+      const mPair = extractMaintCleanPairV87(m.truckCode, m.plateNoSnapshot || m.plateNo);
+      const mCk = normalizeCodeOrPlateKey(mPair.code || m.truckCode);
+      const mNk = stripMaintNumericCoreV87(mPair.code || m.truckCode);
+      const mTk = m.trailerCodeSnapshot ? normalizeCodeOrPlateKey(m.trailerCodeSnapshot) : '';
+      const mPk = mPair.plate ? normalizeCodeOrPlateKey(mPair.plate) : '';
+
+      if (targetCk && targetCk !== '-' && (mCk === targetCk || mTk === targetCk || mPk === targetCk)) {
+        return m;
+      }
+      if (targetNk && (mNk === targetNk || (mTk && stripMaintNumericCoreV87(mTk) === targetNk))) {
+        return m;
+      }
+      if (targetPk && targetPk !== '-' && mPk && mPk === targetPk) {
+        return m;
+      }
+    }
+
+    if (isObj && typeof getTripMaintenanceStatusMatch === 'function') {
+      const stMatch = getTripMaintenanceStatusMatch(truckOrCode);
+      if (stMatch) {
+        const dismissed = Array.isArray(state.dismissedTripMaintCodes)
+          ? state.dismissedTripMaintCodes.some(k => normalizeCodeOrPlateKey(k) === targetCk)
+          : false;
+        if (!dismissed) {
+          return {
+            truckCode: pair.code || cleanCellStr(rawCode) || '-',
+            workshop: 'صيانة البسامي',
+            location: 'الرياض',
+            maintStatus: typeof resolveMaintenanceStatusCategory === 'function'
+              ? resolveMaintenanceStatusCategory(stMatch)
+              : 'في الصيانة'
+          };
+        }
+      }
+    }
+    return null;
+  };
+
+  window.getTruckMaintenanceRedNoteText = function (truckOrCode) {
+    const m = window.getTruckMaintenanceInfo(truckOrCode);
+    if (!m) return '';
+    const st = m.maintStatus === 'Maintenance Check' ? 'Maintenance Check' : 'في الصيانة';
+    return `${st}: ${m.workshop || 'صيانة البسامي'} - ${m.location || 'الرياض'}`;
+  };
+
+  window.renderTruckMaintenanceRedNoteHtml = function (truckOrCode) {
+    const m = window.getTruckMaintenanceInfo(truckOrCode);
+    if (!m) return '';
+    const st = m.maintStatus === 'Maintenance Check' ? 'Maintenance Check' : 'في الصيانة';
+    return `<div class="v87-maint-red-badge inline-flex items-center gap-1 rounded bg-red-50 border border-red-200 font-black text-red-700 whitespace-nowrap">🔧 ${m.workshop || 'صيانة البسامي'} — ${m.location || 'الرياض'}</div>`;
+  };
+
+  const prevProcessV87 = window.processAllData;
+  if (typeof prevProcessV87 === 'function') {
+    window.processAllData = function () {
+      mergeTripStatusMaintWithActiveListV87();
+      return prevProcessV87.apply(this, arguments);
+    };
+  }
+
+  /* =========================================================================
+     ثانياً (v88): إبراز زر إغلاق الشاشة عند الاستعراض + ضمان ظهوره الكامل داخل الشاشة دائماً عندما لا تكون مصغرة
+     ========================================================================= */
+  const FLOATING_PREVIEW_IDS_V88 = [
+    'drilldown-modal',
+    'intl-page-detail-section',
+    'sec-del-proof',
+    'sec-del-express',
+    'sec-del-cars',
+    'sec-del-nearcars',
+    'sec-del-trucks',
+    'sec-del-branch',
+    'sec-del-intl'
+  ];
+
+  function upgradeAllPreviewCloseButtonsV88() {
+    const selectors = [
+      '#drilldown-modal button[onclick*="closeDrilldownModal"]',
+      '#intl-page-detail-section button[onclick*="closeIntlPageDetailFilter"]',
+      'section[id^="sec-del-"] button[onclick*="closeActiveDelayedSection"]',
+      '#pdf-preview-modal button[onclick*="closePdfModal"]',
+      '#wa-queue-modal > div > div:first-child button[onclick*="closeWaQueueModal"]'
+    ];
+    document.querySelectorAll(selectors.join(', ')).forEach(btn => {
+      if (!btn.classList.contains('albassami-prominent-close-btn')) {
+        btn.classList.add('albassami-prominent-close-btn', 'allow-user-edit');
+        btn.title = 'إغلاق شاشة الاستعراض (Esc)';
+      }
+      if (!btn.querySelector('.v88-close-icon')) {
+        btn.innerHTML = `<span class="v88-close-icon text-xs leading-none">✕</span><span>إغلاق<span class="v88-close-full-word"> الشاشة</span></span>`;
+      }
+    });
+  }
+
+  // ضمان بقاء النافذة غير المصغرة وزر الإغلاق في أعلى يسارها داخل حدود الشاشة المرئية 100% دائماً
+  function clampNonMinimizedPreviewWindowInViewportV88(win) {
+    if (!win || win.classList.contains('hidden') || win.classList.contains('is-win-minimized')) return;
+    upgradeAllPreviewCloseButtonsV88();
+
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 800;
+
+    if (win.classList.contains('is-win-maximized')) {
+      win.style.setProperty('left', '7px', 'important');
+      win.style.setProperty('top', `${Math.round(vh * 0.03)}px`, 'important');
+      return;
+    }
+
+    // إذا كان العرض المخصص يدوياً يتجاوز عرض الشاشة الحالية نقلصه ليبقى زر الإغلاق ظاهراً
+    if (win.style.width) {
+      const parsedW = parseFloat(win.style.width);
+      if (Number.isFinite(parsedW) && parsedW > vw - 16) {
+        win.style.width = `${Math.max(320, vw - 16)}px`;
+      }
+    }
+
+    const rect = win.getBoundingClientRect();
+    const w = Math.min(rect.width > 80 ? rect.width : Math.min(1580, vw - 16), vw - 14);
+    const h = rect.height > 60 ? rect.height : Math.min(600, Math.round(vh * 0.82));
+
+    // في الواجهة العربية RTL يقع زر الإغلاق في الجهة اليسرى للنافذة (عند إحداثي left)، لذا نمنع left من النزول تحت 7px أو تجاوز يمين الشاشة
+    const minVisibleLeft = 7;
+    const maxVisibleLeft = Math.max(7, Math.round(vw - w - 7));
+    let targetLeft = Number.isFinite(rect.left) ? Math.round(rect.left) : Math.round((vw - w) / 2);
+    if (targetLeft < minVisibleLeft || targetLeft > maxVisibleLeft) {
+      targetLeft = Math.max(minVisibleLeft, Math.min(maxVisibleLeft, targetLeft));
+    }
+
+    const minVisibleTop = 8;
+    const maxVisibleTop = Math.max(44, Math.round(vh - Math.min(h, 110)));
+    let targetTop = Number.isFinite(rect.top) ? Math.round(rect.top) : 54;
+    if (targetTop < minVisibleTop || targetTop > maxVisibleTop) {
+      targetTop = Math.max(minVisibleTop, Math.min(maxVisibleTop, targetTop));
+    }
+
+    win.style.setProperty('left', `${targetLeft}px`, 'important');
+    win.style.setProperty('top', `${targetTop}px`, 'important');
+    win.style.setProperty('right', 'auto', 'important');
+    win.style.setProperty('bottom', 'auto', 'important');
+  }
+
+  function clampAllVisibleNonMinimizedWindowsV88() {
+    FLOATING_PREVIEW_IDS_V88.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !el.classList.contains('hidden') && !el.classList.contains('is-win-minimized')) {
+        clampNonMinimizedPreviewWindowInViewportV88(el);
+      }
+    });
+  }
+
+  // ربط جميع دوال فتح وتكبير واستعادة نوافذ الاستعراض لضمان وضوح وتمركز زر الإغلاق فوراً
+  [
+    'openDrilldownWithData',
+    'showDrilldown',
+    'showBranchCompletedLoadsDrilldown',
+    'showBranchIndividualCarsDrilldown',
+    'showBranchExternalDrilldown',
+    'showBranchPositionDrilldown',
+    'showBranchTrucksDrilldown',
+    'showSurplusLoadsAndExtDrilldown',
+    'openIncomingBranchesSummaryModal',
+    'openFleetReportCellDrilldown',
+    'showIntlGroupDrilldown'
+  ].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = function () {
+        const res = orig.apply(this, arguments);
+        upgradeAllPreviewCloseButtonsV88();
+        const win = document.getElementById('drilldown-modal');
+        if (win) {
+          clampNonMinimizedPreviewWindowInViewportV88(win);
+          requestAnimationFrame(() => clampNonMinimizedPreviewWindowInViewportV88(win));
+        }
+        return res;
+      };
+    }
+  });
+
+  const origOpenDelayedV88 = window.openDelayedSection;
+  if (typeof origOpenDelayedV88 === 'function') {
+    window.openDelayedSection = function (cat) {
+      const res = origOpenDelayedV88.apply(this, arguments);
+      upgradeAllPreviewCloseButtonsV88();
+      const win = document.getElementById(`sec-del-${cat}`);
+      if (win) {
+        clampNonMinimizedPreviewWindowInViewportV88(win);
+        requestAnimationFrame(() => clampNonMinimizedPreviewWindowInViewportV88(win));
+      }
+      return res;
+    };
+  }
+
+  const origSelectIntlDetailV88 = window.selectIntlPageDetailFilter;
+  if (typeof origSelectIntlDetailV88 === 'function') {
+    window.selectIntlPageDetailFilter = function () {
+      const res = origSelectIntlDetailV88.apply(this, arguments);
+      upgradeAllPreviewCloseButtonsV88();
+      const win = document.getElementById('intl-page-detail-section');
+      if (win) {
+        clampNonMinimizedPreviewWindowInViewportV88(win);
+        requestAnimationFrame(() => clampNonMinimizedPreviewWindowInViewportV88(win));
+      }
+      return res;
+    };
+  }
+
+  ['toggleMinimizeFloatingWindow', 'toggleMaximizeFloatingWindow', 'resetFloatingWindowPosition'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = function (winId) {
+        const res = orig.apply(this, arguments);
+        upgradeAllPreviewCloseButtonsV88();
+        const win = document.getElementById(winId);
+        if (win && !win.classList.contains('is-win-minimized')) {
+          clampNonMinimizedPreviewWindowInViewportV88(win);
+          requestAnimationFrame(() => clampNonMinimizedPreviewWindowInViewportV88(win));
+        }
+        return res;
+      };
+    }
+  });
+
+  window.addEventListener('pointerup', () => {
+    requestAnimationFrame(clampAllVisibleNonMinimizedWindowsV88);
+  });
+  window.addEventListener('resize', () => {
+    requestAnimationFrame(clampAllVisibleNonMinimizedWindowsV88);
+  });
+
+  function initV87AndV88() {
+    upgradeAllPreviewCloseButtonsV88();
+    mergeTripStatusMaintWithActiveListV87();
+    if (typeof window.processAllData === 'function') window.processAllData();
+    if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
+    if (typeof window.renderInternationalSection === 'function') window.renderInternationalSection();
+    if (typeof window.renderActiveDelayedTables === 'function') window.renderActiveDelayedTables();
+    if (typeof window.renderFleetReportPage === 'function') window.renderFleetReportPage();
+    window.dispatchEvent(new Event('resize'));
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initV87AndV88, 220));
+  } else {
+    setTimeout(initV87AndV88, 220);
   }
 })();
 </script>
