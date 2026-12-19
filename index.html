@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v89-20261219" />
+<meta name="albassami-build-id" content="v90-20261219" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -23773,19 +23773,53 @@ initV81SequentialWa();
   }
 })();
 </script>
-<!-- تحديث واستبدال شاحنات (صيانة البسامي) بالكامل عند رفع ملف جديد مع حماية الورش الخارجية (v89) -->
-<script id="albassami-v89-maint-upload-replace-fix">
+<!-- تثبيت شاحنات الصيانة ومنع اختفائها + تحديث صيانة البسامي عند رفع ملف جديد مع حماية الورش الخارجية (v90) -->
+<script id="albassami-v90-maint-persistence-and-sync-fix">
 (function () {
   window.__v89MaintControllerActive = true;
+  const MAINT_STAMP_KEY_V90 = 'bassami_maint_updated_ms_v90';
+  const MAINT_CLEARED_KEY_V90 = 'bassami_maint_explicit_clear_v90';
 
-  function stripMaintCoreV89(val) {
+  function getLocalMaintStampV90() {
+    try {
+      return Math.max(
+        Number(state.maintUpdatedMs) || 0,
+        Number(localStorage.getItem(MAINT_STAMP_KEY_V90)) || 0,
+        Number(state.fileMeta?.maint?.uploadedAtMs) || 0
+      );
+    } catch (e) {
+      return Math.max(Number(state.maintUpdatedMs) || 0, Number(state.fileMeta?.maint?.uploadedAtMs) || 0);
+    }
+  }
+
+  function setLocalMaintStampV90(ms, explicitlyCleared = false) {
+    const ts = Number(ms) || Date.now();
+    state.maintUpdatedMs = ts;
+    state.maintExplicitlyCleared = Boolean(explicitlyCleared);
+    try {
+      localStorage.setItem(MAINT_STAMP_KEY_V90, String(ts));
+      localStorage.setItem(MAINT_CLEARED_KEY_V90, explicitlyCleared ? '1' : '0');
+    } catch (e) {}
+    return ts;
+  }
+
+  function isLocalMaintExplicitlyClearedV90() {
+    try {
+      if (typeof state.maintExplicitlyCleared === 'boolean') return state.maintExplicitlyCleared;
+      return localStorage.getItem(MAINT_CLEARED_KEY_V90) === '1';
+    } catch (e) {
+      return Boolean(state.maintExplicitlyCleared);
+    }
+  }
+
+  function stripMaintCoreV90(val) {
     const k = normalizeCodeOrPlateKey(val);
     if (!k || k === '-') return '';
     const digits = k.replace(/^[a-z\u0621-\u064A]+/i, '').replace(/^0+/, '');
     return digits.length >= 3 ? digits : k.replace(/^0+/, '');
   }
 
-  function extractCleanCodePlateV89(rawCode, rawPlate) {
+  function extractCleanCodePlateV90(rawCode, rawPlate) {
     const parsed = typeof extractCleanTruckCodeAndPlate === 'function'
       ? extractCleanTruckCodeAndPlate(rawCode)
       : { code: cleanCellStr(rawCode), plate: '' };
@@ -23801,8 +23835,7 @@ initV81SequentialWa();
     return { code, plate };
   }
 
-  // حماية الورش الخارجية فقط (صيانة الزاهد / صيانة اسكانيا) عند تفعيل خيار الحماية، أما (صيانة البسامي) فتُستبدل بالكامل عند رفع ملف جديد
-  function isProtectedExternalWorkshopV89(m) {
+  function isProtectedExternalWorkshopV90(m) {
     if (!m || typeof m !== 'object') return false;
     const ws = cleanCellStr(m.workshop);
     const isExternal = Boolean(ws && ws !== 'صيانة البسامي');
@@ -23810,17 +23843,17 @@ initV81SequentialWa();
     return state.protectExternalMaint !== false;
   }
 
-  function bumpMaintSyncTimestampV89(nowMs, countVal, isCleared = false, authority = '') {
-    const ts = Number(nowMs) || Date.now();
+  function bumpMaintSyncMetaV90(nowMs, countVal, isCleared = false, authority = '') {
+    const ts = setLocalMaintStampV90(nowMs, isCleared);
     if (!state.fileMeta || typeof state.fileMeta !== 'object') {
       state.fileMeta = { trips: null, intl: null, cars: null, ext: null, maint: null };
     }
     const prevMeta = state.fileMeta.maint || {};
     state.fileMeta.maint = {
       ...prevMeta,
-      name: prevMeta.name || 'تحديث الصيانة',
+      name: isCleared ? '' : (prevMeta.name || 'تحديث الصيانة'),
       count: Number(countVal) || 0,
-      uploadedAt: prevMeta.uploadedAt || (typeof buildExcelUploadTimestamp === 'function' ? buildExcelUploadTimestamp(new Date(ts)) : ''),
+      uploadedAt: isCleared ? '' : (prevMeta.uploadedAt || (typeof buildExcelUploadTimestamp === 'function' ? buildExcelUploadTimestamp(new Date(ts)) : '')),
       uploadedAtMs: ts,
       cleared: Boolean(isCleared),
       activeAuthority: authority || prevMeta.activeAuthority || ''
@@ -23834,127 +23867,100 @@ initV81SequentialWa();
     }
   }
 
-  function hasAuthoritativeMaintFileV89() {
-    const fm = state.fileMeta?.maint;
-    if (!fm) return false;
-    if (fm.activeAuthority === 'trips_file') return false;
-    if (fm.activeAuthority === 'maint_file') return true;
-    const maintMs = Number(fm.uploadedAtMs) || 0;
-    const tripsMs = Number(state.fileMeta?.trips?.uploadedAtMs) || 0;
-    if (fm.cleared && maintMs >= tripsMs && maintMs > 0) return true;
-    if (Number(fm.count) > 0 && !fm.cleared && (maintMs >= tripsMs || tripsMs === 0)) return true;
-    return Array.isArray(state.maintenanceTrucks) && state.maintenanceTrucks.some(m => m && m.fromMaintFile);
-  }
-
-  // توسعة فحص حالة المركبة في ملف الصيانة مع استبعاد أي مركبة مسجل لها خروج فعلي مكتمل
-  const origIsVehicleInMaintV89 = window.isVehicleStateInMaintenance;
+  // 1) فحص مرن وشامل لحالة المركبة في ملف الصيانة (دون استبعاد الصفوف بسبب عمود تاريخ الخروج المتوقع/السابق)
+  const origIsVehicleInMaintV90 = window.isVehicleStateInMaintenance;
   window.isVehicleStateInMaintenance = function (val) {
     const raw = cleanCellStr(val);
     if (!raw || raw === '-') return false;
-    if (typeof origIsVehicleInMaintV89 === 'function' && origIsVehicleInMaintV89(raw)) return true;
     const lowEn = raw.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
     const normAr = normalizeArabicText(raw);
     if (
       lowEn.includes('out of maintenance') ||
       lowEn.includes('post maintenance') ||
+      lowEn === 'ready' ||
+      lowEn === 'in service' ||
+      lowEn === 'active' ||
+      lowEn === 'available' ||
       normAr.includes('خارج الصيانه') ||
       normAr.includes('تمت الصيانه') ||
-      normAr.includes('انتهت الصيانه')
+      normAr.includes('انتهت الصيانه') ||
+      normAr === 'جاهز' ||
+      normAr === 'جاهزه' ||
+      normAr === 'في العمل' ||
+      normAr === 'بالعمل'
     ) {
       return false;
     }
+    if (typeof origIsVehicleInMaintV90 === 'function' && origIsVehicleInMaintV90(raw)) return true;
     return (
-      normAr.includes('بالصيانه') ||
-      normAr.includes('في الصيانه') ||
-      normAr.includes('تحت الصيانه') ||
-      normAr.includes('داخل الصيانه') ||
-      normAr.includes('فحص صيانه') ||
-      normAr.includes('فحص الصيانه')
+      /\bmaintenance\b/.test(lowEn) ||
+      lowEn.includes('workshop') ||
+      lowEn.includes('under repair') ||
+      lowEn.includes('in repair') ||
+      normAr.includes('صيانه') ||
+      normAr.includes('ورشه') ||
+      normAr.includes('اصلاح') ||
+      normAr.includes('فحص')
     );
   };
 
-  function isMaintRowAlreadyExitedWorkshopV89(src, nowSysMs) {
-    if (!src || typeof src !== 'object') return false;
-    const rawExit = cleanCellStr(getExactOrBestCol(
-      src,
-      ['تاريخ الخروج', 'وقت الخروج', 'تاريخ خروج الورشة', 'تاريخ الانتهاء', 'Exit Date', 'Check Out Date', 'Out Date'],
-      ['تاريخ الخروج', 'وقت الخروج', 'خروج الورشه', 'exit date', 'check out']
-    ));
-    if (!rawExit || rawExit === '-' || rawExit === '--' || rawExit === '0') return false;
-    const low = rawExit.toLowerCase();
-    if (low === 'false' || low === 'none' || low === 'null' || low === 'na' || low === 'n/a') return false;
-    const exitDt = parseAnyDate(rawExit);
-    if (!exitDt || isNaN(exitDt.getTime())) return false;
-    // إذا كان تاريخ الخروج في المستقبل فهذا تاريخ خروج متوقع والمركبة لا تزال بالصيانة
-    if (exitDt.getTime() > nowSysMs + 60000) return false;
-    const rawEntry = getExactOrBestCol(
-      src,
-      ['تاريخ الإدخال', 'تاريخ اﻹدخال', 'تاريخ الادخال', 'وقت الإدخال', 'وقت الادخال', 'Entry Date', 'Check In Date', 'Admission Date', 'In Date'],
-      ['تاريخ الادخال', 'تاريخ الاإدخال', 'وقت الادخال', 'entry date', 'check in']
-    );
-    const entryDt = parseAnyDate(rawEntry);
-    if (entryDt && !isNaN(entryDt.getTime()) && exitDt.getTime() < entryDt.getTime()) {
-      return false;
-    }
-    return true;
-  }
-
-  // 1) تحسين قراءة ملف الصيانة لاختيار أحدث إذن دخول مفتوح واستبعاد ما سُجّل له تاريخ خروج فعلي
-  window.__lastMaintSheetMetaV89 = { totalRows: 0, hasMaintHeaders: false, mappedCount: 0 };
-  const prevMapMaintRowsV89 = window.mapMaintFileRows;
-  if (typeof prevMapMaintRowsV89 === 'function') {
+  // 2) قراءة ملف شاحنات الصيانة بالكامل وترتيب الأحدث تاريخ إدخال والأذونات المفتوحة أولاً دون إسقاط أي شاحنة بحالة صيانة
+  const prevMapMaintRowsV90 = window.mapMaintFileRows;
+  if (typeof prevMapMaintRowsV90 === 'function') {
     window.mapMaintFileRows = function (rawList) {
-      const rows = Array.isArray(rawList) ? rawList : [];
-      let hasMaintHeaders = false;
-      if (rows.length > 0) {
-        const sample = rows[0]?.rawRow || rows[0] || {};
-        const hdrs = Array.isArray(sample.__rawHeaders) ? sample.__rawHeaders : Object.keys(sample);
-        hasMaintHeaders = hdrs.some(h => {
-          const nk = normalizeArabicText(h);
-          return nk.includes('حاله المركب') || nk.includes('استيكر الشاحن') || nk.includes('تاريخ الادخال') || nk.includes('اذن دخول للورشه') || nk.includes('vehicle status');
-        });
-      }
+      const rows = (Array.isArray(rawList) ? rawList : []).filter(r => !isSummaryTotalRow(r));
+      if (!rows.length) return [];
 
-      const nowSysMs = Date.now();
-      const nonExitedRows = rows.filter(r => {
+      // فحص ما إذا كان الملف يحتوي أصلاً على عمود حالة المركبة/الشاحنة؛ إذا كان الملف مخصصاً للصيانة بدون عمود حالة نعتمد جميع شاحناته كـ (في الصيانة)
+      const statusExactCols = ['حالة المركبة', 'حاله المركبه', 'حالة الشاحنة', 'حاله الشاحنه', 'Vehicle Status', 'Vehicle State', 'Truck Status', 'Status', 'State'];
+      const statusPartCols = ['حاله المركب', 'حاله الشاحن', 'vehicle status', 'vehicle state', 'status'];
+      const anyRowHasStatusVal = rows.some(r => {
         const src = r?.rawRow || r;
-        return !isMaintRowAlreadyExitedWorkshopV89(src, nowSysMs);
+        return Boolean(cleanCellStr(getExactOrBestCol(src, statusExactCols, statusPartCols)));
       });
 
-      // إذا كانت هناك صفوف مفتوحة نعتمدها، وترتيب الأحدث تاريخ إدخال أولاً قبل منع التكرار
-      const candidatePool = nonExitedRows.length > 0 ? nonExitedRows : [];
-      const prioritizedRows = [...candidatePool].sort((a, b) => {
+      const preparedRows = anyRowHasStatusVal
+        ? rows
+        : rows.map(r => {
+            const src = r?.rawRow || r;
+            return { ...src, 'حالة المركبة': 'Maintenance', __rowArr: src.__rowArr };
+          });
+
+      // ترتيب الصفوف بحيث تأتي الصفوف بدون تاريخ خروج والأحدث تاريخ إدخال أولاً عند وجود تكرار لنفس الشاحنة، دون حذف أي صف صالح
+      const prioritizedRows = [...preparedRows].sort((a, b) => {
         const sA = a?.rawRow || a || {};
         const sB = b?.rawRow || b || {};
+        const exitA = cleanCellStr(getExactOrBestCol(sA, ['تاريخ الخروج', 'وقت الخروج', 'Exit Date', 'Check Out Date', 'Out Date'], ['تاريخ الخروج', 'وقت الخروج', 'exit date', 'check out']));
+        const exitB = cleanCellStr(getExactOrBestCol(sB, ['تاريخ الخروج', 'وقت الخروج', 'Exit Date', 'Check Out Date', 'Out Date'], ['تاريخ الخروج', 'وقت الخروج', 'exit date', 'check out']));
+        const openA = (!exitA || exitA === '-') ? 1 : 0;
+        const openB = (!exitB || exitB === '-') ? 1 : 0;
+        if (openB !== openA) return openB - openA;
         const dtA = parseAnyDate(getExactOrBestCol(sA, ['تاريخ الإدخال', 'تاريخ اﻹدخال', 'تاريخ الادخال', 'Entry Date'], ['تاريخ الادخال', 'entry date']))?.getTime() || 0;
         const dtB = parseAnyDate(getExactOrBestCol(sB, ['تاريخ الإدخال', 'تاريخ اﻹدخال', 'تاريخ الادخال', 'Entry Date'], ['تاريخ الادخال', 'entry date']))?.getTime() || 0;
         return dtB - dtA;
       });
 
-      const mapped = prevMapMaintRowsV89.call(this, prioritizedRows) || [];
-      window.__lastMaintSheetMetaV89 = {
-        totalRows: rows.length,
-        hasMaintHeaders,
-        mappedCount: mapped.length
-      };
-      return mapped;
+      return prevMapMaintRowsV90.call(this, prioritizedRows) || [];
     };
   }
 
-  // 2) عند رفع ملف صيانة جديد: حذف جميع شاحنات (صيانة البسامي) القديمة بالكامل واستبدالها بالملف الجديد حصراً
+  // 3) عند رفع ملف صيانة جديد: استبدال شاحنات (صيانة البسامي) القديمة بالملف الجديد فقط، مع حماية الورش الخارجية ومنع اختفاء البيانات
   window.syncMaintFileIntoMaintenanceTrucks = function (mappedMaintRows) {
     const nowMs = Date.now();
     if (!Array.isArray(state.maintenanceTrucks)) state.maintenanceTrucks = [];
     const incomingList = Array.isArray(mappedMaintRows) ? mappedMaintRows : [];
 
+    // حماية ضد المسح العرضي إذا استُدعيت الدالة بقائمة فارغة غير مقصودة
+    if (!incomingList.length) return;
+
     state.dismissedTripMaintCodes = [];
-    const keptExternal = state.maintenanceTrucks.filter(m => isProtectedExternalWorkshopV89(m));
+    const keptExternal = state.maintenanceTrucks.filter(m => isProtectedExternalWorkshopV90(m));
     const extKeys = new Set();
     const extNums = new Set();
     keptExternal.forEach(m => {
-      const pair = extractCleanCodePlateV89(m.truckCode, m.plateNoSnapshot || m.plateNo);
+      const pair = extractCleanCodePlateV90(m.truckCode, m.plateNoSnapshot || m.plateNo);
       const ck = normalizeCodeOrPlateKey(pair.code || m.truckCode);
-      const nk = stripMaintCoreV89(pair.code || m.truckCode);
+      const nk = stripMaintCoreV90(pair.code || m.truckCode);
       if (ck && ck !== '-') extKeys.add(ck);
       if (nk) extNums.add(nk);
     });
@@ -23968,10 +23974,10 @@ initV81SequentialWa();
 
     incomingList.forEach((item, idx) => {
       if (!item) return;
-      const pair = extractCleanCodePlateV89(item.truckCode, item.plateNoSnapshot);
+      const pair = extractCleanCodePlateV90(item.truckCode, item.plateNoSnapshot);
       const cleanCode = pair.code || cleanCellStr(item.truckCode);
       const ck = normalizeCodeOrPlateKey(cleanCode);
-      const nk = stripMaintCoreV89(cleanCode);
+      const nk = stripMaintCoreV90(cleanCode);
       if (!cleanCode || cleanCode === '-' || !ck || seenNewKeys.has(ck)) return;
       if (extKeys.has(ck) || (nk && extNums.has(nk))) return;
       seenNewKeys.add(ck);
@@ -24008,80 +24014,51 @@ initV81SequentialWa();
     });
 
     state.maintenanceTrucks = [...keptExternal, ...freshBassami];
-    bumpMaintSyncTimestampV89(nowMs, freshBassami.length, freshBassami.length === 0, 'maint_file');
+    bumpMaintSyncMetaV90(nowMs, freshBassami.length, false, 'maint_file');
+    if (typeof dbSet === 'function') {
+      dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks);
+    }
   };
 
-  // دعم رفع ملف صيانة جديد خالٍ من مركبات نشطة بالصيانة (لتصفير صيانة البسامي القديمة عند خروج جميع الشاحنات)
-  const origHandleExcelUploadV89 = window.handleExcelUpload;
-  if (typeof origHandleExcelUploadV89 === 'function') {
-    window.handleExcelUpload = async function (event, kind) {
-      const file = event?.target?.files?.[0];
-      if (kind === 'maint') {
-        window.__lastMaintSheetMetaV89 = { totalRows: 0, hasMaintHeaders: false, mappedCount: -1 };
+  function tripsHaveExplicitTruckStatusColumnV90(tripsList) {
+    const list = Array.isArray(tripsList) ? tripsList : [];
+    for (let i = 0; i < Math.min(list.length, 60); i++) {
+      const tr = list[i];
+      if (!tr) continue;
+      if (cleanCellStr(tr.truckStatus)) return true;
+      const src = tr.rawRow;
+      if (src && typeof src === 'object') {
+        const hdrs = Array.isArray(src.__rawHeaders) ? src.__rawHeaders : Object.keys(src);
+        const hasCol = hdrs.some(h => {
+          const nk = normalizeArabicText(h);
+          if (nk.includes('حاله الرحل') || nk.includes('trip status') || nk.includes('trip state')) return false;
+          return nk.includes('حاله الشاحن') || nk.includes('الشاحنه/الحال') ||
+            nk.includes('حاله المركب') || nk.includes('المركبه/الحال') ||
+            nk.includes('truck status') || nk.includes('vehicle status') ||
+            nk.includes('truck state') || nk.includes('vehicle state');
+        });
+        if (hasCol) return true;
       }
-      const res = await origHandleExcelUploadV89.apply(this, arguments);
-      if (kind === 'maint' && state.fileMeta?.maint && !state.fileMeta.maint.cleared) {
-        state.fileMeta.maint.activeAuthority = 'maint_file';
-      }
-      if (
-        kind === 'maint' &&
-        file &&
-        window.__lastMaintSheetMetaV89.totalRows > 0 &&
-        window.__lastMaintSheetMetaV89.hasMaintHeaders &&
-        window.__lastMaintSheetMetaV89.mappedCount === 0
-      ) {
-        const nowUp = new Date();
-        const nowMs = nowUp.getTime();
-        const stamp = typeof buildExcelUploadTimestamp === 'function' ? buildExcelUploadTimestamp(nowUp) : '';
-        window.syncMaintFileIntoMaintenanceTrucks([]);
-        state.fileMeta.maint = {
-          name: file.name,
-          count: 0,
-          uploadedAt: stamp,
-          uploadedAtMs: nowMs,
-          cleared: true,
-          activeAuthority: 'maint_file'
-        };
-        if (typeof updateUploadStatusLabels === 'function') updateUploadStatusLabels();
-        if (typeof window.processAllData === 'function') window.processAllData();
-        if (typeof window.renderFleetReportPage === 'function') window.renderFleetReportPage();
-        if (typeof window.renderDelayedPage === 'function') window.renderDelayedPage();
-        if (typeof persistActiveDataset === 'function') await persistActiveDataset(true);
-        showToast(`✅ تم تحديث ملف الصيانة (${file.name}) — تم إخراج الشاحنات السابقة ولا توجد مركبات حالياً في صيانة البسامي`);
-      }
-      return res;
-    };
+    }
+    return false;
   }
 
-  // عند حذف ملف الصيانة يدوياً من تبويب الرفع: حذف كل سجلات صيانة البسامي المرتبطة بالملف ومنع إعادة سحب القديم تلقائياً
-  const origClearSingleFileV89 = window.clearSingleUploadedFile;
-  if (typeof origClearSingleFileV89 === 'function') {
-    window.clearSingleUploadedFile = async function (kind) {
-      if (kind === 'maint') {
-        const clearMs = Date.now();
-        state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m => isProtectedExternalWorkshopV89(m));
-        bumpMaintSyncTimestampV89(clearMs, 0, true, 'maint_file');
-      }
-      const res = await origClearSingleFileV89.apply(this, arguments);
-      if (kind === 'maint' && state.fileMeta?.maint) {
-        state.fileMeta.maint.activeAuthority = 'maint_file';
-        state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m => isProtectedExternalWorkshopV89(m));
-        if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
-        if (typeof window.renderActiveDelayedTables === 'function') window.renderActiveDelayedTables();
-        if (typeof persistActiveDataset === 'function') await persistActiveDataset(true);
-      }
-      return res;
-    };
-  }
-
-  // 3) مزامنة بيان الرحلات: استبدال شاحنات (صيانة البسامي) القديمة عند رفع بيان رحلات جديد دون إعادة القديم
+  // 4) مزامنة بيان الرحلات: عدم حذف شاحنات (ملف الصيانة المستقل) أو (المضافة يدوياً) أبداً عند رفع بيان الرحلات!
   window.syncAutoMaintenanceTrucksFromTrips = function (isNewTripsUpload = false) {
     if (!Array.isArray(state.maintenanceTrucks)) state.maintenanceTrucks = [];
     if (!Array.isArray(state.dismissedTripMaintCodes)) state.dismissedTripMaintCodes = [];
 
-    const maintFileIsAuthority = hasAuthoritativeMaintFileV89();
+    const hasUploadedMaintFileRecords = state.maintenanceTrucks.some(m =>
+      m && m.fromMaintFile && cleanCellStr(m.workshop) === 'صيانة البسامي'
+    ) || Boolean(
+      state.fileMeta?.maint &&
+      !state.fileMeta.maint.cleared &&
+      Number(state.fileMeta.maint.count) > 0 &&
+      state.maintenanceTrucks.some(m => m && m.fromMaintFile)
+    );
 
-    if (!isNewTripsUpload && maintFileIsAuthority) {
+    // إذا كان هناك ملف صيانة مرفوع، نحافظ على جميع شاحناته 100% ونكتفي بتحديث بيانات السائق/فرع الوصول من الرحلات دون حذف أي شاحنة صيانة
+    if (hasUploadedMaintFileRecords) {
       state.maintenanceTrucks.forEach(m => {
         if (!m || !m.fromMaintFile) return;
         const bestTrip = typeof window.findMatchedTripForMaintenanceTruck === 'function'
@@ -24090,76 +24067,59 @@ initV81SequentialWa();
         if (!bestTrip) return;
         const rawDest = cleanCellStr(bestTrip.destBranch);
         if (rawDest && rawDest !== '-' && !isDateOrNumericNoise(rawDest)) m.destBranchSnapshot = rawDest;
+        const rawOrig = cleanCellStr(bestTrip.originBranch);
+        if (rawOrig && rawOrig !== '-' && !isDateOrNumericNoise(rawOrig)) m.originBranchSnapshot = rawOrig;
         if ((!m.driverName || m.driverName === '-') && bestTrip.driverName && bestTrip.driverName !== '-') {
           m.driverName = formatDriverNameWithCode({ driverName: cleanCellStr(bestTrip.driverName), driverCode: cleanCellStr(bestTrip.driverCode), truckCode: m.truckCode });
         }
+        if (!m.driverCodeSnapshot && bestTrip.driverCode && bestTrip.driverCode !== '-') {
+          m.driverCodeSnapshot = cleanCellStr(bestTrip.driverCode);
+        }
         if (!m.driverPhone && bestTrip.driverPhone && bestTrip.driverPhone !== '-') {
           m.driverPhone = cleanCellStr(bestTrip.driverPhone);
+        }
+        if (!m.tripNoSnapshot && bestTrip.tripNo && bestTrip.tripNo !== '-') {
+          m.tripNoSnapshot = cleanCellStr(bestTrip.tripNo);
         }
       });
       return 0;
     }
 
-    const tripsList = Array.isArray(state.tripsRaw) ? state.tripsRaw : [];
-    const reportMaintMap = new Map();
-    const reportActiveOutSet = new Set();
+    // إذا قام المستخدم بحذف ملف الصيانة يدوياً ولم يرفع ملف رحلات جديد، لا نُعيد السحب التلقائي من الرحلات القديمة
+    if (!isNewTripsUpload && isLocalMaintExplicitlyClearedV90() && state.fileMeta?.maint?.cleared) {
+      return 0;
+    }
 
+    const tripsList = Array.isArray(state.tripsRaw) ? state.tripsRaw : [];
+    if (!tripsList.length) return 0;
+
+    const reportMaintMap = new Map();
     tripsList.forEach(t => {
       if (!t || typeof t !== 'object') return;
-      const pair = extractCleanCodePlateV89(t.truckCode, t.plateNo);
+      const pair = extractCleanCodePlateV90(t.truckCode, t.plateNo);
       const cleanCode = pair.code || cleanCellStr(t.truckCode);
       const ck = normalizeCodeOrPlateKey(cleanCode);
-      const nk = stripMaintCoreV89(cleanCode);
-      if (!cleanCode || cleanCode === '-' || !ck) return;
+      const nk = stripMaintCoreV90(cleanCode);
+      if (!cleanCode || cleanCode === '-' || !ck || reportMaintMap.has(ck)) return;
 
       const matchedStatus = typeof getTripMaintenanceStatusMatch === 'function'
         ? getTripMaintenanceStatusMatch(t)
         : '';
       if (matchedStatus) {
-        if (!reportMaintMap.has(ck)) {
-          reportMaintMap.set(ck, { trip: t, matchedStatus, cleanCode, plate: pair.plate, nk });
-        }
-      } else {
-        const rawTrkSt = cleanCellStr(t.truckStatus);
-        const tripStNorm = normalizeArabicText(t.status || '');
-        const isOnRoadNow = tripStNorm.includes('في الطريق') || tripStNorm.includes('بالطريق') || tripStNorm.includes('in transit');
-        if ((rawTrkSt && rawTrkSt !== '-') || isOnRoadNow) {
-          reportActiveOutSet.add(ck);
-          if (nk) reportActiveOutSet.add(`NUM_${nk}`);
-        }
+        reportMaintMap.set(ck, { trip: t, matchedStatus, cleanCode, plate: pair.plate, nk });
       }
     });
 
     if (isNewTripsUpload) {
       state.dismissedTripMaintCodes = [];
-      const nowMs = Date.now();
-      const maintMeta = state.fileMeta?.maint;
-      const maintUploadedMs = Number(maintMeta?.uploadedAtMs) || 0;
-      const hasRecentFreshMaintFile = Boolean(
-        maintMeta &&
-        !maintMeta.cleared &&
-        Number(maintMeta.count) > 0 &&
-        maintUploadedMs > 0 &&
-        (nowMs - maintUploadedMs) < 15 * 60 * 1000
-      );
-
-      if (hasRecentFreshMaintFile && reportMaintMap.size === 0) {
-        // إذا تم رفع ملف الصيانة المستقل قبل دقائق قليلة فقط وملف الرحلات لا يتضمن حالات صيانة، نكتفي بإخراج أي شاحنة ظهرت في الطريق بالرحلات الجديدة
-        state.maintenanceTrucks = state.maintenanceTrucks.filter(m => {
-          if (isProtectedExternalWorkshopV89(m)) return true;
-          const pair = extractCleanCodePlateV89(m?.truckCode, m?.plateNoSnapshot || m?.plateNo);
-          const ck = normalizeCodeOrPlateKey(pair.code || m?.truckCode);
-          const nk = stripMaintCoreV89(pair.code || m?.truckCode);
-          if (reportActiveOutSet.has(ck) || (nk && reportActiveOutSet.has(`NUM_${nk}`))) return false;
-          return true;
-        });
-        bumpMaintSyncTimestampV89(nowMs, state.maintenanceTrucks.filter(m => m?.fromMaintFile).length, false, 'maint_file');
-        return 0;
+      const hasExplicitStatusCol = tripsHaveExplicitTruckStatusColumnV90(tripsList);
+      if (reportMaintMap.size > 0 || hasExplicitStatusCol) {
+        // استبدال الشاحنات المسحوبة تلقائياً من ملف الرحلات القديم فقط، مع الحفاظ على المضافة يدوياً والورش الخارجية
+        state.maintenanceTrucks = state.maintenanceTrucks.filter(m =>
+          isProtectedExternalWorkshopV90(m) || Boolean(m?.isManualMaint) || Boolean(m?.fromMaintFile)
+        );
+        setLocalMaintStampV90(Date.now(), false);
       }
-
-      // استبدال جميع شاحنات (صيانة البسامي) القديمة بالكامل بما ورد في الملف الجديد فقط مع حماية الورش الخارجية
-      state.maintenanceTrucks = state.maintenanceTrucks.filter(m => isProtectedExternalWorkshopV89(m));
-      bumpMaintSyncTimestampV89(nowMs, reportMaintMap.size, reportMaintMap.size === 0, 'trips_file');
     }
 
     const dismissedSet = new Set(
@@ -24169,9 +24129,9 @@ initV81SequentialWa();
     const existingNums = new Set();
     state.maintenanceTrucks.forEach(m => {
       if (!m) return;
-      const pair = extractCleanCodePlateV89(m.truckCode, m.plateNoSnapshot || m.plateNo);
+      const pair = extractCleanCodePlateV90(m.truckCode, m.plateNoSnapshot || m.plateNo);
       const ck = normalizeCodeOrPlateKey(pair.code || m.truckCode);
-      const nk = stripMaintCoreV89(pair.code || m.truckCode);
+      const nk = stripMaintCoreV90(pair.code || m.truckCode);
       if (ck && ck !== '-') existingKeys.add(ck);
       if (nk) existingNums.add(nk);
     });
@@ -24233,13 +24193,95 @@ initV81SequentialWa();
       addedCount++;
     });
 
-    if (addedCount > 0 && !isNewTripsUpload) {
-      bumpMaintSyncTimestampV89(Date.now(), state.maintenanceTrucks.length, false, 'trips_file');
+    if (addedCount > 0) {
+      setLocalMaintStampV90(Date.now(), false);
+      if (typeof dbSet === 'function') {
+        dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks);
+      }
     }
     return addedCount;
   };
 
-  // 4) ربط التوضيح الأحمر مقابل كل شاحنة بقائمة الصيانة النشطة والمعتمدة حصراً حتى يختفي فوراً عن الشاحنات التي خرجت من الصيانة
+  // 5) تحصين الحفظ والمزامنة السحابية (Cloud Sync) حتى لا تستبدل شاحنات الصيانة بقائمة فارغة [] بعد 30 ثانية!
+  const origBuildPayloadV90 = window.buildFullPersistentPayload;
+  if (typeof origBuildPayloadV90 === 'function') {
+    window.buildFullPersistentPayload = function () {
+      const p = origBuildPayloadV90.apply(this, arguments);
+      if (p && typeof p === 'object') {
+        p.maintUpdatedMs = getLocalMaintStampV90();
+        p.maintExplicitlyCleared = isLocalMaintExplicitlyClearedV90();
+      }
+      return p;
+    };
+  }
+
+  const origRestorePayloadV90 = window.restorePayloadIntoState;
+  if (typeof origRestorePayloadV90 === 'function') {
+    window.restorePayloadIntoState = async function (data, showNotification = false) {
+      if (!data || typeof data !== 'object') {
+        return await origRestorePayloadV90.apply(this, arguments);
+      }
+
+      const memMaint = Array.isArray(state.maintenanceTrucks) ? [...state.maintenanceTrucks] : [];
+      const dedicatedMaint = typeof dbGet === 'function' ? await dbGet(STORAGE_KEYS.MAINTENANCE_TRUCKS) : null;
+      const localBaseline = memMaint.length > 0
+        ? memMaint
+        : (Array.isArray(dedicatedMaint) ? dedicatedMaint : []);
+      const prevMaintMeta = state.fileMeta?.maint ? { ...state.fileMeta.maint } : null;
+
+      const incomingMaint = Array.isArray(data.maintenanceTrucks) ? data.maintenanceTrucks : [];
+      const localMaintMs = getLocalMaintStampV90();
+      const cloudMaintMs = Math.max(
+        Number(data.maintUpdatedMs) || 0,
+        Number(data.fileMeta?.maint?.uploadedAtMs) || 0
+      );
+
+      // لا نسمح لقائمة سحابية فارغة بمسح شاحنات الصيانة المحلية إلا إذا تم مسح ملف الصيانة يدوياً وبوقت أحدث
+      const incomingExplicitlyCleared = Boolean(
+        (data.maintExplicitlyCleared === true || (data.fileMeta?.maint?.cleared === true && !cleanCellStr(data.fileMeta?.maint?.name))) &&
+        cloudMaintMs >= localMaintMs &&
+        cloudMaintMs > 0
+      );
+
+      let resolvedMaint = incomingMaint;
+      let keepLocalMaintMeta = false;
+
+      if (isLocalMaintExplicitlyClearedV90() && localMaintMs > cloudMaintMs && memMaint.length === 0) {
+        resolvedMaint = [];
+        keepLocalMaintMeta = true;
+      } else if (localMaintMs > cloudMaintMs && localBaseline.length > 0) {
+        resolvedMaint = localBaseline;
+        keepLocalMaintMeta = true;
+      } else if (!incomingMaint.length && localBaseline.length > 0 && !incomingExplicitlyCleared) {
+        resolvedMaint = localBaseline;
+        keepLocalMaintMeta = true;
+      }
+
+      if (cloudMaintMs > localMaintMs && (incomingMaint.length > 0 || incomingExplicitlyCleared)) {
+        setLocalMaintStampV90(cloudMaintMs, incomingExplicitlyCleared);
+      }
+
+      const patchedData = { ...data, maintenanceTrucks: resolvedMaint };
+      if (keepLocalMaintMeta && prevMaintMeta && patchedData.fileMeta) {
+        patchedData.fileMeta = { ...patchedData.fileMeta, maint: prevMaintMeta };
+      }
+
+      const res = await origRestorePayloadV90.call(this, patchedData, showNotification);
+
+      if (resolvedMaint.length > 0 && (!Array.isArray(state.maintenanceTrucks) || !state.maintenanceTrucks.length)) {
+        state.maintenanceTrucks = resolvedMaint;
+      }
+      if (resolvedMaint.length > 0 && typeof dbSet === 'function') {
+        await dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks);
+      }
+      if (typeof window.renderMaintenanceSection === 'function') {
+        window.renderMaintenanceSection();
+      }
+      return res;
+    };
+  }
+
+  // 6) ربط التوضيح الأحمر مقابل كل شاحنة بقائمة الصيانة النشطة
   window.getTruckMaintenanceInfo = function (truckOrCode) {
     if (!truckOrCode) return null;
     const list = Array.isArray(state.maintenanceTrucks) ? state.maintenanceTrucks : [];
@@ -24248,10 +24290,10 @@ initV81SequentialWa();
     const isObj = typeof truckOrCode === 'object';
     const rawCode = isObj ? (truckOrCode.truckCode || '') : String(truckOrCode);
     const rawPlate = isObj ? (truckOrCode.plateNo || truckOrCode.plateNoSnapshot || '') : '';
-    const pair = extractCleanCodePlateV89(rawCode, rawPlate);
+    const pair = extractCleanCodePlateV90(rawCode, rawPlate);
 
     const targetCk = normalizeCodeOrPlateKey(pair.code || rawCode);
-    const targetNk = stripMaintCoreV89(pair.code || rawCode);
+    const targetNk = stripMaintCoreV90(pair.code || rawCode);
     let effPlate = pair.plate;
     if (!effPlate && isObj && typeof window.resolveTruckPlateNo === 'function') {
       const rp = cleanCellStr(window.resolveTruckPlateNo(truckOrCode));
@@ -24262,16 +24304,16 @@ initV81SequentialWa();
     for (let i = 0; i < list.length; i++) {
       const m = list[i];
       if (!m) continue;
-      const mPair = extractCleanCodePlateV89(m.truckCode, m.plateNoSnapshot || m.plateNo);
+      const mPair = extractCleanCodePlateV90(m.truckCode, m.plateNoSnapshot || m.plateNo);
       const mCk = normalizeCodeOrPlateKey(mPair.code || m.truckCode);
-      const mNk = stripMaintCoreV89(mPair.code || m.truckCode);
+      const mNk = stripMaintCoreV90(mPair.code || m.truckCode);
       const mTk = m.trailerCodeSnapshot ? normalizeCodeOrPlateKey(m.trailerCodeSnapshot) : '';
       const mPk = mPair.plate ? normalizeCodeOrPlateKey(mPair.plate) : '';
 
       if (targetCk && targetCk !== '-' && (mCk === targetCk || mTk === targetCk || mPk === targetCk)) {
         return m;
       }
-      if (targetNk && (mNk === targetNk || (mTk && stripMaintCoreV89(mTk) === targetNk))) {
+      if (targetNk && (mNk === targetNk || (mTk && stripMaintCoreV90(mTk) === targetNk))) {
         return m;
       }
       if (targetPk && targetPk !== '-' && mPk && mPk === targetPk) {
@@ -24281,42 +24323,129 @@ initV81SequentialWa();
     return null;
   };
 
-  // تحديث طابع المزامنة السحابية عند أي إضافة أو تعديل أو حذف يدوي في قائمة الصيانة لمنع استرجاع المحذوف من السحابة
+  // تحديث الطابع الزمني عند الإضافة أو التعديل أو الحذف اليدوي
   ['addMaintenanceTruck', 'updateMaintenanceTruckField', 'deleteMaintenanceTruckById'].forEach(fnName => {
     const orig = window[fnName];
     if (typeof orig === 'function') {
       window[fnName] = async function () {
         const r = await orig.apply(this, arguments);
         const curLen = (state.maintenanceTrucks || []).length;
-        bumpMaintSyncTimestampV89(Date.now(), curLen, curLen === 0);
+        const nowMs = Date.now();
+        setLocalMaintStampV90(nowMs, curLen === 0);
+        if (state.fileMeta?.maint) {
+          state.fileMeta.maint.uploadedAtMs = nowMs;
+          state.fileMeta.maint.count = curLen;
+        }
+        if (typeof dbSet === 'function') {
+          await dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks || []);
+        }
         if (typeof persistActiveDataset === 'function') await persistActiveDataset(true);
         return r;
       };
     }
   });
 
-  // تنقية فورية عند فتح الصفحة لإزالة أي سجلات تلقائية قديمة عالقة من الرحلات بجانب ملف الصيانة المرفوع
-  function cleanStaleAutoMaintOnBootV89() {
-    if (!Array.isArray(state.maintenanceTrucks) || !state.maintenanceTrucks.length) return;
-    const hasFileRecords = state.maintenanceTrucks.some(m => m && m.fromMaintFile);
-    if (hasFileRecords) {
-      const before = state.maintenanceTrucks.length;
-      state.maintenanceTrucks = state.maintenanceTrucks.filter(m =>
-        isProtectedExternalWorkshopV89(m) || Boolean(m?.fromMaintFile) || Boolean(m?.isManualMaint)
-      );
-      if (state.maintenanceTrucks.length !== before) {
-        bumpMaintSyncTimestampV89(Date.now(), state.maintenanceTrucks.filter(m => m?.fromMaintFile).length, false, 'maint_file');
+  const origClearSingleFileV90 = window.clearSingleUploadedFile;
+  if (typeof origClearSingleFileV90 === 'function') {
+    window.clearSingleUploadedFile = async function (kind) {
+      if (kind === 'maint') {
+        const clearMs = Date.now();
+        state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m => isProtectedExternalWorkshopV90(m));
+        bumpMaintSyncMetaV90(clearMs, state.maintenanceTrucks.length, state.maintenanceTrucks.length === 0, 'maint_file');
+      }
+      const res = await origClearSingleFileV90.apply(this, arguments);
+      if (kind === 'maint') {
+        state.maintenanceTrucks = (state.maintenanceTrucks || []).filter(m => isProtectedExternalWorkshopV90(m));
+        const rem = state.maintenanceTrucks.length;
+        setLocalMaintStampV90(Date.now(), rem === 0);
+        if (typeof dbSet === 'function') await dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks);
         if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
         if (typeof window.renderActiveDelayedTables === 'function') window.renderActiveDelayedTables();
-        if (typeof persistActiveDataset === 'function') persistActiveDataset(true);
+        if (typeof persistActiveDataset === 'function') await persistActiveDataset(true);
+      }
+      return res;
+    };
+  }
+
+  const origExecClearAllV90 = window.executeClearAllUploadedData;
+  if (typeof origExecClearAllV90 === 'function') {
+    window.executeClearAllUploadedData = async function () {
+      setLocalMaintStampV90(Date.now(), true);
+      return await origExecClearAllV90.apply(this, arguments);
+    };
+  }
+
+  // 7) استرجاع تلقائي فوري عند التشغيل إذا اختفت شاحنات الصيانة بسبب مسح غير مقصود سابق، مع تصفير أي فلتر يخفي الصفوف
+  async function ensureMaintenanceTrucksRecoveredOnBootV90() {
+    if (window.__localStateReadyPromise) {
+      try { await window.__localStateReadyPromise; } catch (e) {}
+    }
+
+    const explicitlyClearedByBtn = Boolean(
+      isLocalMaintExplicitlyClearedV90() &&
+      state.fileMeta?.maint?.cleared === true &&
+      !cleanCellStr(state.fileMeta?.maint?.name)
+    );
+
+    if ((!Array.isArray(state.maintenanceTrucks) || state.maintenanceTrucks.length === 0) && !explicitlyClearedByBtn && typeof dbGet === 'function') {
+      let recovered = null;
+      let recoveredMeta = null;
+
+      const dedicated = await dbGet(STORAGE_KEYS.MAINTENANCE_TRUCKS);
+      if (Array.isArray(dedicated) && dedicated.length > 0) {
+        recovered = dedicated;
+      }
+
+      if (!recovered) {
+        const historyList = await dbGet(STORAGE_KEYS.HISTORY);
+        if (Array.isArray(historyList)) {
+          for (let i = 0; i < historyList.length; i++) {
+            const p = historyList[i]?.payload;
+            if (Array.isArray(p?.maintenanceTrucks) && p.maintenanceTrucks.length > 0) {
+              recovered = p.maintenanceTrucks;
+              if (p.fileMeta?.maint && !p.fileMeta.maint.cleared) {
+                recoveredMeta = p.fileMeta.maint;
+              }
+              break;
+            }
+          }
+        }
+      }
+
+      if (recovered && recovered.length > 0) {
+        state.maintenanceTrucks = recovered;
+        const recMs = Date.now();
+        setLocalMaintStampV90(recMs, false);
+        if (!state.fileMeta || typeof state.fileMeta !== 'object') {
+          state.fileMeta = { trips: null, intl: null, cars: null, ext: null, maint: null };
+        }
+        if (recoveredMeta) {
+          state.fileMeta.maint = { ...recoveredMeta, cleared: false, uploadedAtMs: recMs };
+        } else if (state.fileMeta.maint?.cleared) {
+          state.fileMeta.maint = {
+            ...state.fileMeta.maint,
+            count: recovered.filter(m => m?.fromMaintFile).length || recovered.length,
+            cleared: false,
+            uploadedAtMs: recMs
+          };
+        }
+        await dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks);
+        if (typeof updateUploadStatusLabels === 'function') updateUploadStatusLabels();
+        if (typeof persistActiveDataset === 'function') await persistActiveDataset(true);
+      } else if (Array.isArray(state.tripsRaw) && state.tripsRaw.length > 0) {
+        window.syncAutoMaintenanceTrucksFromTrips(false);
       }
     }
+
+    if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
+    if (typeof window.renderActiveDelayedTables === 'function') window.renderActiveDelayedTables();
+    if (typeof window.renderFleetReportPage === 'function') window.renderFleetReportPage();
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(cleanStaleAutoMaintOnBootV89, 280));
+    document.addEventListener('DOMContentLoaded', () => setTimeout(ensureMaintenanceTrucksRecoveredOnBootV90, 200));
   } else {
-    setTimeout(cleanStaleAutoMaintOnBootV89, 280);
+    setTimeout(ensureMaintenanceTrucksRecoveredOnBootV90, 200);
   }
 })();
 </script>
