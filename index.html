@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v91-20261219" />
+<meta name="albassami-build-id" content="v92-20261219" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -24402,6 +24402,157 @@ initV81SequentialWa();
     document.addEventListener('DOMContentLoaded', () => setTimeout(initStrictMaintFileOnlyV91, 200));
   } else {
     setTimeout(initStrictMaintFileOnlyV91, 200);
+  }
+})();
+</script>
+<!-- اعتماد العمود الأول كمصدر أساسي لـ (كود الشاحنة) مع المحافظة على باقي الأكواد كما هي (v92) -->
+<script id="albassami-v92-first-col-truck-code-fix">
+(function () {
+  const origExtractV92 = window.extractTruckCodeAndPlateFromAllCols;
+
+  function isClearlyNonCodeFirstHeaderV92(hdr, isRawSpreadsheetRow = true) {
+    const nh = normalizeArabicText(hdr || '');
+    if (!nh || nh.startsWith('col_')) return isRawSpreadsheetRow ? false : true; // السماح بعمود الإكسل الأول حتى لو كان عنوانه فارغاً
+    if (['#', 'م', 'ت', 'مسلسل', 'تسلسل', 'no', 'id', 'seq', 'index'].includes(nh)) return true;
+
+    if (!isRawSpreadsheetRow) {
+      const mappedObjKeys = new Set([
+        'savedat', 'refdate', 'tripno', 'plateno', 'truckcategory', 'country',
+        'statement', 'originbranch', 'destbranch', 'laststop', 'drivername',
+        'drivercode', 'driverphone', 'status', 'truckstatus', 'tripcarsraw',
+        'istriploaded', 'isintltagged', 'schedulestartdate', 'expecteddate',
+        'actualdate', 'entrydate', 'proofarrivaldate', 'proofarrivaltext',
+        'notes', 'delaydays', 'delayhours', 'workshop', 'location',
+        'maintstatus', 'rawuserbranch', 'vehiclestateraw', 'recordno',
+        'clientname', 'customer', 'model', 'sizeraw', 'chassisno', 'vin'
+      ]);
+      if (mappedObjKeys.has(nh.replace(/[\s\-_]/g, ''))) return true;
+    }
+
+    const explicitlySaysCode = (
+      nh.includes('كود') || nh.includes('شاحن') || nh.includes('استيكر') ||
+      nh.includes('ستيكر') || nh.includes('رمز') || nh.includes('مركب') ||
+      nh.includes('ناقل') || nh.includes('truck code') || nh.includes('vehicle code') ||
+      nh.includes('truck no') || nh.includes('truck number') || nh.includes('sticker')
+    );
+    if (
+      explicitlySaysCode &&
+      !nh.includes('نوع') && !nh.includes('حال') && !nh.includes('عدد') &&
+      !nh.includes('سائق') && !nh.includes('ملاحظ') && !nh.includes('تاريخ') && !nh.includes('وقت')
+    ) {
+      return false;
+    }
+
+    return (
+      nh.includes('لوح') || nh.includes('plate') ||
+      nh.includes('سائق') || nh.includes('driver') ||
+      nh.includes('جوال') || nh.includes('هاتف') || nh.includes('phone') || nh.includes('mobile') ||
+      nh.includes('بيان') || nh.includes('دول') || nh.includes('وجه') || nh.includes('country') || nh.includes('route') ||
+      nh.includes('تاريخ') || nh.includes('وقت') || nh.includes('جدول') || nh.includes('date') || nh.includes('time') ||
+      nh.includes('رحل') || nh.includes('trip') || nh.includes('سند') || nh.includes('طلب') || nh.includes('order') ||
+      nh.includes('فرع') || nh.includes('branch') ||
+      nh.includes('نوع') || nh.includes('type') ||
+      nh.includes('حال') || nh.includes('status') || nh.includes('state') ||
+      nh.includes('عدد') || nh.includes('count') || nh.includes('qty') ||
+      nh.includes('ملاحظ') || nh.includes('note') || nh.includes('remark')
+    );
+  }
+
+  function extractFromFirstColumnV92(row) {
+    if (!row || typeof row !== 'object') return { code: '', plate: '' };
+    const src = row.rawRow || row;
+    const rawHeaders = Array.isArray(src.__rawHeaders) ? src.__rawHeaders : [];
+    const isRawSpreadsheetRow = rawHeaders.length > 0 || Array.isArray(src.__rowArr);
+    const dataKeys = Object.keys(src).filter(k => !k.startsWith('__') && k !== 'rawRow' && k !== 'matchedTrip' && k !== '__linkedTripRef');
+
+    const firstHeader = rawHeaders.length > 0 ? String(rawHeaders[0] || '') : (dataKeys[0] || '');
+    if (isClearlyNonCodeFirstHeaderV92(firstHeader, isRawSpreadsheetRow)) return { code: '', plate: '' };
+
+    let firstVal = '';
+    if (Array.isArray(src.__rowArr) && src.__rowArr.length > 0 && cleanCellStr(src.__rowArr[0])) {
+      firstVal = cleanCellStr(src.__rowArr[0]);
+    } else if (firstHeader && src[firstHeader] !== undefined && cleanCellStr(src[firstHeader])) {
+      firstVal = cleanCellStr(src[firstHeader]);
+    } else if (!rawHeaders.length && dataKeys.length > 0) {
+      firstVal = cleanCellStr(src[dataKeys[0]]);
+    }
+
+    if (!firstVal || firstVal === '-' || firstVal === '--') return { code: '', plate: '' };
+    if (normalizeArabicText(firstVal).includes('كود الشاحن')) return { code: '', plate: '' };
+
+    const parsed = typeof extractCleanTruckCodeAndPlate === 'function'
+      ? extractCleanTruckCodeAndPlate(firstVal)
+      : { code: firstVal, plate: '' };
+
+    const candCode = cleanCellStr(parsed.code);
+    if (!candCode || candCode.length > 20) return { code: '', plate: parsed.plate || '' };
+    if (typeof isSaudiPlatePattern === 'function' && isSaudiPlatePattern(candCode)) {
+      return { code: '', plate: candCode };
+    }
+    if (typeof isGenericPlaceholderTruckCode === 'function' && isGenericPlaceholderTruckCode(candCode)) {
+      return { code: '', plate: parsed.plate || '' };
+    }
+    if (typeof isDateOrNumericNoise === 'function' && isDateOrNumericNoise(candCode) && !/^[A-Za-z]{0,3}\d{2,7}$/.test(candCode)) {
+      return { code: '', plate: parsed.plate || '' };
+    }
+
+    return { code: candCode, plate: parsed.plate || '' };
+  }
+
+  window.extractTruckCodeAndPlateFromAllCols = function (row) {
+    const firstCol = extractFromFirstColumnV92(row);
+    const fallback = typeof origExtractV92 === 'function' ? origExtractV92.call(this, row) : { code: '', plate: '' };
+    if (firstCol.code) {
+      return {
+        code: firstCol.code,
+        plate: firstCol.plate || fallback.plate || ''
+      };
+    }
+    return fallback;
+  };
+
+  window.findTruckCodeColVal = function (row) {
+    return window.extractTruckCodeAndPlateFromAllCols(row).code;
+  };
+
+  async function fixStoredTruckCodesFromFirstColV92() {
+    if (window.__localStateReadyPromise) {
+      try { await window.__localStateReadyPromise; } catch (e) {}
+    }
+    let changed = false;
+    const patchList = (arr) => {
+      if (!Array.isArray(arr)) return;
+      arr.forEach(item => {
+        if (!item || typeof item !== 'object' || !item.rawRow) return;
+        const firstCol = extractFromFirstColumnV92(item.rawRow);
+        if (firstCol.code && cleanCellStr(item.truckCode) !== firstCol.code) {
+          item.truckCode = firstCol.code;
+          changed = true;
+        }
+        if (firstCol.plate && (!item.plateNo || item.plateNo === '-')) {
+          item.plateNo = firstCol.plate;
+          changed = true;
+        }
+      });
+    };
+
+    patchList(state.tripsRaw);
+    patchList(state.intlRaw);
+
+    if (changed) {
+      if (typeof window.processAllData === 'function') window.processAllData();
+      if (typeof window.renderInternationalSection === 'function') window.renderInternationalSection();
+      if (typeof window.renderFleetReportPage === 'function') window.renderFleetReportPage();
+      if (typeof window.renderDelayedPage === 'function') window.renderDelayedPage();
+      if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
+      if (typeof persistActiveDataset === 'function') await persistActiveDataset(true);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(fixStoredTruckCodesFromFirstColV92, 260));
+  } else {
+    setTimeout(fixStoredTruckCodesFromFirstColV92, 260);
   }
 })();
 </script>
