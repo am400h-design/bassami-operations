@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v98-20261222" />
+<meta name="albassami-build-id" content="v99-20261222" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2401,7 +2401,7 @@ page-break-inside: avoid !important;
 <div class="bg-gradient-to-l from-indigo-700 to-blue-700 text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v98-20261222 — عرض كافة المستخدمين وإيقاف/تفعيل الحسابات ومزامنتها الفورية</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v99-20261222 — المزامنة الدورية كل 30 ثانية + إدارة وإيقاف المستخدمين</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -15065,7 +15065,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v19.html / v96</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v22.html / v99</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -15101,7 +15101,7 @@ window.openCloudDiagModal = function () {
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">رقم المراجعة السحابية (syncRev)</div><div class="font-black ${legacyAlert ? 'text-amber-700' : 'text-emerald-800'} mt-0.5">${d.syncRev || 0} ${d.lastUpdatedBy ? `• آخر ناشر: ${d.lastUpdatedBy}` : ''} ${d.lastCloudBuild ? `<span dir="ltr" class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 text-[9.5px]">${d.lastCloudBuild}</span>` : (d.lastUpdatedBy ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 text-[9.5px]">نسخة قديمة</span>` : '')}</div></div>
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">تاريخ آخر رفع في هذا الجهاز</div><div dir="ltr" class="font-black text-red-600 text-right mt-0.5">${localStamp}</div></div>
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">تاريخ آخر رفع في السحابة</div><div dir="ltr" class="font-black text-emerald-700 text-right mt-0.5">${d.lastCloudUploadStamp || 'غير مقروء بعد'}</div></div>
-      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">آخر سحب / آخر نشر</div><div class="font-bold text-slate-800 mt-0.5">سحب: ${d.lastPullTime || '-'} | نشر: ${d.lastPublishTime || '-'}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">آخر سحب / آخر نشر</div><div class="font-bold text-slate-800 mt-0.5">سحب: ${d.lastPullTime || '-'} | نشر: ${d.lastPublishTime || '-'} <span class="text-indigo-700 font-black">• كل 30 ثانية</span></div></div>
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">حجم الوثيقة الرئيسية والشرائح</div><div dir="ltr" class="font-bold text-slate-800 text-left mt-0.5">${d.lastMasterBytes ? `${(d.lastMasterBytes / 1024).toFixed(1)} KB` : '-'} ${d.lastChunkInfo ? `(${d.lastChunkInfo})` : ''}</div></div>
     </div>
     <div class="flex flex-wrap gap-2 pt-1">
@@ -15117,7 +15117,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v98-20261222</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v99-20261222</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -15209,7 +15209,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v98-20261222';
+    const CURRENT_BUILD_ID = 'v99-20261222';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -16191,6 +16191,7 @@ async function setupCloudSyncConnection() {
     };
     document.addEventListener('visibilitychange', window.__visibilitySyncListenerV95);
 
+    const CLOUD_SYNC_INTERVAL_MS = 30000;
     if (__cloudSyncIntervalId) clearInterval(__cloudSyncIntervalId);
     __cloudSyncIntervalId = setInterval(async () => {
       if (!auth.currentUser || isPublishing) return;
@@ -16210,7 +16211,7 @@ async function setupCloudSyncConnection() {
       } else {
         await pullLatestFromCloud(false, false);
       }
-    }, 15000);
+    }, CLOUD_SYNC_INTERVAL_MS);
     return true;
   } catch (initErr) {
     const code = initErr?.code || initErr?.message || 'init-error';
@@ -26833,7 +26834,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v98-20261222';
+  const CURRENT_BUILD_V96 = 'v99-20261222';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
