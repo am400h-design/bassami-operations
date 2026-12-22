@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v94-20261222" />
+<meta name="albassami-build-id" content="v95-20261222" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -495,15 +495,20 @@ page-break-inside: avoid !important;
 <button type="button" onclick="refreshDashboardCalculations()" id="btn-refresh-data" title="تحديث شامل للوحة والبيانات والنشر والجلب السحابي وتحديث رابط اللوحة" class="allow-user-edit w-8 h-8 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center justify-center shadow-xs transition active:scale-95">
 <span id="btn-refresh-icon" class="inline-block transition-transform">🔄</span>
 </button>
-<button type="button" id="hdr-btn-cloud-publish" onclick="publishFleetDataToCloud(true)" title="نشر ومشاركة البيانات سحابياً لجميع المستخدمين" class="edit-only-action px-2.5 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1 shadow-xs transition active:scale-95">
+<button type="button" id="hdr-btn-cloud-publish" onclick="publishFleetDataToCloud(true)" title="نشر ومشاركة البيانات سحابياً لجميع المستخدمين" class="allow-user-edit px-2.5 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black flex items-center gap-1 shadow-xs transition active:scale-95">
 <span>☁️</span><span class="hidden md:inline">نشر سحابي</span>
 </button>
 <button type="button" id="hdr-btn-pdf" onclick="openExecutivePdfPreview()" title="تصدير وطباعة تقرير PDF للمدير" class="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center justify-center shadow-xs transition active:scale-95">
 <span>📄</span>
 </button>
 </div>
+<div class="flex flex-wrap items-center justify-end gap-1.5">
+<button type="button" id="hdr-cloud-live-pill" onclick="openCloudDiagModal()" title="حالة الاتصال والمزامنة السحابية — اضغط للتشخيص أو السحب/النشر الفوري" class="allow-user-edit inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9.5px] sm:text-[10px] font-black bg-slate-100 text-slate-700 border-slate-300 hover:brightness-95 transition whitespace-nowrap">
+<span>☁️</span><span>جاري فحص السحابة...</span>
+</button>
 <div id="header-excel-update-stamp" class="text-[10px] sm:text-[10.5px] md:text-[11px] font-black text-red-600 whitespace-normal sm:whitespace-nowrap text-left leading-tight">
 تاريخ التحديث: لم يتم رفع ملفات بعد
+</div>
 </div>
 </div>
 </header>
@@ -2363,6 +2368,18 @@ page-break-inside: avoid !important;
 </div>
 </div>
 <div id="wa-queue-body" class="p-4 overflow-auto custom-scroll flex-1 space-y-2"></div>
+</div>
+</div>
+<div id="cloud-diag-modal" class="no-print hidden fixed inset-0 z-[80] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 md:p-4">
+<div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl border border-indigo-200 overflow-hidden max-h-[92vh] flex flex-col">
+<div class="bg-gradient-to-l from-indigo-700 to-blue-700 text-white px-5 py-3.5 flex items-center justify-between gap-3">
+<div>
+<h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v95-20261222 — التحقق المباشر من الربط والغرفة وتاريخ التحديث</p>
+</div>
+<button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
+</div>
+<div id="cloud-diag-body" class="p-4 overflow-y-auto custom-scroll space-y-3 text-xs"></div>
 </div>
 </div>
 <div id="excel-sheet-picker-modal" class="no-print hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -9557,12 +9574,18 @@ showToast('تمت استعادة الحسابات الافتراضية');
 }
 async function publishFleetDataToCloud(manualTrigger = false) {
 await persistActiveDataset(false);
+if (!window.cloudSyncApi && typeof window.initOrReconnectCloudSync === 'function') {
+try { await window.initOrReconnectCloudSync(); } catch (e) {}
+}
 const compactPayload = buildFullPersistentPayload(true);
 if (window.cloudSyncApi?.publish) {
-await window.cloudSyncApi.publish(compactPayload, manualTrigger);
+return await window.cloudSyncApi.publish(compactPayload, manualTrigger);
 } else if (manualTrigger) {
-showToast('✅ تم حفظ وتحديث البيانات والمستخدمين محلياً (تأكد من تفعيل الربط السحابي في الإعدادات)');
+const reason = window.__cloudSyncDiag?.lastError || 'الربط السحابي غير مفعّل';
+showToast(`❌ لم يتم النشر السحابي (${reason}) — اضغط شارة السحابة بالأعلى أو اربط المشروع في الإعدادات`, 'error');
+if (typeof openCloudDiagModal === 'function') openCloudDiagModal();
 }
+return false;
 }
 function closeMobileSidebar() {
 document.getElementById('sidebar')?.classList.add('mobile-closed');
@@ -9858,18 +9881,23 @@ renderFleetReportPage();
 }
 function encodeCloudTokenBase64(cfgObj) {
 const jsonStr = JSON.stringify(cfgObj);
+let b64 = '';
 try {
-return btoa(jsonStr);
+b64 = btoa(jsonStr);
 } catch (e) {
-return btoa(unescape(encodeURIComponent(jsonStr)));
+b64 = btoa(unescape(encodeURIComponent(jsonStr)));
 }
+return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function decodeCloudTokenBase64(rawToken) {
-const clean = decodeURIComponent(String(rawToken || '').trim());
+let raw = String(rawToken || '').trim();
+try { raw = decodeURIComponent(raw); } catch (e) {}
+raw = raw.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+while (raw.length % 4) raw += '=';
 try {
-return JSON.parse(atob(clean));
+return JSON.parse(atob(raw));
 } catch (e) {
-return JSON.parse(decodeURIComponent(escape(atob(clean))));
+return JSON.parse(decodeURIComponent(escape(atob(raw))));
 }
 }
 window.encodeCloudTokenBase64 = encodeCloudTokenBase64;
@@ -9898,22 +9926,32 @@ if (!loc || loc.protocol === 'blob:' || loc.protocol === 'about:' || loc.protoco
 return '';
 }
 const urlObj = new URL(loc.href);
-const inpApiKey = (document.getElementById('ext-fb-apikey')?.value || '').trim();
-const inpProjectId = (document.getElementById('ext-fb-projectid')?.value || '').trim();
-const inpAppId = (document.getElementById('ext-fb-appid')?.value || '').trim();
-const inpRoom = (document.getElementById('ext-fb-room')?.value || '').trim();
+const inpApiKeyEl = document.getElementById('ext-fb-apikey');
+const inpProjectIdEl = document.getElementById('ext-fb-projectid');
+const inpAppIdEl = document.getElementById('ext-fb-appid');
+const inpRoomEl = document.getElementById('ext-fb-room');
+const inpApiKey = (inpApiKeyEl?.value || '').trim();
+const inpProjectId = (inpProjectIdEl?.value || '').trim();
+const inpAppId = (inpAppIdEl?.value || '').trim();
+const inpRoom = (inpRoomEl?.value || '').trim();
 let extCfg = null;
 try {
 extCfg = JSON.parse(localStorage.getItem('bassami_github_cloud_cfg_v1') || 'null');
 } catch (e) {}
-if (inpApiKey && inpProjectId) {
+const inputsMatchSaved = Boolean(extCfg && extCfg.apiKey && extCfg.projectId && extCfg.apiKey === inpApiKey && extCfg.projectId === inpProjectId);
+if ((!extCfg || !extCfg.apiKey || !extCfg.projectId) && inpApiKey && inpProjectId) {
 extCfg = {
 apiKey: inpApiKey,
 authDomain: `${inpProjectId}.firebaseapp.com`,
 projectId: inpProjectId,
-appId: inpAppId || extCfg?.appId || '1:1000000000:web:albassami',
-roomCode: inpRoom || extCfg?.roomCode || 'albassami-team-2026'
+appId: inpAppId || '1:1000000000:web:albassami',
+roomCode: inpRoom || 'albassami-team-2026'
 };
+try {
+localStorage.setItem('bassami_github_cloud_cfg_v1', JSON.stringify(extCfg));
+} catch (e) {}
+} else if (inputsMatchSaved && inpRoomEl?.dataset?.userEdited === '1' && inpRoom) {
+extCfg = { ...extCfg, appId: inpAppId || extCfg.appId || '', roomCode: inpRoom };
 try {
 localStorage.setItem('bassami_github_cloud_cfg_v1', JSON.stringify(extCfg));
 } catch (e) {}
@@ -10015,16 +10053,18 @@ const linkRes = await refreshDashboardUrlAndCache();
 if (linkRes?.reloaded) return;
 if (cloudResult.connected) {
 if (cloudResult.published && cloudResult.pulled) {
-showToast('🔄☁️ تم تحديث اللوحة بالكامل (جلب ونشر سحابي + تحديث البيانات ورابط اللوحة)');
+showToast('🔄☁️ تم جلب أحدث البيانات من السحابة ومزامنة التعديلات للجميع بنجاح');
 } else if (cloudResult.pulled) {
-showToast('🔄☁️ تم تحديث اللوحة بالكامل وجلب أحدث البيانات السحابية وتحديث الرابط');
+showToast('🔄☁️ تم جلب وتحديث أحدث البيانات السحابية بنجاح');
 } else if (cloudResult.published) {
-showToast('🔄☁️ تم تحديث اللوحة ونشر البيانات سحابياً وتحديث رابط اللوحة');
+showToast('🔄☁️ تم نشر البيانات سحابياً للجميع بنجاح');
 } else {
-showToast('🔄 تم تحديث كافة بيانات اللوحة وتحديث الرابط (بانتظار الاتصال السحابي)');
+const errTxt = cloudResult.error || window.__cloudSyncDiag?.lastError || '';
+showToast(errTxt ? `⚠️ تعذرت المزامنة السحابية (${errTxt}) — اضغط شارة السحابة بالأعلى للتفاصيل` : '⚠️ تم التحديث محلياً — تعذر الاتصال بالسحابة حالياً', 'error');
 }
 } else {
-showToast('🔄 تم تحديث وحفظ كافة بيانات اللوحة وتحديث رابط اللوحة بنجاح');
+const reason = cloudResult.error || window.__cloudSyncDiag?.lastError || 'الربط السحابي غير مفعّل على هذا الرابط';
+showToast(`⚠️ غير مربوط بالسحابة (${reason}) — اضغط شارة السحابة بالأعلى للربط`, 'error');
 }
 } catch (err) {
 console.error('Refresh error:', err);
@@ -14186,685 +14226,1145 @@ setTimeout(() => showToast(postReloadMsg), 350);
 } catch (e) {}
 });
 </script>
-<!-- محرك التخزين السحابي والمزامنة الفورية بين جميع المستخدمين -->
+<!-- محرك التخزين السحابي والمزامنة الفورية بين جميع المستخدمين (v95) -->
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { initializeFirestore, getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { initializeFirestore, getFirestore, doc, getDoc, getDocFromServer, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
 const EXT_CLOUD_KEY = 'bassami_github_cloud_cfg_v1';
+const utf8Enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+const byteLenOf = (str) => {
+  const s = String(str || '');
+  return utf8Enc ? utf8Enc.encode(s).length : s.length * 2;
+};
+
+// تشخيص حي متاح لكل من المدير والمستخدم
+window.__cloudSyncDiag = window.__cloudSyncDiag || {
+  state: 'init',
+  connected: false,
+  projectId: '',
+  roomCode: '',
+  configSource: '',
+  syncRev: 0,
+  lastUpdatedBy: '',
+  lastUpdatedAtIso: '',
+  lastCloudUploadStamp: '',
+  lastPullTime: '',
+  lastPublishTime: '',
+  lastError: '',
+  lastMasterBytes: 0,
+  lastChunkInfo: ''
+};
+
+let __lastAutoErrToastMs = 0;
+
 const encodeCfgToken = (obj) => {
-if (typeof window.encodeCloudTokenBase64 === 'function') return window.encodeCloudTokenBase64(obj);
-const s = JSON.stringify(obj);
-try { return btoa(s); } catch (e) { return btoa(unescape(encodeURIComponent(s))); }
+  if (typeof window.encodeCloudTokenBase64 === 'function') return window.encodeCloudTokenBase64(obj);
+  const s = JSON.stringify(obj);
+  let b64 = '';
+  try { b64 = btoa(s); } catch (e) { b64 = btoa(unescape(encodeURIComponent(s))); }
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 const decodeCfgToken = (tok) => {
-if (typeof window.decodeCloudTokenBase64 === 'function') return window.decodeCloudTokenBase64(tok);
-const c = decodeURIComponent(String(tok || '').trim());
-try { return JSON.parse(atob(c)); } catch (e) { return JSON.parse(decodeURIComponent(escape(atob(c)))); }
+  if (typeof window.decodeCloudTokenBase64 === 'function') return window.decodeCloudTokenBase64(tok);
+  let raw = String(tok || '').trim();
+  try { raw = decodeURIComponent(raw); } catch (e) {}
+  raw = raw.replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+  while (raw.length % 4) raw += '=';
+  try { return JSON.parse(atob(raw)); } catch (e) { return JSON.parse(decodeURIComponent(escape(atob(raw)))); }
 };
-const updateCloudBadge = (text, cls) => {
-const badge = document.getElementById('cloud-sync-status-badge');
-if (badge) {
-badge.textContent = text;
-badge.className = `px-3 py-1.5 rounded-xl border text-xs font-black ${cls}`;
+
+const updateCloudBadge = (text, cls, pillState = '') => {
+  const badge = document.getElementById('cloud-sync-status-badge');
+  if (badge) {
+    badge.textContent = text;
+    badge.className = `px-3 py-1.5 rounded-xl border text-xs font-black ${cls}`;
+  }
+  const hdrPill = document.getElementById('hdr-cloud-live-pill');
+  if (hdrPill) {
+    let shortTxt = text;
+    if (pillState === 'ok') {
+      const t = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+      const by = window.__cloudSyncDiag?.lastUpdatedBy;
+      const rev = window.__cloudSyncDiag?.syncRev;
+      shortTxt = `☁️ متصل${rev ? ` #${rev}` : ''} (${t}${by ? ` • ${by}` : ''})`;
+    } else if (pillState === 'syncing') {
+      shortTxt = '🔄 جاري المزامنة...';
+    } else if (pillState === 'unconfigured') {
+      shortTxt = '⚠️ غير مربوط بالسحابة';
+    } else if (pillState === 'offline') {
+      shortTxt = '📡 بدون إنترنت (محلي)';
+    } else if (pillState === 'error') {
+      const errCode = window.__cloudSyncDiag?.lastError || 'خطأ';
+      shortTxt = `❌ خطأ سحابي: ${errCode}`;
+    }
+    hdrPill.textContent = shortTxt;
+    hdrPill.className = `allow-user-edit inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9.5px] sm:text-[10px] font-black hover:brightness-95 transition whitespace-nowrap ${cls}`;
+  }
+};
+
+function notifyAutoCloudError(msg) {
+  const now = Date.now();
+  if (now - __lastAutoErrToastMs > 18000) {
+    __lastAutoErrToastMs = now;
+    showToast(msg, 'error');
+  }
 }
-};
+
 function getResolvedCloudConfig() {
-try {
-const params = new URLSearchParams(window.location.search);
-const cloudParam = params.get('cloud');
-if (cloudParam) {
-const decoded = decodeCfgToken(cloudParam);
-if (decoded && decoded.apiKey && decoded.projectId) {
-localStorage.setItem(EXT_CLOUD_KEY, JSON.stringify(decoded));
-return decoded;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const cloudParam = params.get('cloud');
+    if (cloudParam) {
+      const decoded = decodeCfgToken(cloudParam);
+      if (decoded && decoded.apiKey && decoded.projectId) {
+        const cleanCfg = {
+          apiKey: String(decoded.apiKey).trim(),
+          authDomain: String(decoded.authDomain || `${decoded.projectId}.firebaseapp.com`).trim(),
+          projectId: String(decoded.projectId).trim(),
+          appId: String(decoded.appId || '1:1000000000:web:albassami').trim(),
+          roomCode: String(decoded.roomCode || 'albassami-team-2026').trim()
+        };
+        try { localStorage.setItem(EXT_CLOUD_KEY, JSON.stringify(cleanCfg)); } catch (e) {}
+        return { ...cleanCfg, configSource: 'رابط المشاركة (?cloud=)' };
+      }
+    }
+  } catch (e) {
+    window.__cloudSyncDiag.lastError = 'رابط cloud تالف';
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem(EXT_CLOUD_KEY) || 'null');
+    if (saved && saved.apiKey && saved.projectId) {
+      return {
+        ...saved,
+        roomCode: String(saved.roomCode || 'albassami-team-2026').trim(),
+        configSource: 'المحفوظ في المتصفح'
+      };
+    }
+  } catch (e) {}
+  if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+    const cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+    return { ...cfg, roomCode: typeof __app_id !== 'undefined' ? __app_id : 'default-app-id', isBuiltIn: true, configSource: 'إعداد مدمج في المنصة' };
+  }
+  return null;
 }
-}
-} catch (e) {}
-try {
-const saved = JSON.parse(localStorage.getItem(EXT_CLOUD_KEY) || 'null');
-if (saved && saved.apiKey && saved.projectId) return saved;
-} catch (e) {}
-if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-const cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-return { ...cfg, roomCode: typeof __app_id !== 'undefined' ? __app_id : 'default-app-id', isBuiltIn: true };
-}
-return null;
-}
+
 window.saveExternalCloudConfig = function () {
-const apiKey = (document.getElementById('ext-fb-apikey')?.value || '').trim();
-const projectId = (document.getElementById('ext-fb-projectid')?.value || '').trim();
-const appId = (document.getElementById('ext-fb-appid')?.value || '').trim();
-const roomCode = (document.getElementById('ext-fb-room')?.value || 'albassami-team-2026').trim();
-if (!apiKey || !projectId) {
-showToast('⚠️ يرجى إدخال API Key و Project ID لتفعيل المزامنة السحابية', 'error');
-return;
-}
-const cfg = {
-apiKey,
-authDomain: `${projectId}.firebaseapp.com`,
-projectId,
-appId: appId || '1:1000000000:web:albassami',
-roomCode
+  const apiKey = (document.getElementById('ext-fb-apikey')?.value || '').trim();
+  const projectId = (document.getElementById('ext-fb-projectid')?.value || '').trim();
+  const appId = (document.getElementById('ext-fb-appid')?.value || '').trim();
+  const roomCode = (document.getElementById('ext-fb-room')?.value || 'albassami-team-2026').trim();
+  if (!apiKey || !projectId) {
+    showToast('⚠️ يرجى إدخال API Key و Project ID لتفعيل المزامنة السحابية', 'error');
+    return;
+  }
+  const cfg = {
+    apiKey,
+    authDomain: `${projectId}.firebaseapp.com`,
+    projectId,
+    appId: appId || '1:1000000000:web:albassami',
+    roomCode
+  };
+  localStorage.setItem(EXT_CLOUD_KEY, JSON.stringify(cfg));
+  try {
+    if (window.location.protocol !== 'blob:' && window.location.protocol !== 'about:' && window.location.protocol !== 'file:') {
+      const urlObj = new URL(window.location.href);
+      urlObj.searchParams.set('cloud', encodeCfgToken(cfg));
+      window.history.replaceState(null, '', urlObj.toString());
+    }
+  } catch (e) {}
+  showToast('✅ تم حفظ إعدادات الربط السحابي وتحديث الرابط — جاري التفعيل...');
+  setTimeout(() => window.location.reload(), 450);
 };
-localStorage.setItem(EXT_CLOUD_KEY, JSON.stringify(cfg));
-try {
-if (window.location.protocol !== 'blob:' && window.location.protocol !== 'about:') {
-const urlObj = new URL(window.location.href);
-urlObj.searchParams.set('cloud', encodeCfgToken(cfg));
-window.history.replaceState(null, '', urlObj.toString());
-}
-} catch (e) {}
-showToast('✅ تم حفظ إعدادات الربط السحابي وتحديث الرابط — جاري التفعيل...');
-setTimeout(() => window.location.reload(), 500);
+
+window.applyPastedCloudShareLink = function () {
+  const rawInput = (document.getElementById('diag-paste-cloud-link')?.value || '').trim();
+  if (!rawInput) {
+    showToast('⚠️ الصق رابط المشاركة المحتوي على ?cloud=... أولاً', 'error');
+    return;
+  }
+  try {
+    let tok = rawInput;
+    if (rawInput.includes('cloud=')) {
+      const u = new URL(rawInput.startsWith('http') ? rawInput : `https://example.com/${rawInput.startsWith('?') ? '' : '?'}${rawInput}`);
+      tok = u.searchParams.get('cloud') || rawInput.split('cloud=')[1].split('&')[0];
+    }
+    const decoded = decodeCfgToken(tok);
+    if (!decoded || !decoded.apiKey || !decoded.projectId) {
+      throw new Error('بيانات الرابط غير مكتملة');
+    }
+    const cfg = {
+      apiKey: String(decoded.apiKey).trim(),
+      authDomain: String(decoded.authDomain || `${decoded.projectId}.firebaseapp.com`).trim(),
+      projectId: String(decoded.projectId).trim(),
+      appId: String(decoded.appId || '1:1000000000:web:albassami').trim(),
+      roomCode: String(decoded.roomCode || 'albassami-team-2026').trim()
+    };
+    localStorage.setItem(EXT_CLOUD_KEY, JSON.stringify(cfg));
+    try {
+      if (window.location.protocol !== 'blob:' && window.location.protocol !== 'about:' && window.location.protocol !== 'file:') {
+        const urlObj = new URL(window.location.href);
+        urlObj.searchParams.set('cloud', encodeCfgToken(cfg));
+        window.history.replaceState(null, '', urlObj.toString());
+      }
+    } catch (e) {}
+    showToast('✅ تم تطبيق رابط الربط السحابي بنجاح — جاري إعادة التحميل وجلب البيانات...');
+    setTimeout(() => window.location.reload(), 450);
+  } catch (e) {
+    showToast(`❌ تعذّر قراءة الرابط: ${e?.message || 'صيغة غير صحيحة'}`, 'error');
+  }
 };
+
 window.copyShareableCloudLink = function () {
-const cfg = getResolvedCloudConfig();
-const baseUrl = window.location.origin + window.location.pathname;
-let shareUrl = baseUrl;
-if (cfg && cfg.apiKey && cfg.projectId && !cfg.isBuiltIn) {
-const token = encodeURIComponent(encodeCfgToken({
-apiKey: cfg.apiKey,
-authDomain: cfg.authDomain || `${cfg.projectId}.firebaseapp.com`,
-projectId: cfg.projectId,
-appId: cfg.appId || '',
-roomCode: cfg.roomCode || 'albassami-team-2026'
-}));
-shareUrl = `${baseUrl}?cloud=${token}`;
-try {
-if (window.location.protocol !== 'blob:' && window.location.protocol !== 'about:') {
-window.history.replaceState(null, '', shareUrl);
-}
-} catch (e) {}
-}
-const ta = document.createElement('textarea');
-ta.value = shareUrl;
-document.body.appendChild(ta);
-ta.select();
-document.execCommand('copy');
-ta.remove();
-showToast('🔗 تم تحديث ونسخ رابط المشاركة الجاهز لإرساله للزملاء');
+  const cfg = getResolvedCloudConfig();
+  const baseUrl = window.location.origin + window.location.pathname;
+  let shareUrl = baseUrl;
+  if (cfg && cfg.apiKey && cfg.projectId && !cfg.isBuiltIn) {
+    const token = encodeCfgToken({
+      apiKey: cfg.apiKey,
+      authDomain: cfg.authDomain || `${cfg.projectId}.firebaseapp.com`,
+      projectId: cfg.projectId,
+      appId: cfg.appId || '',
+      roomCode: cfg.roomCode || 'albassami-team-2026'
+    });
+    shareUrl = `${baseUrl}?cloud=${token}`;
+    try {
+      if (window.location.protocol !== 'blob:' && window.location.protocol !== 'about:' && window.location.protocol !== 'file:') {
+        window.history.replaceState(null, '', shareUrl);
+      }
+    } catch (e) {}
+  }
+  const ta = document.createElement('textarea');
+  ta.value = shareUrl;
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+  showToast(cfg && !cfg.isBuiltIn
+    ? '🔗 تم نسخ رابط المشاركة السحابي — أرسله لجميع الزملاء ليفتحوا نفس الغرفة'
+    : '🔗 تم نسخ الرابط (تنبيه: تأكد من حفظ إعدادات Firebase أولاً لمشاركة البيانات خارج المنصة)');
 };
+
+window.openCloudDiagModal = function () {
+  const modal = document.getElementById('cloud-diag-modal');
+  const body = document.getElementById('cloud-diag-body');
+  if (!modal || !body) return;
+  const d = window.__cloudSyncDiag || {};
+  const localStamp = typeof getLatestExcelUploadStamp === 'function' ? (getLatestExcelUploadStamp() || 'لا يوجد') : 'غير معروف';
+  const curUser = state.currentUser ? `${state.currentUser.fullName || state.currentUser.username} (${state.currentUser.role})` : 'غير مسجّل';
+  const badgeHtml = d.connected
+    ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">✅ متصل بالسحابة</span>`
+    : `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-900 border border-rose-300 font-black">❌ غير متصل بالسحابة</span>`;
+  const roomMismatchHint = !d.connected
+    ? `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 font-bold leading-relaxed">
+        ⚠️ هذا المتصفح لا يملك رابط ربط سحابي صالحاً أو تعذر تسجيل الدخول لـ Firebase؛ لذلك تبقى البيانات محلية فقط على هذا الجهاز ولا تُشارك بين اليوزر والأدمن. الصق رابط المشاركة المحتوي على <span dir="ltr" class="font-black">?cloud=...</span> أدناه:
+      </div>`
+    : '';
+  const errBox = d.lastError
+    ? `<div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 font-bold break-words">
+        ❌ آخر خطأ مرصود: <span dir="ltr" class="font-black">${d.lastError}</span>
+        ${String(d.lastError).includes('permission-denied') ? '<div class="mt-1 text-[10.5px]">الحل: افتح Firestore Rules في Firebase Console واسمح بـ read, write لمسار artifacts/{appId}/public/data/fleet_shared_state/{docId} بشرط request.auth != null (تحقق أن قواعد Test Mode لم تنتهِ بعد 30 يوماً!).</div>' : ''}
+        ${String(d.lastError).includes('operation-not-allowed') || String(d.lastError).includes('configuration-not-found') ? '<div class="mt-1 text-[10.5px]">الحل: فعّل Anonymous Sign-in من Firebase Console ← Authentication ← Sign-in method.</div>' : ''}
+      </div>`
+    : '';
+  body.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+      <div>${badgeHtml}</div>
+      <div class="text-[10.5px] font-bold text-slate-500">المستخدم الحالي: <span class="text-slate-900 font-black">${curUser}</span></div>
+    </div>
+    ${roomMismatchHint}
+    ${errBox}
+    <div class="grid grid-cols-2 gap-2">
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">معرّف المشروع (Project ID)</div><div dir="ltr" class="font-black text-slate-900 text-left break-all mt-0.5">${d.projectId || 'غير محدد'}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">كود الغرفة المشتركة (Room Code)</div><div dir="ltr" class="font-black text-indigo-800 text-left break-all mt-0.5">${d.roomCode || 'غير محدد'}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">مصدر الإعداد السحابي</div><div class="font-black text-slate-900 mt-0.5">${d.configSource || 'لا يوجد'}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">رقم المراجعة السحابية (syncRev)</div><div class="font-black text-emerald-800 mt-0.5">${d.syncRev || 0} ${d.lastUpdatedBy ? `• آخر ناشر: ${d.lastUpdatedBy}` : ''}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">تاريخ آخر رفع في هذا الجهاز</div><div class="font-black text-red-600 mt-0.5">${localStamp}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">تاريخ آخر رفع في السحابة</div><div class="font-black text-emerald-700 mt-0.5">${d.lastCloudUploadStamp || 'غير مقروء بعد'}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">آخر سحب / آخر نشر</div><div class="font-bold text-slate-800 mt-0.5">سحب: ${d.lastPullTime || '-'} | نشر: ${d.lastPublishTime || '-'}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">حجم الوثيقة الرئيسية والشرائح</div><div dir="ltr" class="font-bold text-slate-800 text-left mt-0.5">${d.lastMasterBytes ? `${(d.lastMasterBytes / 1024).toFixed(1)} KB` : '-'} ${d.lastChunkInfo ? `(${d.lastChunkInfo})` : ''}</div></div>
+    </div>
+    <div class="flex flex-wrap gap-2 pt-1">
+      <button type="button" onclick="window.forceCloudPullNowV95 && window.forceCloudPullNowV95()" class="allow-user-edit flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-black">⬇️ جلب قسري من السحابة (تحديث هذا الجهاز)</button>
+      <button type="button" onclick="window.forceCloudPushNowV95 && window.forceCloudPushNowV95()" class="allow-user-edit flex-1 py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-black">☁️ نشر قسري للسحابة (إرسال بياناتي للجميع)</button>
+      <button type="button" onclick="copyShareableCloudLink()" class="allow-user-edit py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black">🔗 نسخ رابط المشاركة</button>
+    </div>
+    <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200 space-y-2">
+      <div class="font-black text-indigo-950">🔗 ربط سريع عبر لصق رابط المشاركة (لأي متصفح أو جهاز جديد):</div>
+      <div class="flex gap-2">
+        <input type="text" id="diag-paste-cloud-link" dir="ltr" placeholder="https://...?cloud=..." class="allow-user-edit flex-1 px-3 py-1.5 rounded-xl border border-indigo-300 bg-white text-left font-bold" />
+        <button type="button" onclick="applyPastedCloudShareLink()" class="allow-user-edit px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-black whitespace-nowrap">تفعيل الرابط</button>
+      </div>
+    </div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم حتى تظهر البيانات نفسها لدى الجميع.</div>
+  `;
+  modal.classList.remove('hidden');
+};
+window.closeCloudDiagModal = function () {
+  document.getElementById('cloud-diag-modal')?.classList.add('hidden');
+};
+
+// تسلسل حتمي مرتّب المفاتيح لمنع تكرار النشر اللانهائي بسبب اختلاف ترتيب خصائص JSON
+function canonicalStringifyForSig(val) {
+  if (val === null || val === undefined) return 'null';
+  if (typeof val !== 'object') return JSON.stringify(val);
+  if (Array.isArray(val)) return '[' + val.map(canonicalStringifyForSig).join(',') + ']';
+  const keys = Object.keys(val).filter(k => !k.startsWith('__') && k !== 'rawRow' && k !== 'savedAt' && k !== 'closedAt').sort();
+  return '{' + keys.map(k => JSON.stringify(k) + ':' + canonicalStringifyForSig(val[k])).join(',') + '}';
+}
+
 let __cloudSyncIntervalId = null;
 async function setupCloudSyncConnection() {
-try {
-const resolvedCfg = getResolvedCloudConfig();
-if (resolvedCfg && !resolvedCfg.isBuiltIn) {
-const setInp = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-setInp('ext-fb-apikey', resolvedCfg.apiKey);
-setInp('ext-fb-projectid', resolvedCfg.projectId);
-setInp('ext-fb-appid', resolvedCfg.appId);
-setInp('ext-fb-room', resolvedCfg.roomCode || 'albassami-team-2026');
-}
-if (!resolvedCfg) return false;
-const appId = resolvedCfg.roomCode || (typeof __app_id !== 'undefined' ? __app_id : 'default-app-id');
-const existingApp = getApps().find(a => a.name === 'albassami-cloud-app');
-const app = existingApp || initializeApp(resolvedCfg, 'albassami-cloud-app');
-const auth = getAuth(app);
-let db;
-try {
-db = initializeFirestore(app, {
-experimentalForceLongPolling: true,
-useFetchStreams: false
-});
-} catch (dbInitErr) {
-db = getFirestore(app);
-}
-if (!auth.currentUser) {
-if (resolvedCfg.isBuiltIn && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-await signInWithCustomToken(auth, __initial_auth_token);
-} else {
-await signInAnonymously(auth);
-}
-}
-const user = auth.currentUser;
-if (!user) return false;
-const sharedDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'master_snapshot');
-const sharedTripsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'trips_snapshot_0');
-const sharedCarsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'cars_snapshot');
-const sharedIntlDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', 'intl_snapshot');
-let lastAppliedIso = '';
-let isPublishing = false;
-let isPulling = false;
-let latestMainDoc = null;
-let latestTripsDoc = null;
-let latestCarsDoc = null;
-let latestIntlDoc = null;
-let hasPendingLocalChanges = false;
-let queuedPublishPayload = null;
-let lastPublishedSignature = '';
-const computePayloadSig = (p) => JSON.stringify({
-t: p.tripsRaw?.length || 0,
-tm: p.fileMeta?.trips?.uploadedAtMs || 0,
-c: p.carsRaw?.length || 0,
-cm: p.fileMeta?.cars?.uploadedAtMs || 0,
-i: p.intlRaw?.length || 0,
-im: p.fileMeta?.intl?.uploadedAtMs || 0,
-e: JSON.stringify(p.extRaw || []) + JSON.stringify(p.extManualRows || []),
-de: JSON.stringify(p.deletedExtIds || {}),
-m: JSON.stringify(p.maintenanceTrucks || []),
-dm: JSON.stringify(p.dismissedTripMaintCodes || []),
-dmk: JSON.stringify(p.deletedMaintKeys || {}),
-mu: p.maintUpdatedMs || 0,
-pe: p.protectExternalMaint !== false,
-ie: JSON.stringify(p.intlEdits || {}),
-itn: JSON.stringify(p.intlTruckNotes || {}),
-ier: p.intlEditsResetMs || 0,
-u: JSON.stringify(p.users || []),
-bd: JSON.stringify(p.branchDirectory || []),
-cr: JSON.stringify(p.capacityRules || []),
-rr: JSON.stringify(p.routeRules || []),
-sp: p.smartPlannerEnabled !== false,
-n: p.urgentInstruction || '',
-sn: JSON.stringify(p.surplusNotes || {}),
-snm: JSON.stringify(p.surplusNotesMeta || {}),
-wt: JSON.stringify(p.waTemplates || {}),
-ml: JSON.stringify(p.manualLoads || []),
-lu: p.fileMeta?.lastUploadMs || 0,
-cl: JSON.stringify(p.branchClusters || []),
-cle: p.branchClustersEnabled !== false,
-ir: JSON.stringify(p.intlTruckRegistry || []),
-iru: p.intlRegUpdatedMs || 0,
-fs: JSON.stringify(p.cloudFieldStamps || {})
-});
-const canCurrentUserPublishCloud = () => {
-return Boolean(
-state.currentUser ||
-window.__userNotePendingSync ||
-window.__hasUnsyncedLocalEdits
-);
-};
-const splitArrayIntoChunks = (arr, chunkSize) => {
-if (!Array.isArray(arr) || !arr.length) return [[]];
-const chunks = [];
-for (let i = 0; i < arr.length; i += chunkSize) {
-chunks.push(arr.slice(i, i + chunkSize));
-}
-return chunks;
-};
-const fetchRawCloudPayload = async () => {
-const [mainSnap, trips0Snap, carsSnap, intlSnap] = await Promise.all([
-getDoc(sharedDocRef),
-getDoc(sharedTripsDocRef),
-getDoc(sharedCarsDocRef),
-getDoc(sharedIntlDocRef)
-]);
-if (trips0Snap && trips0Snap.exists()) {
-latestTripsDoc = trips0Snap.data();
-}
-if (carsSnap && carsSnap.exists()) {
-const cData = carsSnap.data();
-if (cData.chunksCount && cData.chunksCount > 1) {
-const extraPromises = [];
-for (let ci = 1; ci < cData.chunksCount; ci++) {
-extraPromises.push(getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`)));
-}
-const extraSnaps = await Promise.all(extraPromises);
-let combinedCars = JSON.parse(cData.carsJson || '[]');
-extraSnaps.forEach(chSnap => {
-if (chSnap && chSnap.exists() && chSnap.data().carsJson) {
-combinedCars = combinedCars.concat(JSON.parse(chSnap.data().carsJson));
-}
-});
-latestCarsDoc = { ...cData, carsJson: JSON.stringify(combinedCars) };
-} else {
-latestCarsDoc = cData;
-}
-}
-if (intlSnap && intlSnap.exists()) {
-const rawIData = intlSnap.data();
-if (rawIData.chunksCount && rawIData.chunksCount > 1) {
-const extraPromises = [];
-for (let ii = 1; ii < rawIData.chunksCount; ii++) {
-extraPromises.push(getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`)));
-}
-const extraSnaps = await Promise.all(extraPromises);
-let combinedIntl = JSON.parse(rawIData.intlJson || '[]');
-extraSnaps.forEach(iSnap => {
-if (iSnap && iSnap.exists() && iSnap.data().intlJson) {
-combinedIntl = combinedIntl.concat(JSON.parse(iSnap.data().intlJson));
-}
-});
-latestIntlDoc = { ...rawIData, intlJson: JSON.stringify(combinedIntl) };
-} else {
-latestIntlDoc = rawIData;
-}
-}
-if (!mainSnap || !mainSnap.exists()) {
-return null;
-}
-const mData = mainSnap.data();
-const parsedM = JSON.parse(mData.payloadJson || '{}');
-let combinedTrips = Array.isArray(parsedM.tripsRaw) && parsedM.tripsRaw.length > 0
-? parsedM.tripsRaw
-: (latestTripsDoc?.tripsJson ? JSON.parse(latestTripsDoc.tripsJson) : []);
-if (mData.tripsChunksCount && mData.tripsChunksCount > 1) {
-const extraPromises = [];
-for (let ti = 1; ti < mData.tripsChunksCount; ti++) {
-extraPromises.push(getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`)));
-}
-const extraSnaps = await Promise.all(extraPromises);
-extraSnaps.forEach(trSnap => {
-if (trSnap && trSnap.exists() && trSnap.data().tripsJson) {
-combinedTrips = combinedTrips.concat(JSON.parse(trSnap.data().tripsJson));
-}
-});
-}
-parsedM.tripsRaw = combinedTrips;
-if (latestCarsDoc && latestCarsDoc.carsJson) {
-parsedM.carsRaw = JSON.parse(latestCarsDoc.carsJson);
-}
-if (latestIntlDoc && latestIntlDoc.intlJson) {
-parsedM.intlRaw = JSON.parse(latestIntlDoc.intlJson);
-}
-latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
-return { updatedAt: mData.updatedAt || '', payload: parsedM };
-};
-const applyCombinedCloudSnapshot = async (forceInspect = false, forceApplyChunks = false) => {
-if (!latestMainDoc || !latestMainDoc.payloadJson) return false;
-if (isPublishing) return false;
-if (!forceInspect && !forceApplyChunks && latestMainDoc.updatedAt && lastAppliedIso && latestMainDoc.updatedAt <= lastAppliedIso) return false;
-try {
-const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
-if (latestTripsDoc && latestTripsDoc.tripsJson && (!parsedPayload.tripsRaw || parsedPayload.tripsRaw.length === 0)) {
-parsedPayload.tripsRaw = JSON.parse(latestTripsDoc.tripsJson);
-}
-if (latestCarsDoc && latestCarsDoc.carsJson && (!parsedPayload.carsRaw || parsedPayload.carsRaw.length === 0)) {
-parsedPayload.carsRaw = JSON.parse(latestCarsDoc.carsJson);
-}
-if (latestIntlDoc && latestIntlDoc.intlJson && (!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0)) {
-parsedPayload.intlRaw = JSON.parse(latestIntlDoc.intlJson);
-}
-const cloudIsNewerDoc = Boolean(latestMainDoc.updatedAt && (!lastAppliedIso || latestMainDoc.updatedAt > lastAppliedIso));
-const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0 || (state.maintenanceTrucks?.length || 0) > 0;
-if (forceInspect && !forceApplyChunks && !cloudIsNewerDoc && localHasData) {
-return false;
-}
-const localCurrent = typeof window.buildFullPersistentPayload === 'function' ? window.buildFullPersistentPayload(true) : {};
-const mergedPayload = (typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
-? window.mergeCloudAndLocalPayloadsV94(localCurrent, parsedPayload, { mode: 'pull' })
-: parsedPayload;
-['trips', 'intl', 'cars', 'ext', 'maint'].forEach(kind => {
-const cMs = Number(mergedPayload.fileMeta?.[kind]?.uploadedAtMs) || 0;
-const lMs = Number(localCurrent.fileMeta?.[kind]?.uploadedAtMs) || 0;
-if (cMs > lMs && typeof recordSyncKindUploadStamp === 'function') {
-recordSyncKindUploadStamp(
-kind,
-cMs,
-kind === 'maint' ? (mergedPayload.maintenanceTrucks?.length || 0) : (mergedPayload[`${kind}Raw`]?.length || 0),
-Boolean(mergedPayload.fileMeta?.[kind]?.cleared)
-);
-}
-});
-const incomingHasData = (mergedPayload.tripsRaw?.length || 0) > 0 ||
-(mergedPayload.carsRaw?.length || 0) > 0 ||
-(mergedPayload.intlRaw?.length || 0) > 0 ||
-(mergedPayload.extRaw?.length || 0) > 0 ||
-(mergedPayload.extManualRows?.length || 0) > 0 ||
-(mergedPayload.maintenanceTrucks?.length || 0) > 0 ||
-Object.keys(mergedPayload.intlEdits || {}).length > 0 ||
-Object.keys(mergedPayload.intlTruckNotes || {}).length > 0 ||
-Object.keys(mergedPayload.surplusNotes || {}).length > 0;
-if (!incomingHasData && localHasData) return false;
-const mergedSig = computePayloadSig(mergedPayload);
-const cloudSig = computePayloadSig(parsedPayload);
-const localHadNewerEdits = Boolean(
-window.__hasUnsyncedLocalEdits ||
-window.__userNotePendingSync ||
-hasPendingLocalChanges ||
-mergedSig !== cloudSig
-);
-lastAppliedIso = latestMainDoc.updatedAt || '';
-await restorePayloadIntoState(mergedPayload, false);
-await dbSet(STORAGE_KEYS.ACTIVE_DATA, buildFullPersistentPayload(true));
-if (!localHadNewerEdits) {
-lastPublishedSignature = computePayloadSig(buildFullPersistentPayload(true));
-}
-const syncTimeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-updateCloudBadge(`☁️ مزامنة فورية للجميع (${syncTimeStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-if (localHadNewerEdits && canCurrentUserPublishCloud() && window.cloudSyncApi?.publish) {
-setTimeout(() => {
-if (!isPublishing && canCurrentUserPublishCloud()) {
-window.cloudSyncApi.publish(window.buildFullPersistentPayload(true), false);
-}
-}, 350);
-}
-if (!forceInspect && !forceApplyChunks && latestMainDoc.updatedBy && latestMainDoc.updatedBy !== state.currentUser?.username) {
-showToast(`☁️ تم استلام وتحديث بيانات (${latestMainDoc.updatedBy}) تلقائياً`);
-}
-return true;
-} catch (e) {
-console.warn('Cloud parse warning:', e);
-return false;
-}
-};
-const pullLatestFromCloud = async (forceInspect = false, forceApplyChunks = false) => {
-if (!auth.currentUser || isPublishing || isPulling) return false;
-if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
-return false;
-}
-isPulling = true;
-try {
-const fetched = await fetchRawCloudPayload();
-let applied = false;
-if (fetched) {
-applied = await applyCombinedCloudSnapshot(forceInspect, forceApplyChunks);
-}
-const pullTimeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-updateCloudBadge(`☁️ مزامنة فورية للجميع (${pullTimeStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-return Boolean(fetched || applied);
-} catch (pullErr) {
-const errMsg = String(pullErr?.message || pullErr || '');
-if (pullErr?.code === 'unavailable' || errMsg.includes('offline')) {
-updateCloudBadge('⚠️ وضع محلي (السحابة غير متاحة حالياً)', 'bg-amber-100 text-amber-900 border-amber-300');
-} else {
-console.warn('Cloud pull warning:', pullErr);
-}
-return false;
-} finally {
-isPulling = false;
-}
-};
-const publishPayloadToCloud = async (payload, manualTrigger = false) => {
-if (!canCurrentUserPublishCloud()) return false;
-if (!auth.currentUser || isPublishing) {
-hasPendingLocalChanges = true;
-window.__hasUnsyncedLocalEdits = true;
-queuedPublishPayload = payload;
-return false;
-}
-if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-hasPendingLocalChanges = true;
-window.__hasUnsyncedLocalEdits = true;
-updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
-return false;
-}
-isPublishing = true;
-let needPostPublishPullExcel = false;
-try {
-let remoteMainMeta = null;
-let remoteMainPayload = null;
-try {
-const existingSnap = await getDoc(sharedDocRef);
-if (existingSnap && existingSnap.exists()) {
-remoteMainMeta = existingSnap.data();
-remoteMainPayload = JSON.parse(remoteMainMeta.payloadJson || '{}');
-}
-} catch (e) {}
-const writingDirty = { ...(window.__dirtyExcelKinds || {}) };
-const mergedPayload = (remoteMainPayload && typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
-? window.mergeCloudAndLocalPayloadsV94(payload, remoteMainPayload, { mode: 'publish', dirtyKinds: writingDirty })
-: payload;
-const stampIso = new Date().toISOString();
-const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
-const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
-const tripsList = Array.isArray(payload.tripsRaw) ? payload.tripsRaw : [];
-const remoteFileMeta = remoteMainPayload?.fileMeta || {};
-const shouldWriteKind = (kind, list) => {
-const locMs = Number(payload.fileMeta?.[kind]?.uploadedAtMs) || 0;
-const remMs = Number(remoteFileMeta?.[kind]?.uploadedAtMs) || 0;
-const locCleared = Boolean(payload.fileMeta?.[kind]?.cleared);
-if (writingDirty[kind]) return true;
-if (locMs > remMs && (list.length > 0 || locCleared)) return true;
-if (!remoteMainMeta && list.length > 0) return true;
-if (manualTrigger && locMs >= remMs && list.length > 0) return true;
-return false;
-};
-const writeCars = shouldWriteKind('cars', carsList);
-const writeIntl = shouldWriteKind('intl', intlList);
-const writeTrips = shouldWriteKind('trips', tripsList);
-const nextFileMeta = { ...(mergedPayload.fileMeta || {}) };
-['cars', 'intl', 'trips'].forEach(kind => {
-const locMs = Number(payload.fileMeta?.[kind]?.uploadedAtMs) || 0;
-const remMs = Number(remoteFileMeta?.[kind]?.uploadedAtMs) || 0;
-const isWriting = kind === 'cars' ? writeCars : (kind === 'intl' ? writeIntl : writeTrips);
-if (isWriting && payload.fileMeta?.[kind]) {
-nextFileMeta[kind] = payload.fileMeta[kind];
-} else if (!isWriting && remoteFileMeta?.[kind]) {
-nextFileMeta[kind] = remoteFileMeta[kind];
-if (remMs > locMs) needPostPublishPullExcel = true;
-}
-});
-mergedPayload.fileMeta = nextFileMeta;
-const chunkWritePromises = [];
-let carsChunksCount = Number(remoteMainMeta?.carsChunksCount || latestCarsDoc?.chunksCount) || 1;
-let intlChunksCount = Number(remoteMainMeta?.intlChunksCount || latestIntlDoc?.chunksCount) || 1;
-let tripsChunksCount = Number(remoteMainMeta?.tripsChunksCount || latestTripsDoc?.chunksCount) || 1;
-if (writeCars) {
-const carChunks = splitArrayIntoChunks(carsList, 300);
-carsChunksCount = carChunks.length;
-chunkWritePromises.push(setDoc(sharedCarsDocRef, {
-updatedAt: stampIso,
-chunksCount: carChunks.length,
-carsJson: JSON.stringify(carChunks[0] || [])
-}));
-for (let ci = 1; ci < carChunks.length; ci++) {
-chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`), {
-updatedAt: stampIso,
-carsJson: JSON.stringify(carChunks[ci])
-}));
-}
-}
-if (writeIntl) {
-const intlChunks = splitArrayIntoChunks(intlList, 300);
-intlChunksCount = intlChunks.length;
-chunkWritePromises.push(setDoc(sharedIntlDocRef, {
-updatedAt: stampIso,
-chunksCount: intlChunks.length,
-intlJson: JSON.stringify(intlChunks[0] || [])
-}));
-for (let ii = 1; ii < intlChunks.length; ii++) {
-chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`), {
-updatedAt: stampIso,
-intlJson: JSON.stringify(intlChunks[ii])
-}));
-}
-}
-if (writeTrips) {
-const tripChunks = splitArrayIntoChunks(tripsList, 300);
-tripsChunksCount = tripChunks.length;
-chunkWritePromises.push(setDoc(sharedTripsDocRef, {
-updatedAt: stampIso,
-chunksCount: tripChunks.length,
-tripsJson: JSON.stringify(tripChunks[0] || [])
-}));
-for (let ti = 1; ti < tripChunks.length; ti++) {
-chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`), {
-updatedAt: stampIso,
-tripsJson: JSON.stringify(tripChunks[ti])
-}));
-}
-}
-if (chunkWritePromises.length) {
-await Promise.all(chunkWritePromises);
-}
-const mainPayload = { ...mergedPayload, tripsRaw: [], carsRaw: [], intlRaw: [] };
-await setDoc(sharedDocRef, {
-updatedAt: stampIso,
-updatedBy: state.currentUser?.username || 'user',
-updatedByRole: state.currentUser?.role || 'user',
-tripsChunksCount,
-carsChunksCount,
-intlChunksCount,
-payloadJson: JSON.stringify(mainPayload)
-});
-if (window.__dirtyExcelKinds) {
-['cars', 'intl', 'trips'].forEach(k => {
-const wrote = k === 'cars' ? writeCars : (k === 'intl' ? writeIntl : writeTrips);
-const curMs = Number(state.fileMeta?.[k]?.uploadedAtMs) || 0;
-const pubMs = Number(payload.fileMeta?.[k]?.uploadedAtMs) || 0;
-if (wrote && writingDirty[k] && curMs <= pubMs) window.__dirtyExcelKinds[k] = false;
-});
-['ext', 'maint'].forEach(k => {
-const curMs = Number(state.fileMeta?.[k]?.uploadedAtMs) || 0;
-const pubMs = Number(payload.fileMeta?.[k]?.uploadedAtMs) || 0;
-if (writingDirty[k] && curMs <= pubMs) window.__dirtyExcelKinds[k] = false;
-});
-}
-lastAppliedIso = stampIso;
-latestMainDoc = {
-...(remoteMainMeta || {}),
-updatedAt: stampIso,
-updatedBy: state.currentUser?.username || 'user',
-tripsChunksCount,
-carsChunksCount,
-intlChunksCount,
-payloadJson: JSON.stringify(mainPayload)
-};
-if (remoteMainPayload && !needPostPublishPullExcel) {
-const lightweightMergedForSelf = {
-...mergedPayload,
-tripsRaw: state.tripsRaw,
-carsRaw: state.carsRaw,
-intlRaw: state.intlRaw,
-fileMeta: {
-...(mergedPayload.fileMeta || {}),
-trips: writeTrips ? mergedPayload.fileMeta?.trips : state.fileMeta?.trips,
-cars: writeCars ? mergedPayload.fileMeta?.cars : state.fileMeta?.cars,
-intl: writeIntl ? mergedPayload.fileMeta?.intl : state.fileMeta?.intl
-},
-__mergedMaintV94: true
-};
-try {
-await restorePayloadIntoState(lightweightMergedForSelf, false);
-} catch (syncSelfErr) {
-console.warn('Self merge sync warning:', syncSelfErr);
-}
-}
-hasPendingLocalChanges = Boolean(queuedPublishPayload);
-if (!queuedPublishPayload) {
-window.__userNotePendingSync = false;
-window.__hasUnsyncedLocalEdits = false;
-}
-lastPublishedSignature = computePayloadSig(buildFullPersistentPayload(true));
-const tStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-updateCloudBadge(`☁️ تم النشر والمزامنة الفورية للجميع (${tStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-if (manualTrigger) showToast('☁️ تم نشر وتحديث البيانات للجميع (المستخدمين والمدير) بنجاح');
-return true;
-} catch (err) {
-hasPendingLocalChanges = true;
-window.__hasUnsyncedLocalEdits = true;
-console.warn('Cloud publish warning:', err);
-const reason = err?.code || err?.message || 'غير معروف';
-updateCloudBadge(`⚠️ تعذر النشر السحابي (${reason})`, 'bg-rose-100 text-rose-900 border-rose-300');
-if (manualTrigger) showToast(`❌ تعذر النشر السحابي (${reason}) — تحقق من قواعد Firestore Rules والاتصال`, 'error');
-return false;
-} finally {
-isPublishing = false;
-if (queuedPublishPayload) {
-const nextPayload = queuedPublishPayload;
-queuedPublishPayload = null;
-setTimeout(() => {
-if (window.cloudSyncApi?.publish) window.cloudSyncApi.publish(nextPayload, false);
-}, 300);
-} else if (needPostPublishPullExcel) {
-setTimeout(() => {
-if (!isPublishing && !isPulling) pullLatestFromCloud(true, true);
-}, 350);
-}
-}
-};
-window.cloudSyncApi = {
-publish: publishPayloadToCloud,
-pull: () => pullLatestFromCloud(true, true),
-syncNow: async () => {
-if (!auth.currentUser) return { pulled: false, published: false, connected: false };
-if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
-return { pulled: false, published: false, connected: false };
-}
-let waitLoops = 0;
-while ((isPublishing || isPulling) && waitLoops < 25) {
-await new Promise(r => setTimeout(r, 160));
-waitLoops++;
-}
-const pulledOk = await pullLatestFromCloud(true, true);
-let publishedOk = false;
-if (canCurrentUserPublishCloud() && typeof window.buildFullPersistentPayload === 'function') {
-const freshPayload = window.buildFullPersistentPayload(true);
-const localHasAnyData = (freshPayload.tripsRaw?.length || 0) > 0 ||
-(freshPayload.carsRaw?.length || 0) > 0 ||
-(freshPayload.intlRaw?.length || 0) > 0 ||
-(freshPayload.extRaw?.length || 0) > 0 ||
-(freshPayload.extManualRows?.length || 0) > 0 ||
-(freshPayload.maintenanceTrucks?.length || 0) > 0 ||
-Object.keys(freshPayload.intlEdits || {}).length > 0 ||
-Object.keys(freshPayload.intlTruckNotes || {}).length > 0 ||
-Object.keys(freshPayload.surplusNotes || {}).length > 0 ||
-Boolean(freshPayload.fileMeta?.trips?.cleared || freshPayload.fileMeta?.intl?.cleared || freshPayload.fileMeta?.cars?.cleared || freshPayload.fileMeta?.ext?.cleared || freshPayload.fileMeta?.maint?.cleared);
-const cloudHadData = Boolean(latestMainDoc && latestMainDoc.payloadJson);
-if (localHasAnyData || !cloudHadData || pulledOk || window.__hasUnsyncedLocalEdits) {
-publishedOk = await publishPayloadToCloud(freshPayload, false);
-}
-}
-return { pulled: pulledOk, published: publishedOk, connected: true };
-}
-};
-if (window.__localStateReadyPromise) {
-try { await window.__localStateReadyPromise; } catch (e) {}
-}
-await pullLatestFromCloud(false);
-if ((window.__hasUnsyncedLocalEdits || window.__userNotePendingSync) && canCurrentUserPublishCloud() && typeof window.buildFullPersistentPayload === 'function') {
-await publishPayloadToCloud(window.buildFullPersistentPayload(true), false);
-}
-if (typeof window.__cloudSnapshotUnsub === 'function') {
-try { window.__cloudSnapshotUnsub(); } catch (e) {}
-}
-try {
-window.__cloudSnapshotUnsub = onSnapshot(sharedDocRef, (snap) => {
-if (!snap || !snap.exists() || isPublishing || isPulling) return;
-const d = snap.data();
-if (d?.updatedAt && lastAppliedIso && d.updatedAt <= lastAppliedIso) return;
-const active = document.activeElement;
-const isTypingNow = active && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && ['text', 'search', 'number', 'password'].includes((active.type || 'text').toLowerCase())));
-if (isTypingNow) {
-setTimeout(() => { if (!isPublishing && !isPulling) pullLatestFromCloud(false); }, 1800);
-return;
-}
-pullLatestFromCloud(false);
-}, (err) => {
-console.warn('Cloud realtime listener fallback to polling:', err);
-});
-} catch (snapErr) {
-console.warn('onSnapshot init skipped:', snapErr);
-}
-if (window.__onlineSyncListenerV94) {
-window.removeEventListener('online', window.__onlineSyncListenerV94);
-}
-window.__onlineSyncListenerV94 = () => {
-if ((window.__hasUnsyncedLocalEdits || hasPendingLocalChanges) && canCurrentUserPublishCloud()) {
-publishPayloadToCloud(window.buildFullPersistentPayload(true), false);
-} else {
-pullLatestFromCloud(false);
-}
-};
-window.addEventListener('online', window.__onlineSyncListenerV94);
-if (__cloudSyncIntervalId) clearInterval(__cloudSyncIntervalId);
-__cloudSyncIntervalId = setInterval(async () => {
-if (!auth.currentUser || isPublishing) return;
-if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
-return;
-}
-if (typeof window.buildFullPersistentPayload !== 'function') {
-await pullLatestFromCloud(false);
-return;
-}
-const currentCompact = window.buildFullPersistentPayload(true);
-const currentSig = computePayloadSig(currentCompact);
-const canEdit = canCurrentUserPublishCloud();
-if (canEdit && (window.__hasUnsyncedLocalEdits || window.__userNotePendingSync || hasPendingLocalChanges || (lastPublishedSignature && currentSig !== lastPublishedSignature))) {
-await window.cloudSyncApi.publish(currentCompact, false);
-} else {
-await pullLatestFromCloud(false);
-}
-}, 20000);
-return true;
-} catch (initErr) {
-console.warn('Cloud init warning:', initErr);
-return false;
-}
+  try {
+    const resolvedCfg = getResolvedCloudConfig();
+    if (resolvedCfg && !resolvedCfg.isBuiltIn) {
+      const setInp = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+      setInp('ext-fb-apikey', resolvedCfg.apiKey);
+      setInp('ext-fb-projectid', resolvedCfg.projectId);
+      setInp('ext-fb-appid', resolvedCfg.appId);
+      const roomEl = document.getElementById('ext-fb-room');
+      if (roomEl) {
+        roomEl.value = resolvedCfg.roomCode || 'albassami-team-2026';
+        roomEl.dataset.userEdited = '0';
+        roomEl.oninput = () => { roomEl.dataset.userEdited = '1'; };
+      }
+    }
+    if (!resolvedCfg) {
+      window.__cloudSyncDiag = {
+        ...window.__cloudSyncDiag,
+        connected: false,
+        state: 'unconfigured',
+        projectId: '',
+        roomCode: '',
+        configSource: '',
+        lastError: window.__cloudSyncDiag.lastError || 'لا توجد إعدادات Firebase أو رابط ?cloud='
+      };
+      updateCloudBadge('⚠️ غير مربوط بالسحابة — اضغط لتفعيل رابط المشاركة', 'bg-amber-100 text-amber-950 border-amber-400', 'unconfigured');
+      return false;
+    }
+
+    const appId = String(resolvedCfg.roomCode || (typeof __app_id !== 'undefined' ? __app_id : 'default-app-id')).trim();
+    window.__cloudSyncDiag.projectId = resolvedCfg.projectId || '';
+    window.__cloudSyncDiag.roomCode = appId;
+    window.__cloudSyncDiag.configSource = resolvedCfg.configSource || '';
+    window.__cloudSyncDiag.lastError = '';
+
+    const existingApp = getApps().find(a => a.name === 'albassami-cloud-app');
+    const app = existingApp || initializeApp(resolvedCfg, 'albassami-cloud-app');
+    const auth = getAuth(app);
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        experimentalForceLongPolling: true,
+        useFetchStreams: false
+      });
+    } catch (dbInitErr) {
+      db = getFirestore(app);
+    }
+    if (!auth.currentUser) {
+      if (resolvedCfg.isBuiltIn && typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+        await signInWithCustomToken(auth, __initial_auth_token);
+      } else {
+        await signInAnonymously(auth);
+      }
+    }
+    const user = auth.currentUser;
+    if (!user) {
+      window.__cloudSyncDiag.connected = false;
+      window.__cloudSyncDiag.lastError = 'فشل تسجيل الدخول المجهول في Firebase Auth';
+      updateCloudBadge('❌ تعذر توثيق الاتصال السحابي', 'bg-rose-100 text-rose-900 border-rose-300', 'error');
+      return false;
+    }
+
+    window.__cloudSyncDiag.connected = true;
+    window.__cloudSyncDiag.state = 'connected';
+    updateCloudBadge('🔄 جاري جلب أحدث بيانات من السحابة...', 'bg-sky-100 text-sky-900 border-sky-300', 'syncing');
+
+    const colPath = (docId) => doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', docId);
+    const sharedDocRef = colPath('master_snapshot');
+    const sharedTripsDocRef = colPath('trips_snapshot_0');
+    const sharedCarsDocRef = colPath('cars_snapshot');
+    const sharedIntlDocRef = colPath('intl_snapshot');
+    const sharedExtDocRef = colPath('ext_snapshot_0');
+    const sharedMaintDocRef = colPath('maint_snapshot_0');
+
+    const getDocFresh = async (ref) => {
+      try {
+        return await getDocFromServer(ref);
+      } catch (e) {
+        return await getDoc(ref);
+      }
+    };
+
+    let lastAppliedRev = 0;
+    let lastAppliedIso = '';
+    let isPublishing = false;
+    let isPulling = false;
+    let latestMainDoc = null;
+    let latestTripsDoc = null;
+    let latestCarsDoc = null;
+    let latestIntlDoc = null;
+    let latestExtDoc = null;
+    let latestMaintDoc = null;
+    let hasPendingLocalChanges = false;
+    let queuedPublishPayload = null;
+    let lastPublishedSignature = '';
+
+    const computePayloadSig = (p) => canonicalStringifyForSig({
+      t: p.tripsRaw?.length || 0,
+      tm: p.fileMeta?.trips?.uploadedAtMs || 0,
+      tc: Boolean(p.fileMeta?.trips?.cleared),
+      c: p.carsRaw?.length || 0,
+      cm: p.fileMeta?.cars?.uploadedAtMs || 0,
+      cc: Boolean(p.fileMeta?.cars?.cleared),
+      i: p.intlRaw?.length || 0,
+      im: p.fileMeta?.intl?.uploadedAtMs || 0,
+      ic: Boolean(p.fileMeta?.intl?.cleared),
+      e: p.extRaw || [],
+      em: p.extManualRows || [],
+      de: p.deletedExtIds || {},
+      m: p.maintenanceTrucks || [],
+      dm: p.dismissedTripMaintCodes || [],
+      dmk: p.deletedMaintKeys || {},
+      mu: p.maintUpdatedMs || 0,
+      pe: p.protectExternalMaint !== false,
+      ie: p.intlEdits || {},
+      itn: p.intlTruckNotes || {},
+      ier: p.intlEditsResetMs || 0,
+      u: p.users || [],
+      bd: p.branchDirectory || [],
+      cr: p.capacityRules || [],
+      rr: p.routeRules || [],
+      sp: p.smartPlannerEnabled !== false,
+      n: p.urgentInstruction || '',
+      sn: p.surplusNotes || {},
+      snm: p.surplusNotesMeta || {},
+      wt: p.waTemplates || {},
+      ml: p.manualLoads || [],
+      cl: p.branchClusters || [],
+      cle: p.branchClustersEnabled !== false,
+      ir: p.intlTruckRegistry || [],
+      iru: p.intlRegUpdatedMs || 0
+    });
+
+    const canCurrentUserPublishCloud = () => Boolean(
+      state.currentUser ||
+      window.__userNotePendingSync ||
+      window.__hasUnsyncedLocalEdits
+    );
+
+    // تقسيم ذكي حسب الحجم الفعلي بالبايت (<= 560KB لكل وثيقة) لضمان عدم تجاوز حد Firestore البالغ 1MB
+    const splitArrayByByteLimit = (arr, maxBytes = 560000) => {
+      if (!Array.isArray(arr) || !arr.length) return [[]];
+      const chunks = [];
+      let cur = [];
+      let curBytes = 2;
+      for (let i = 0; i < arr.length; i++) {
+        const item = arr[i];
+        const itemStr = JSON.stringify(item);
+        const itemBytes = byteLenOf(itemStr) + 1;
+        if (cur.length > 0 && (curBytes + itemBytes) > maxBytes) {
+          chunks.push(cur);
+          cur = [item];
+          curBytes = 2 + itemBytes;
+        } else {
+          cur.push(item);
+          curBytes += itemBytes;
+        }
+      }
+      if (cur.length > 0) chunks.push(cur);
+      return chunks.length ? chunks : [[]];
+    };
+
+    const fetchChunkedCollection = async (firstDocSnap, prefix, fieldName, fallbackChunksCount = 0) => {
+      if (!firstDocSnap || !firstDocSnap.exists()) return { doc: null, items: null, chunksCount: 0 };
+      const head = firstDocSnap.data();
+      let combined = [];
+      try { combined = JSON.parse(head[fieldName] || '[]'); } catch (e) { combined = []; }
+      const declaredCount = (fallbackChunksCount && Number(fallbackChunksCount) > 0)
+        ? Number(fallbackChunksCount)
+        : (Number(head.chunksCount) || 1);
+      if (declaredCount > 1) {
+        const extraPromises = [];
+        for (let idx = 1; idx < declaredCount; idx++) {
+          extraPromises.push(getDocFresh(colPath(`${prefix}_${idx}`)));
+        }
+        const extraSnaps = await Promise.all(extraPromises);
+        extraSnaps.forEach(sn => {
+          if (sn && sn.exists() && sn.data()[fieldName]) {
+            try {
+              const part = JSON.parse(sn.data()[fieldName]);
+              if (Array.isArray(part)) combined = combined.concat(part);
+            } catch (e) {}
+          }
+        });
+      }
+      return { doc: head, items: Array.isArray(combined) ? combined : [], chunksCount: declaredCount };
+    };
+
+    const hydrateSplitSecondaryCollections = async (mData, parsedM) => {
+      const needExtChunks = Boolean(mData?.extSplit || (Number(mData?.extChunksCount) || 0) > 0);
+      const needMaintChunks = Boolean(mData?.maintSplit || (Number(mData?.maintChunksCount) || 0) > 0);
+      const [ext0Snap, maint0Snap] = await Promise.all([
+        needExtChunks ? getDocFresh(sharedExtDocRef) : Promise.resolve(null),
+        needMaintChunks ? getDocFresh(sharedMaintDocRef) : Promise.resolve(null)
+      ]);
+      const extRes = needExtChunks
+        ? await fetchChunkedCollection(ext0Snap, 'ext_snapshot', 'extJson', mData.extChunksCount)
+        : { doc: null, items: null, chunksCount: 0 };
+      const maintRes = needMaintChunks
+        ? await fetchChunkedCollection(maint0Snap, 'maint_snapshot', 'maintJson', mData.maintChunksCount)
+        : { doc: null, items: null, chunksCount: 0 };
+      if (extRes.items !== null) parsedM.extRaw = extRes.items;
+      if (maintRes.items !== null) parsedM.maintenanceTrucks = maintRes.items;
+      return { extRes, maintRes };
+    };
+
+    const fetchRawCloudPayload = async () => {
+      const mainSnap = await getDocFresh(sharedDocRef);
+      if (!mainSnap || !mainSnap.exists()) {
+        latestMainDoc = null;
+        latestTripsDoc = null;
+        latestCarsDoc = null;
+        latestIntlDoc = null;
+        latestExtDoc = null;
+        latestMaintDoc = null;
+        return null;
+      }
+      const mData = mainSnap.data();
+      const parsedM = JSON.parse(mData.payloadJson || '{}');
+      const fm = parsedM.fileMeta || {};
+      const [trips0Snap, carsSnap, intlSnap, splitRes] = await Promise.all([
+        fm.trips?.cleared ? Promise.resolve(null) : getDocFresh(sharedTripsDocRef),
+        fm.cars?.cleared ? Promise.resolve(null) : getDocFresh(sharedCarsDocRef),
+        fm.intl?.cleared ? Promise.resolve(null) : getDocFresh(sharedIntlDocRef),
+        hydrateSplitSecondaryCollections(mData, parsedM)
+      ]);
+      const tripsRes = await fetchChunkedCollection(trips0Snap, 'trips_snapshot', 'tripsJson', mData.tripsChunksCount);
+      const carsRes = await fetchChunkedCollection(carsSnap, 'cars_snapshot', 'carsJson', mData.carsChunksCount);
+      const intlRes = await fetchChunkedCollection(intlSnap, 'intl_snapshot', 'intlJson', mData.intlChunksCount);
+
+      latestTripsDoc = tripsRes.doc;
+      latestCarsDoc = carsRes.doc;
+      latestIntlDoc = intlRes.doc;
+      latestExtDoc = splitRes.extRes.doc;
+      latestMaintDoc = splitRes.maintRes.doc;
+
+      if (fm.trips?.cleared) parsedM.tripsRaw = [];
+      else if (tripsRes.items !== null) parsedM.tripsRaw = tripsRes.items;
+
+      if (fm.cars?.cleared) parsedM.carsRaw = [];
+      else if (carsRes.items !== null) parsedM.carsRaw = carsRes.items;
+
+      if (fm.intl?.cleared) parsedM.intlRaw = [];
+      else if (intlRes.items !== null) parsedM.intlRaw = intlRes.items;
+
+      if (typeof window.recomputeFileMetaLastStampV95 === 'function' && parsedM.fileMeta) {
+        window.recomputeFileMetaLastStampV95(parsedM.fileMeta);
+      }
+
+      window.__cloudSyncDiag.syncRev = Number(mData.syncRev) || 0;
+      window.__cloudSyncDiag.lastUpdatedBy = mData.updatedBy || '';
+      window.__cloudSyncDiag.lastUpdatedAtIso = mData.updatedAt || '';
+      window.__cloudSyncDiag.lastCloudUploadStamp = parsedM.fileMeta?.lastUploadStamp || fm.trips?.uploadedAt || fm.cars?.uploadedAt || fm.intl?.uploadedAt || fm.maint?.uploadedAt || '';
+      window.__cloudSyncDiag.lastMasterBytes = byteLenOf(mData.payloadJson || '');
+      window.__cloudSyncDiag.lastChunkInfo = `T:${tripsRes.chunksCount} C:${carsRes.chunksCount} I:${intlRes.chunksCount}${splitRes.extRes.chunksCount ? ` E:${splitRes.extRes.chunksCount}` : ''}${splitRes.maintRes.chunksCount ? ` M:${splitRes.maintRes.chunksCount}` : ''}`;
+
+      latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
+      return { updatedAt: mData.updatedAt || '', syncRev: Number(mData.syncRev) || 0, payload: parsedM };
+    };
+
+    const applyCombinedCloudSnapshot = async (forceInspect = false, forceOverwriteLocalExcel = false) => {
+      if (!latestMainDoc || !latestMainDoc.payloadJson) return false;
+      if (isPublishing) return false;
+      const incomingRev = Number(latestMainDoc.syncRev) || 0;
+      const isNewerRev = incomingRev > 0
+        ? (incomingRev > lastAppliedRev)
+        : Boolean(latestMainDoc.updatedAt && (!lastAppliedIso || latestMainDoc.updatedAt > lastAppliedIso));
+      if (!forceInspect && !forceOverwriteLocalExcel && !isNewerRev) return false;
+      try {
+        const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
+        const localCurrent = typeof window.buildFullPersistentPayload === 'function' ? window.buildFullPersistentPayload(true) : {};
+        const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0 || (state.maintenanceTrucks?.length || 0) > 0;
+        if (forceInspect && !forceOverwriteLocalExcel && !isNewerRev && localHasData) {
+          return false;
+        }
+        const emptyDirty = { trips: false, intl: false, cars: false, ext: false, maint: false };
+        const mergedPayload = forceOverwriteLocalExcel
+          ? {
+              ...((typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
+                ? window.mergeCloudAndLocalPayloadsV94(localCurrent, parsedPayload, { mode: 'pull', dirtyKinds: emptyDirty, forceCloudExcel: true })
+                : parsedPayload),
+              tripsRaw: parsedPayload.tripsRaw || [],
+              carsRaw: parsedPayload.carsRaw || [],
+              intlRaw: parsedPayload.intlRaw || [],
+              extRaw: parsedPayload.extRaw || [],
+              fileMeta: { ...(parsedPayload.fileMeta || localCurrent.fileMeta || {}) },
+              __mergedMaintV94: true
+            }
+          : (typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
+            ? window.mergeCloudAndLocalPayloadsV94(localCurrent, parsedPayload, { mode: 'pull' })
+            : parsedPayload;
+
+        if (typeof window.recomputeFileMetaLastStampV95 === 'function' && mergedPayload.fileMeta) {
+          window.recomputeFileMetaLastStampV95(mergedPayload.fileMeta);
+        }
+
+        ['trips', 'intl', 'cars', 'ext', 'maint'].forEach(kind => {
+          const cMs = Number(mergedPayload.fileMeta?.[kind]?.uploadedAtMs) || 0;
+          const lMs = Number(localCurrent.fileMeta?.[kind]?.uploadedAtMs) || 0;
+          if ((forceOverwriteLocalExcel || cMs > lMs) && typeof recordSyncKindUploadStamp === 'function' && cMs > 0) {
+            recordSyncKindUploadStamp(
+              kind,
+              cMs,
+              kind === 'maint' ? (mergedPayload.maintenanceTrucks?.length || 0) : (mergedPayload[`${kind}Raw`]?.length || 0),
+              Boolean(mergedPayload.fileMeta?.[kind]?.cleared)
+            );
+          }
+        });
+
+        const incomingHasData = (mergedPayload.tripsRaw?.length || 0) > 0 ||
+          (mergedPayload.carsRaw?.length || 0) > 0 ||
+          (mergedPayload.intlRaw?.length || 0) > 0 ||
+          (mergedPayload.extRaw?.length || 0) > 0 ||
+          (mergedPayload.extManualRows?.length || 0) > 0 ||
+          (mergedPayload.maintenanceTrucks?.length || 0) > 0 ||
+          Object.keys(mergedPayload.intlEdits || {}).length > 0 ||
+          Object.keys(mergedPayload.intlTruckNotes || {}).length > 0 ||
+          Object.keys(mergedPayload.surplusNotes || {}).length > 0;
+        if (!incomingHasData && localHasData && !forceOverwriteLocalExcel) return false;
+
+        if (forceOverwriteLocalExcel && window.__dirtyExcelKinds) {
+          ['trips', 'intl', 'cars', 'ext', 'maint'].forEach(k => { window.__dirtyExcelKinds[k] = false; });
+        }
+
+        const dirtyAny = Object.values(window.__dirtyExcelKinds || {}).some(Boolean);
+        const hasRealLocalUnsynced = !forceOverwriteLocalExcel && Boolean(
+          window.__hasUnsyncedLocalEdits ||
+          window.__userNotePendingSync ||
+          hasPendingLocalChanges ||
+          dirtyAny
+        );
+
+        lastAppliedRev = Math.max(lastAppliedRev, incomingRev);
+        if (latestMainDoc.updatedAt) lastAppliedIso = latestMainDoc.updatedAt;
+
+        await restorePayloadIntoState(mergedPayload, false);
+        await dbSet(STORAGE_KEYS.ACTIVE_DATA, buildFullPersistentPayload(true));
+
+        const nowTime = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        window.__cloudSyncDiag.lastPullTime = nowTime;
+        window.__cloudSyncDiag.lastError = '';
+        if (!hasRealLocalUnsynced) {
+          lastPublishedSignature = computePayloadSig(buildFullPersistentPayload(true));
+        }
+        updateCloudBadge(`☁️ مزامنة فورية للجميع (${nowTime})`, 'bg-emerald-100 text-emerald-950 border-emerald-300', 'ok');
+
+        if (hasRealLocalUnsynced && canCurrentUserPublishCloud() && window.cloudSyncApi?.publish) {
+          setTimeout(() => {
+            if (!isPublishing && canCurrentUserPublishCloud()) {
+              window.cloudSyncApi.publish(window.buildFullPersistentPayload(true), false);
+            }
+          }, 450);
+        }
+        if (!forceInspect && !forceOverwriteLocalExcel && latestMainDoc.updatedBy && latestMainDoc.updatedBy !== state.currentUser?.username) {
+          showToast(`☁️ تم استلام وتحديث بيانات (${latestMainDoc.updatedBy}) تلقائياً`);
+        }
+        return true;
+      } catch (e) {
+        window.__cloudSyncDiag.lastError = e?.code || e?.message || 'parse-error';
+        updateCloudBadge(`❌ خطأ قراءة السحابة (${window.__cloudSyncDiag.lastError})`, 'bg-rose-100 text-rose-900 border-rose-300', 'error');
+        console.warn('Cloud parse warning:', e);
+        return false;
+      }
+    };
+
+    const pullLatestFromCloud = async (forceInspect = false, forceOverwriteLocalExcel = false) => {
+      if (!auth.currentUser || isPublishing || isPulling) return false;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300', 'offline');
+        return false;
+      }
+      isPulling = true;
+      try {
+        const fetched = await fetchRawCloudPayload();
+        let applied = false;
+        if (fetched) {
+          applied = await applyCombinedCloudSnapshot(forceInspect, forceOverwriteLocalExcel);
+        }
+        const pullTimeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        window.__cloudSyncDiag.lastPullTime = pullTimeStr;
+        window.__cloudSyncDiag.lastError = '';
+        updateCloudBadge(`☁️ مزامنة فورية للجميع (${pullTimeStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300', 'ok');
+        return Boolean(fetched || applied);
+      } catch (pullErr) {
+        const errCode = pullErr?.code || pullErr?.message || 'unknown';
+        window.__cloudSyncDiag.lastError = errCode;
+        if (pullErr?.code === 'unavailable' || String(errCode).includes('offline')) {
+          updateCloudBadge('⚠️ وضع محلي (السحابة غير متاحة حالياً)', 'bg-amber-100 text-amber-900 border-amber-300', 'offline');
+        } else {
+          updateCloudBadge(`❌ تعذر الجلب السحابي (${errCode})`, 'bg-rose-100 text-rose-900 border-rose-300', 'error');
+          console.warn('Cloud pull warning:', pullErr);
+        }
+        return false;
+      } finally {
+        isPulling = false;
+      }
+    };
+
+    const publishPayloadToCloud = async (payload, manualTrigger = false, forceFullExcelWrite = false) => {
+      if (!canCurrentUserPublishCloud()) return false;
+      if (!auth.currentUser || isPublishing) {
+        hasPendingLocalChanges = true;
+        window.__hasUnsyncedLocalEdits = true;
+        queuedPublishPayload = payload;
+        return false;
+      }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        hasPendingLocalChanges = true;
+        window.__hasUnsyncedLocalEdits = true;
+        updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300', 'offline');
+        return false;
+      }
+      isPublishing = true;
+      updateCloudBadge('🔄 جاري النشر والمزامنة السحابية...', 'bg-sky-100 text-sky-900 border-sky-300', 'syncing');
+      let needPostPublishPullExcel = false;
+      try {
+        let remoteMainMeta = null;
+        let remoteMainPayload = null;
+        try {
+          const existingSnap = await getDocFresh(sharedDocRef);
+          if (existingSnap && existingSnap.exists()) {
+            remoteMainMeta = existingSnap.data();
+            remoteMainPayload = JSON.parse(remoteMainMeta.payloadJson || '{}');
+            await hydrateSplitSecondaryCollections(remoteMainMeta, remoteMainPayload);
+          }
+        } catch (e) {}
+
+        const writingDirty = { ...(window.__dirtyExcelKinds || {}) };
+        if (forceFullExcelWrite) {
+          writingDirty.trips = true;
+          writingDirty.intl = true;
+          writingDirty.cars = true;
+          writingDirty.ext = true;
+          writingDirty.maint = true;
+        }
+        const mergedPayload = (remoteMainPayload && !forceFullExcelWrite && typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
+          ? window.mergeCloudAndLocalPayloadsV94(payload, remoteMainPayload, { mode: 'publish', dirtyKinds: writingDirty })
+          : { ...payload };
+
+        const stampIso = new Date().toISOString();
+        const nextRev = (Number(remoteMainMeta?.syncRev) || 0) + 1;
+        const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
+        const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
+        const tripsList = Array.isArray(payload.tripsRaw) ? payload.tripsRaw : [];
+        const remoteFileMeta = remoteMainPayload?.fileMeta || {};
+
+        const shouldWriteKind = (kind, list) => {
+          const locMs = Number(payload.fileMeta?.[kind]?.uploadedAtMs) || 0;
+          const remMs = Number(remoteFileMeta?.[kind]?.uploadedAtMs) || 0;
+          const locCleared = Boolean(payload.fileMeta?.[kind]?.cleared);
+          if (writingDirty[kind]) return true;
+          if (locMs > remMs && (list.length > 0 || locCleared)) return true;
+          if (!remoteMainMeta && list.length > 0) return true;
+          if (manualTrigger && locMs >= remMs && list.length > 0) return true;
+          return false;
+        };
+
+        const writeCars = shouldWriteKind('cars', carsList);
+        const writeIntl = shouldWriteKind('intl', intlList);
+        const writeTrips = shouldWriteKind('trips', tripsList);
+
+        const nextFileMeta = { ...(mergedPayload.fileMeta || {}) };
+        ['cars', 'intl', 'trips'].forEach(kind => {
+          const locMs = Number(payload.fileMeta?.[kind]?.uploadedAtMs) || 0;
+          const remMs = Number(remoteFileMeta?.[kind]?.uploadedAtMs) || 0;
+          const isWriting = kind === 'cars' ? writeCars : (kind === 'intl' ? writeIntl : writeTrips);
+          if (isWriting && payload.fileMeta?.[kind]) {
+            nextFileMeta[kind] = payload.fileMeta[kind];
+          } else if (!isWriting && remoteFileMeta?.[kind]) {
+            nextFileMeta[kind] = remoteFileMeta[kind];
+            if (remMs > locMs) needPostPublishPullExcel = true;
+          }
+        });
+        if (typeof window.recomputeFileMetaLastStampV95 === 'function') {
+          window.recomputeFileMetaLastStampV95(nextFileMeta);
+        }
+        mergedPayload.fileMeta = nextFileMeta;
+
+        const chunkWritePromises = [];
+        let carsChunksCount = Number(remoteMainMeta?.carsChunksCount || latestCarsDoc?.chunksCount) || 1;
+        let intlChunksCount = Number(remoteMainMeta?.intlChunksCount || latestIntlDoc?.chunksCount) || 1;
+        let tripsChunksCount = Number(remoteMainMeta?.tripsChunksCount || latestTripsDoc?.chunksCount) || 1;
+
+        if (writeCars) {
+          const carChunks = splitArrayByByteLimit(carsList, 560000);
+          carsChunksCount = carChunks.length;
+          chunkWritePromises.push(setDoc(sharedCarsDocRef, {
+            updatedAt: stampIso,
+            syncRev: nextRev,
+            chunksCount: carChunks.length,
+            carsJson: JSON.stringify(carChunks[0] || [])
+          }));
+          for (let ci = 1; ci < carChunks.length; ci++) {
+            chunkWritePromises.push(setDoc(colPath(`cars_snapshot_${ci}`), {
+              updatedAt: stampIso,
+              syncRev: nextRev,
+              carsJson: JSON.stringify(carChunks[ci])
+            }));
+          }
+        }
+        if (writeIntl) {
+          const intlChunks = splitArrayByByteLimit(intlList, 560000);
+          intlChunksCount = intlChunks.length;
+          chunkWritePromises.push(setDoc(sharedIntlDocRef, {
+            updatedAt: stampIso,
+            syncRev: nextRev,
+            chunksCount: intlChunks.length,
+            intlJson: JSON.stringify(intlChunks[0] || [])
+          }));
+          for (let ii = 1; ii < intlChunks.length; ii++) {
+            chunkWritePromises.push(setDoc(colPath(`intl_snapshot_${ii}`), {
+              updatedAt: stampIso,
+              syncRev: nextRev,
+              intlJson: JSON.stringify(intlChunks[ii])
+            }));
+          }
+        }
+        if (writeTrips) {
+          const tripChunks = splitArrayByByteLimit(tripsList, 560000);
+          tripsChunksCount = tripChunks.length;
+          chunkWritePromises.push(setDoc(sharedTripsDocRef, {
+            updatedAt: stampIso,
+            syncRev: nextRev,
+            chunksCount: tripChunks.length,
+            tripsJson: JSON.stringify(tripChunks[0] || [])
+          }));
+          for (let ti = 1; ti < tripChunks.length; ti++) {
+            chunkWritePromises.push(setDoc(colPath(`trips_snapshot_${ti}`), {
+              updatedAt: stampIso,
+              syncRev: nextRev,
+              tripsJson: JSON.stringify(tripChunks[ti])
+            }));
+          }
+        }
+
+        // حماية master_snapshot من تجاوز حد 1MB عبر فصل extRaw / maintenanceTrucks تلقائياً إذا كبر حجم الوثيقة
+        let mainPayload = { ...mergedPayload, tripsRaw: [], carsRaw: [], intlRaw: [] };
+        let mainJsonStr = JSON.stringify(mainPayload);
+        let extSplit = false;
+        let extChunksCount = 0;
+        let maintSplit = false;
+        let maintChunksCount = 0;
+
+        if (byteLenOf(mainJsonStr) > 650000 && Array.isArray(mainPayload.extRaw) && mainPayload.extRaw.length > 0) {
+          const extChunks = splitArrayByByteLimit(mainPayload.extRaw, 560000);
+          extSplit = true;
+          extChunksCount = extChunks.length;
+          chunkWritePromises.push(setDoc(sharedExtDocRef, {
+            updatedAt: stampIso,
+            syncRev: nextRev,
+            chunksCount: extChunks.length,
+            extJson: JSON.stringify(extChunks[0] || [])
+          }));
+          for (let ei = 1; ei < extChunks.length; ei++) {
+            chunkWritePromises.push(setDoc(colPath(`ext_snapshot_${ei}`), {
+              updatedAt: stampIso,
+              syncRev: nextRev,
+              extJson: JSON.stringify(extChunks[ei])
+            }));
+          }
+          mainPayload = { ...mainPayload, extRaw: [] };
+          mainJsonStr = JSON.stringify(mainPayload);
+        }
+
+        if (byteLenOf(mainJsonStr) > 650000 && Array.isArray(mainPayload.maintenanceTrucks) && mainPayload.maintenanceTrucks.length > 0) {
+          const maintChunks = splitArrayByByteLimit(mainPayload.maintenanceTrucks, 560000);
+          maintSplit = true;
+          maintChunksCount = maintChunks.length;
+          chunkWritePromises.push(setDoc(sharedMaintDocRef, {
+            updatedAt: stampIso,
+            syncRev: nextRev,
+            chunksCount: maintChunks.length,
+            maintJson: JSON.stringify(maintChunks[0] || [])
+          }));
+          for (let mi = 1; mi < maintChunks.length; mi++) {
+            chunkWritePromises.push(setDoc(colPath(`maint_snapshot_${mi}`), {
+              updatedAt: stampIso,
+              syncRev: nextRev,
+              maintJson: JSON.stringify(maintChunks[mi])
+            }));
+          }
+          mainPayload = { ...mainPayload, maintenanceTrucks: [] };
+          mainJsonStr = JSON.stringify(mainPayload);
+        }
+
+        if (byteLenOf(mainJsonStr) > 950000) {
+          throw new Error(`حجم الوثيقة الرئيسية تجاوز الحد الأقصى (${(byteLenOf(mainJsonStr) / 1024).toFixed(0)}KB)`);
+        }
+
+        if (chunkWritePromises.length) {
+          await Promise.all(chunkWritePromises);
+        }
+
+        await setDoc(sharedDocRef, {
+          updatedAt: stampIso,
+          serverUpdatedAt: serverTimestamp(),
+          syncRev: nextRev,
+          updatedBy: state.currentUser?.username || 'user',
+          updatedByRole: state.currentUser?.role || 'user',
+          tripsChunksCount,
+          carsChunksCount,
+          intlChunksCount,
+          extSplit,
+          extChunksCount,
+          maintSplit,
+          maintChunksCount,
+          payloadJson: mainJsonStr
+        });
+
+        if (window.__dirtyExcelKinds) {
+          ['cars', 'intl', 'trips'].forEach(k => {
+            const wrote = k === 'cars' ? writeCars : (k === 'intl' ? writeIntl : writeTrips);
+            const curMs = Number(state.fileMeta?.[k]?.uploadedAtMs) || 0;
+            const pubMs = Number(payload.fileMeta?.[k]?.uploadedAtMs) || 0;
+            if (wrote && writingDirty[k] && curMs <= pubMs) window.__dirtyExcelKinds[k] = false;
+          });
+          ['ext', 'maint'].forEach(k => {
+            const curMs = Number(state.fileMeta?.[k]?.uploadedAtMs) || 0;
+            const pubMs = Number(payload.fileMeta?.[k]?.uploadedAtMs) || 0;
+            if (writingDirty[k] && curMs <= pubMs) window.__dirtyExcelKinds[k] = false;
+          });
+        }
+
+        lastAppliedRev = nextRev;
+        lastAppliedIso = stampIso;
+        latestMainDoc = {
+          ...(remoteMainMeta || {}),
+          updatedAt: stampIso,
+          syncRev: nextRev,
+          updatedBy: state.currentUser?.username || 'user',
+          tripsChunksCount,
+          carsChunksCount,
+          intlChunksCount,
+          extSplit,
+          extChunksCount,
+          maintSplit,
+          maintChunksCount,
+          payloadJson: mainJsonStr
+        };
+        if (remoteMainPayload && !needPostPublishPullExcel && !forceFullExcelWrite) {
+          const lightweightMergedForSelf = {
+            ...mergedPayload,
+            tripsRaw: state.tripsRaw,
+            carsRaw: state.carsRaw,
+            intlRaw: state.intlRaw,
+            fileMeta: {
+              ...(mergedPayload.fileMeta || {}),
+              trips: writeTrips ? mergedPayload.fileMeta?.trips : state.fileMeta?.trips,
+              cars: writeCars ? mergedPayload.fileMeta?.cars : state.fileMeta?.cars,
+              intl: writeIntl ? mergedPayload.fileMeta?.intl : state.fileMeta?.intl
+            },
+            __mergedMaintV94: true
+          };
+          if (typeof window.recomputeFileMetaLastStampV95 === 'function') {
+            window.recomputeFileMetaLastStampV95(lightweightMergedForSelf.fileMeta);
+          }
+          try {
+            await restorePayloadIntoState(lightweightMergedForSelf, false);
+          } catch (syncSelfErr) {
+            console.warn('Self merge sync warning:', syncSelfErr);
+          }
+        }
+        hasPendingLocalChanges = Boolean(queuedPublishPayload);
+        if (!queuedPublishPayload) {
+          window.__userNotePendingSync = false;
+          window.__hasUnsyncedLocalEdits = false;
+        }
+        lastPublishedSignature = computePayloadSig(buildFullPersistentPayload(true));
+        const tStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        window.__cloudSyncDiag.syncRev = nextRev;
+        window.__cloudSyncDiag.lastUpdatedBy = state.currentUser?.username || 'user';
+        window.__cloudSyncDiag.lastUpdatedAtIso = stampIso;
+        window.__cloudSyncDiag.lastCloudUploadStamp = mergedPayload.fileMeta?.lastUploadStamp || '';
+        window.__cloudSyncDiag.lastPublishTime = tStr;
+        window.__cloudSyncDiag.lastMasterBytes = byteLenOf(mainJsonStr);
+        window.__cloudSyncDiag.lastChunkInfo = `T:${tripsChunksCount} C:${carsChunksCount} I:${intlChunksCount}${extChunksCount ? ` E:${extChunksCount}` : ''}${maintChunksCount ? ` M:${maintChunksCount}` : ''}`;
+        window.__cloudSyncDiag.lastError = '';
+        updateCloudBadge(`☁️ تم النشر والمزامنة الفورية للجميع (${tStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300', 'ok');
+        if (manualTrigger) showToast(`☁️ تم نشر وتحديث البيانات للجميع بنجاح (المراجعة #${nextRev})`);
+        return true;
+      } catch (err) {
+        hasPendingLocalChanges = true;
+        window.__hasUnsyncedLocalEdits = true;
+        console.warn('Cloud publish warning:', err);
+        const reason = err?.code || err?.message || 'غير معروف';
+        window.__cloudSyncDiag.lastError = reason;
+        updateCloudBadge(`⚠️ تعذر النشر السحابي (${reason})`, 'bg-rose-100 text-rose-900 border-rose-300', 'error');
+        if (manualTrigger) {
+          showToast(`❌ تعذر النشر السحابي (${reason}) — اضغط شارة السحابة بالأعلى للتفاصيل`, 'error');
+        } else {
+          notifyAutoCloudError(`⚠️ فشل رفع التحديث للسحابة (${reason}) — البيانات محلية فقط الآن`);
+        }
+        return false;
+      } finally {
+        isPublishing = false;
+        if (queuedPublishPayload) {
+          const nextPayload = queuedPublishPayload;
+          queuedPublishPayload = null;
+          setTimeout(() => {
+            if (window.cloudSyncApi?.publish) window.cloudSyncApi.publish(nextPayload, false);
+          }, 300);
+        } else if (needPostPublishPullExcel) {
+          setTimeout(() => {
+            if (!isPublishing && !isPulling) pullLatestFromCloud(true, true);
+          }, 350);
+        }
+      }
+    };
+
+    window.forceCloudPullNowV95 = async () => {
+      const ok = await pullLatestFromCloud(true, true);
+      if (ok) {
+        showToast('✅ تم سحب أحدث نسخة من السحابة وتحديث هذا الجهاز بالكامل');
+        if (typeof openCloudDiagModal === 'function') openCloudDiagModal();
+      } else {
+        showToast(`⚠️ تعذر الجلب من السحابة (${window.__cloudSyncDiag?.lastError || 'لا توجد بيانات بالسحابة'})`, 'error');
+      }
+    };
+    window.forceCloudPushNowV95 = async () => {
+      const fresh = window.buildFullPersistentPayload(true);
+      const ok = await publishPayloadToCloud(fresh, true, true);
+      if (ok && typeof openCloudDiagModal === 'function') openCloudDiagModal();
+    };
+
+    window.cloudSyncApi = {
+      publish: publishPayloadToCloud,
+      pull: () => pullLatestFromCloud(true, true),
+      syncNow: async () => {
+        if (!auth.currentUser) return { pulled: false, published: false, connected: false, error: window.__cloudSyncDiag?.lastError || 'غير موثّق' };
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300', 'offline');
+          return { pulled: false, published: false, connected: false, error: 'offline' };
+        }
+        let waitLoops = 0;
+        while ((isPublishing || isPulling) && waitLoops < 25) {
+          await new Promise(r => setTimeout(r, 160));
+          waitLoops++;
+        }
+        const hadUnsyncedBeforePull = Boolean(
+          window.__hasUnsyncedLocalEdits ||
+          window.__userNotePendingSync ||
+          hasPendingLocalChanges ||
+          Object.values(window.__dirtyExcelKinds || {}).some(Boolean)
+        );
+        const pulledOk = await pullLatestFromCloud(true, false);
+        let publishedOk = false;
+        const freshPayload = typeof window.buildFullPersistentPayload === 'function' ? window.buildFullPersistentPayload(true) : null;
+        const cloudMissing = !latestMainDoc || !latestMainDoc.payloadJson;
+        const localHasAnyData = freshPayload && (
+          (freshPayload.tripsRaw?.length || 0) > 0 ||
+          (freshPayload.carsRaw?.length || 0) > 0 ||
+          (freshPayload.intlRaw?.length || 0) > 0 ||
+          (freshPayload.extRaw?.length || 0) > 0 ||
+          (freshPayload.extManualRows?.length || 0) > 0 ||
+          (freshPayload.maintenanceTrucks?.length || 0) > 0
+        );
+        const currentSig = freshPayload ? computePayloadSig(freshPayload) : '';
+        const shouldPush = canCurrentUserPublishCloud() && freshPayload && (
+          hadUnsyncedBeforePull ||
+          (cloudMissing && localHasAnyData) ||
+          (lastPublishedSignature && currentSig !== lastPublishedSignature)
+        );
+        if (shouldPush) {
+          publishedOk = await publishPayloadToCloud(freshPayload, false);
+        }
+        return { pulled: pulledOk, published: publishedOk, connected: true, error: window.__cloudSyncDiag?.lastError || '' };
+      }
+    };
+
+    if (window.__localStateReadyPromise) {
+      try { await window.__localStateReadyPromise; } catch (e) {}
+    }
+    await pullLatestFromCloud(false, false);
+
+    if ((window.__hasUnsyncedLocalEdits || window.__userNotePendingSync || Object.values(window.__dirtyExcelKinds || {}).some(Boolean)) && canCurrentUserPublishCloud() && typeof window.buildFullPersistentPayload === 'function') {
+      await publishPayloadToCloud(window.buildFullPersistentPayload(true), false);
+    }
+
+    if (typeof window.__cloudSnapshotUnsub === 'function') {
+      try { window.__cloudSnapshotUnsub(); } catch (e) {}
+    }
+    try {
+      window.__cloudSnapshotUnsub = onSnapshot(sharedDocRef, (snap) => {
+        if (!snap || !snap.exists() || isPublishing || isPulling) return;
+        const d = snap.data();
+        const rev = Number(d?.syncRev) || 0;
+        if (rev > 0 ? (rev <= lastAppliedRev) : (d?.updatedAt && lastAppliedIso && d.updatedAt <= lastAppliedIso)) return;
+        const active = document.activeElement;
+        const isTypingNow = active && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && ['text', 'search', 'number', 'password'].includes((active.type || 'text').toLowerCase())));
+        if (isTypingNow) {
+          setTimeout(() => { if (!isPublishing && !isPulling) pullLatestFromCloud(false, false); }, 1800);
+          return;
+        }
+        pullLatestFromCloud(false, false);
+      }, (err) => {
+        window.__cloudSyncDiag.lastError = err?.code || err?.message || 'listener-error';
+        updateCloudBadge(`⚠️ استماع لحظي متعثر (${window.__cloudSyncDiag.lastError})`, 'bg-amber-100 text-amber-900 border-amber-300', 'error');
+        console.warn('Cloud realtime listener fallback to polling:', err);
+      });
+    } catch (snapErr) {
+      console.warn('onSnapshot init skipped:', snapErr);
+    }
+
+    if (window.__onlineSyncListenerV94) window.removeEventListener('online', window.__onlineSyncListenerV94);
+    window.__onlineSyncListenerV94 = () => {
+      if ((window.__hasUnsyncedLocalEdits || hasPendingLocalChanges) && canCurrentUserPublishCloud()) {
+        publishPayloadToCloud(window.buildFullPersistentPayload(true), false);
+      } else {
+        pullLatestFromCloud(false, false);
+      }
+    };
+    window.addEventListener('online', window.__onlineSyncListenerV94);
+
+    if (window.__visibilitySyncListenerV95) document.removeEventListener('visibilitychange', window.__visibilitySyncListenerV95);
+    window.__visibilitySyncListenerV95 = () => {
+      if (document.visibilityState === 'visible' && auth.currentUser && !isPublishing && !isPulling) {
+        pullLatestFromCloud(false, false);
+      }
+    };
+    document.addEventListener('visibilitychange', window.__visibilitySyncListenerV95);
+
+    if (__cloudSyncIntervalId) clearInterval(__cloudSyncIntervalId);
+    __cloudSyncIntervalId = setInterval(async () => {
+      if (!auth.currentUser || isPublishing) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300', 'offline');
+        return;
+      }
+      if (typeof window.buildFullPersistentPayload !== 'function') {
+        await pullLatestFromCloud(false, false);
+        return;
+      }
+      const currentCompact = window.buildFullPersistentPayload(true);
+      const currentSig = computePayloadSig(currentCompact);
+      const canEdit = canCurrentUserPublishCloud();
+      if (canEdit && (window.__hasUnsyncedLocalEdits || window.__userNotePendingSync || hasPendingLocalChanges || Object.values(window.__dirtyExcelKinds || {}).some(Boolean) || (lastPublishedSignature && currentSig !== lastPublishedSignature))) {
+        await window.cloudSyncApi.publish(currentCompact, false);
+      } else {
+        await pullLatestFromCloud(false, false);
+      }
+    }, 15000);
+    return true;
+  } catch (initErr) {
+    const code = initErr?.code || initErr?.message || 'init-error';
+    window.__cloudSyncDiag.connected = false;
+    window.__cloudSyncDiag.lastError = code;
+    updateCloudBadge(`❌ تعذر الاتصال بالسحابة (${code})`, 'bg-rose-100 text-rose-900 border-rose-300', 'error');
+    console.warn('Cloud init warning:', initErr);
+    return false;
+  }
 }
 window.initOrReconnectCloudSync = setupCloudSyncConnection;
 await setupCloudSyncConnection();
@@ -24719,6 +25219,39 @@ initV81SequentialWa();
   if (!state.deletedMaintKeys || typeof state.deletedMaintKeys !== 'object') state.deletedMaintKeys = {};
   if (!window.__dirtyExcelKinds) window.__dirtyExcelKinds = { trips: false, intl: false, cars: false, ext: false, maint: false };
 
+  function parseStampStrMsV95(stampStr) {
+    const clean = typeof cleanCellStr === 'function' ? cleanCellStr(stampStr) : String(stampStr || '').trim();
+    if (!clean) return 0;
+    const norm = clean.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+    const dt = typeof parseAnyDate === 'function' ? parseAnyDate(norm) : new Date(norm);
+    return dt && !isNaN(dt.getTime()) ? dt.getTime() : 0;
+  }
+
+  function recomputeFileMetaLastStampV95(fm) {
+    if (!fm || typeof fm !== 'object') return fm;
+    const entries = ['trips', 'intl', 'cars', 'ext', 'maint']
+      .map(k => {
+        const m = fm[k];
+        if (!m || m.cleared) return null;
+        const hasContent = Number(m.count) > 0 || Boolean(m.uploadedAt);
+        if (!hasContent) return null;
+        const realMs = k === 'maint'
+          ? (Number(m.maintFileUploadedAtMs) || parseStampStrMsV95(m.uploadedAt) || Number(m.uploadedAtMs) || 0)
+          : (Number(m.uploadedAtMs) || parseStampStrMsV95(m.uploadedAt) || 0);
+        return { uploadedAt: m.uploadedAt || '', realMs };
+      })
+      .filter(Boolean);
+    if (!entries.length) return fm;
+    entries.sort((a, b) => b.realMs - a.realMs);
+    const top = entries[0];
+    if (top && top.uploadedAt) {
+      fm.lastUploadStamp = top.uploadedAt;
+      fm.lastUploadMs = Math.max(top.realMs, Number(fm.lastUploadMs) || 0);
+    }
+    return fm;
+  }
+  window.recomputeFileMetaLastStampV95 = recomputeFileMetaLastStampV95;
+
   function bumpFieldStampV94(fields = [], excelKind = '') {
     const now = Date.now();
     if (!state.cloudFieldStamps || typeof state.cloudFieldStamps !== 'object') state.cloudFieldStamps = {};
@@ -24740,7 +25273,9 @@ initV81SequentialWa();
       const res = origApplyPermsV94.apply(this, arguments);
       const hdrCloudBtn = document.getElementById('hdr-btn-cloud-publish');
       if (hdrCloudBtn && state.currentUser) {
-        hdrCloudBtn.style.display = 'inline-flex';
+        hdrCloudBtn.classList.remove('edit-only-action');
+        hdrCloudBtn.classList.add('allow-user-edit');
+        hdrCloudBtn.style.setProperty('display', 'inline-flex', 'important');
       }
       return res;
     };
@@ -24749,7 +25284,7 @@ initV81SequentialWa();
   // ضمان إظهار الزر مباشرة إن كان المستخدم مسجّلاً قبل تحميل السكربت
   if (state.currentUser) {
     const hdrCloudBtnNow = document.getElementById('hdr-btn-cloud-publish');
-    if (hdrCloudBtnNow) hdrCloudBtnNow.style.display = 'inline-flex';
+    if (hdrCloudBtnNow) { hdrCloudBtnNow.classList.remove('edit-only-action'); hdrCloudBtnNow.classList.add('allow-user-edit'); hdrCloudBtnNow.style.setProperty('display', 'inline-flex', 'important'); }
   }
 
   // تضمين الطوابع وحالات الحذف ضمن الحمولة المحفوظة والمنشورة
@@ -24872,6 +25407,7 @@ initV81SequentialWa();
     if (!localP || typeof localP !== 'object') return cloudP;
 
     const mode = opts.mode || 'pull';
+    const forceCloudExcel = Boolean(opts.forceCloudExcel);
     const dirtyKinds = opts.dirtyKinds || window.__dirtyExcelKinds || {};
     const merged = { ...cloudP, ...localP };
     const locSt = localP.cloudFieldStamps || {};
@@ -24897,10 +25433,10 @@ initV81SequentialWa();
           nextFileMeta[kind] = cldMeta;
         }
       } else {
-        if (dirty || (locMs > cldMs && (locArr.length > 0 || locMeta?.cleared)) || (!cldArr.length && locArr.length > 0 && !cldMeta?.cleared)) {
+        if (!forceCloudExcel && (dirty || (locMs > cldMs && (locArr.length > 0 || locMeta?.cleared)) || (!cldArr.length && locArr.length > 0 && !cldMeta?.cleared))) {
           merged[`${kind}Raw`] = locArr;
           if (locMeta) nextFileMeta[kind] = locMeta;
-        } else if (cldArr.length > 0 || cldMeta?.cleared) {
+        } else if (forceCloudExcel || cldArr.length > 0 || cldMeta?.cleared) {
           merged[`${kind}Raw`] = cldArr;
           if (cldMeta) nextFileMeta[kind] = cldMeta;
         }
@@ -24918,10 +25454,10 @@ initV81SequentialWa();
     merged.deletedExtIds = deletedExtIds;
     const locExtMs = Number(localP.fileMeta?.ext?.uploadedAtMs) || 0;
     const cldExtMs = Number(cloudP.fileMeta?.ext?.uploadedAtMs) || 0;
-    if (dirtyKinds.ext || locExtMs > cldExtMs) {
+    if (!forceCloudExcel && (dirtyKinds.ext || locExtMs > cldExtMs)) {
       merged.extRaw = mergeExtArray(localP.extRaw, [], deletedExtIds);
       if (localP.fileMeta?.ext) nextFileMeta.ext = localP.fileMeta.ext;
-    } else if (cldExtMs > locExtMs) {
+    } else if (forceCloudExcel || cldExtMs > locExtMs) {
       merged.extRaw = mergeExtArray([], cloudP.extRaw, deletedExtIds);
       if (cloudP.fileMeta?.ext) nextFileMeta.ext = cloudP.fileMeta.ext;
     } else {
@@ -24982,6 +25518,8 @@ initV81SequentialWa();
       }
     });
 
+    recomputeFileMetaLastStampV95(nextFileMeta);
+    merged.fileMeta = nextFileMeta;
     merged.cloudFieldStamps = mergedSt;
     merged.__mergedMaintV94 = true;
     return merged;
@@ -25249,17 +25787,26 @@ initV81SequentialWa();
   if (typeof origHandleUploadV94 === 'function') {
     window.handleExcelUpload = async function (event, kind) {
       const prevMs = Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0;
-      const res = await origHandleUploadV94.apply(this, arguments);
-      const afterMs = Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0;
-      if (kind && afterMs > prevMs) {
-        if (kind === 'maint' && state.fileMeta?.maint) {
-          const realMs = Math.max(afterMs, Number(window.__lastRealMaintFileMsV94) || 0);
-          state.fileMeta.maint.maintFileUploadedAtMs = realMs;
-          window.__lastRealMaintFileMsV94 = realMs;
+      const hadDirtyBefore = Boolean(kind && window.__dirtyExcelKinds[kind]);
+      if (kind) window.__dirtyExcelKinds[kind] = true; // ضبط قبل التنفيذ حتى يكون النشر فورياً داخل origHandleUploadV94
+      try {
+        const res = await origHandleUploadV94.apply(this, arguments);
+        const afterMs = Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0;
+        if (kind && afterMs > prevMs) {
+          if (kind === 'maint' && state.fileMeta?.maint) {
+            const realMs = Math.max(afterMs, Number(window.__lastRealMaintFileMsV94) || 0);
+            state.fileMeta.maint.maintFileUploadedAtMs = realMs;
+            window.__lastRealMaintFileMsV94 = realMs;
+          }
+          bumpFieldStampV94(kind === 'ext' ? ['extRaw'] : (kind === 'maint' ? ['maintenanceTrucks'] : []), kind);
+        } else if (kind && !hadDirtyBefore) {
+          window.__dirtyExcelKinds[kind] = false;
         }
-        bumpFieldStampV94(kind === 'ext' ? ['extRaw'] : (kind === 'maint' ? ['maintenanceTrucks'] : []), kind);
+        return res;
+      } catch (upErr) {
+        if (kind && !hadDirtyBefore) window.__dirtyExcelKinds[kind] = false;
+        throw upErr;
       }
-      return res;
     };
   }
   const origClearSingleV94 = window.clearSingleUploadedFile;
