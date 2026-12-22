@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v92-20261219" />
+<meta name="albassami-build-id" content="v94-20261222" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -14190,7 +14190,7 @@ setTimeout(() => showToast(postReloadMsg), 350);
 <script type="module">
 import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { initializeFirestore, getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { initializeFirestore, getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 const EXT_CLOUD_KEY = 'bassami_github_cloud_cfg_v1';
 const encodeCfgToken = (obj) => {
 if (typeof window.encodeCloudTokenBase64 === 'function') return window.encodeCloudTokenBase64(obj);
@@ -14335,29 +14335,44 @@ let queuedPublishPayload = null;
 let lastPublishedSignature = '';
 const computePayloadSig = (p) => JSON.stringify({
 t: p.tripsRaw?.length || 0,
+tm: p.fileMeta?.trips?.uploadedAtMs || 0,
 c: p.carsRaw?.length || 0,
+cm: p.fileMeta?.cars?.uploadedAtMs || 0,
 i: p.intlRaw?.length || 0,
+im: p.fileMeta?.intl?.uploadedAtMs || 0,
 e: JSON.stringify(p.extRaw || []) + JSON.stringify(p.extManualRows || []),
+de: JSON.stringify(p.deletedExtIds || {}),
 m: JSON.stringify(p.maintenanceTrucks || []),
 dm: JSON.stringify(p.dismissedTripMaintCodes || []),
+dmk: JSON.stringify(p.deletedMaintKeys || {}),
+mu: p.maintUpdatedMs || 0,
 pe: p.protectExternalMaint !== false,
 ie: JSON.stringify(p.intlEdits || {}),
 itn: JSON.stringify(p.intlTruckNotes || {}),
-u: p.users?.length || 0,
+ier: p.intlEditsResetMs || 0,
+u: JSON.stringify(p.users || []),
+bd: JSON.stringify(p.branchDirectory || []),
+cr: JSON.stringify(p.capacityRules || []),
+rr: JSON.stringify(p.routeRules || []),
+sp: p.smartPlannerEnabled !== false,
 n: p.urgentInstruction || '',
+sn: JSON.stringify(p.surplusNotes || {}),
+snm: JSON.stringify(p.surplusNotesMeta || {}),
+wt: JSON.stringify(p.waTemplates || {}),
+ml: JSON.stringify(p.manualLoads || []),
 lu: p.fileMeta?.lastUploadMs || 0,
 cl: JSON.stringify(p.branchClusters || []),
-ir: JSON.stringify(p.intlTruckRegistry || [])
+cle: p.branchClustersEnabled !== false,
+ir: JSON.stringify(p.intlTruckRegistry || []),
+iru: p.intlRegUpdatedMs || 0,
+fs: JSON.stringify(p.cloudFieldStamps || {})
 });
 const canCurrentUserPublishCloud = () => {
-return !state.currentUser ||
-state.currentUser.role === 'admin' ||
-state.currentUser.access === 'edit' ||
-Boolean(window.__userNotePendingSync) ||
-(typeof canCurrentUserUploadFiles === 'function' && canCurrentUserUploadFiles()) ||
-(typeof canCurrentUserEditIntl === 'function' && canCurrentUserEditIntl()) ||
-(typeof canCurrentUserEditMaintenance === 'function' && canCurrentUserEditMaintenance()) ||
-(typeof canCurrentUserEditExternalOrders === 'function' && canCurrentUserEditExternalOrders());
+return Boolean(
+state.currentUser ||
+window.__userNotePendingSync ||
+window.__hasUnsyncedLocalEdits
+);
 };
 const splitArrayIntoChunks = (arr, chunkSize) => {
 if (!Array.isArray(arr) || !arr.length) return [[]];
@@ -14445,10 +14460,10 @@ parsedM.intlRaw = JSON.parse(latestIntlDoc.intlJson);
 latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
 return { updatedAt: mData.updatedAt || '', payload: parsedM };
 };
-const applyCombinedCloudSnapshot = async (forceInspect = false) => {
+const applyCombinedCloudSnapshot = async (forceInspect = false, forceApplyChunks = false) => {
 if (!latestMainDoc || !latestMainDoc.payloadJson) return false;
-if (isPublishing || (!forceInspect && (hasPendingLocalChanges || queuedPublishPayload))) return false;
-if (!forceInspect && latestMainDoc.updatedAt && lastAppliedIso && latestMainDoc.updatedAt <= lastAppliedIso) return false;
+if (isPublishing) return false;
+if (!forceInspect && !forceApplyChunks && latestMainDoc.updatedAt && lastAppliedIso && latestMainDoc.updatedAt <= lastAppliedIso) return false;
 try {
 const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
 if (latestTripsDoc && latestTripsDoc.tripsJson && (!parsedPayload.tripsRaw || parsedPayload.tripsRaw.length === 0)) {
@@ -14460,77 +14475,62 @@ parsedPayload.carsRaw = JSON.parse(latestCarsDoc.carsJson);
 if (latestIntlDoc && latestIntlDoc.intlJson && (!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0)) {
 parsedPayload.intlRaw = JSON.parse(latestIntlDoc.intlJson);
 }
-let anyLocalNewer = false;
+const cloudIsNewerDoc = Boolean(latestMainDoc.updatedAt && (!lastAppliedIso || latestMainDoc.updatedAt > lastAppliedIso));
+const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0 || (state.maintenanceTrucks?.length || 0) > 0;
+if (forceInspect && !forceApplyChunks && !cloudIsNewerDoc && localHasData) {
+return false;
+}
+const localCurrent = typeof window.buildFullPersistentPayload === 'function' ? window.buildFullPersistentPayload(true) : {};
+const mergedPayload = (typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
+? window.mergeCloudAndLocalPayloadsV94(localCurrent, parsedPayload, { mode: 'pull' })
+: parsedPayload;
 ['trips', 'intl', 'cars', 'ext', 'maint'].forEach(kind => {
-const syncKindMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp(kind) : 0;
-const localKindMs = Math.max(
-Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0,
-Number(window.__localKindUploadMs?.[kind]) || 0,
-syncKindMs
-);
-const cloudKindMs = Number(parsedPayload.fileMeta?.[kind]?.uploadedAtMs) || 0;
-if (localKindMs > 0 && localKindMs > cloudKindMs) {
-anyLocalNewer = true;
-if (kind === 'maint') {
-parsedPayload.maintenanceTrucks = state.maintenanceTrucks || [];
-} else {
-parsedPayload[`${kind}Raw`] = stripRawRowsForCloud(state[`${kind}Raw`] || []);
-}
-if (!parsedPayload.fileMeta) parsedPayload.fileMeta = {};
-parsedPayload.fileMeta[kind] = state.fileMeta?.[kind] || null;
-if (kind === 'intl') {
-parsedPayload.intlEdits = state.intlEdits || {};
-parsedPayload.intlEditsResetMs = state.intlEditsResetMs || localKindMs;
-parsedPayload.intlTruckNotes = state.intlTruckNotes || {};
-}
-} else if (cloudKindMs > localKindMs && typeof recordSyncKindUploadStamp === 'function') {
+const cMs = Number(mergedPayload.fileMeta?.[kind]?.uploadedAtMs) || 0;
+const lMs = Number(localCurrent.fileMeta?.[kind]?.uploadedAtMs) || 0;
+if (cMs > lMs && typeof recordSyncKindUploadStamp === 'function') {
 recordSyncKindUploadStamp(
 kind,
-cloudKindMs,
-kind === 'maint' ? (parsedPayload.maintenanceTrucks?.length || 0) : (parsedPayload[`${kind}Raw`]?.length || 0),
-Boolean(parsedPayload.fileMeta?.[kind]?.cleared)
+cMs,
+kind === 'maint' ? (mergedPayload.maintenanceTrucks?.length || 0) : (mergedPayload[`${kind}Raw`]?.length || 0),
+Boolean(mergedPayload.fileMeta?.[kind]?.cleared)
 );
 }
 });
-const syncGlobalMs = typeof getSyncKindUploadStamp === 'function' ? getSyncKindUploadStamp('') : 0;
-const localUploadMs = Math.max(
-Number(state.fileMeta?.lastUploadMs) || 0,
-Number(window.__localLastUploadMs) || 0,
-syncGlobalMs
-);
-const cloudUploadMs = Number(parsedPayload.fileMeta?.lastUploadMs) || 0;
-if (!forceInspect && (anyLocalNewer || (localUploadMs > 0 && (cloudUploadMs === 0 || localUploadMs > cloudUploadMs)))) {
-hasPendingLocalChanges = true;
-if (window.cloudSyncApi?.publish && typeof window.buildFullPersistentPayload === 'function') {
-setTimeout(() => {
-if (!isPublishing) window.cloudSyncApi.publish(window.buildFullPersistentPayload(true), false);
-}, 300);
-}
-return false;
-}
-if (anyLocalNewer && parsedPayload.fileMeta) {
-const maxMs = Math.max(localUploadMs, cloudUploadMs);
-parsedPayload.fileMeta.lastUploadMs = maxMs;
-if (localUploadMs >= cloudUploadMs && state.fileMeta?.lastUploadStamp) {
-parsedPayload.fileMeta.lastUploadStamp = state.fileMeta.lastUploadStamp;
-}
-}
-if ((!parsedPayload.intlRaw || parsedPayload.intlRaw.length === 0) && !parsedPayload.fileMeta?.intl?.cleared && Array.isArray(state.intlRaw) && state.intlRaw.length > 0 && !parsedPayload.fileMeta?.intl) {
-parsedPayload.intlRaw = stripRawRowsForCloud(state.intlRaw);
-}
-const incomingHasData = (parsedPayload.tripsRaw?.length || 0) > 0 || (parsedPayload.carsRaw?.length || 0) > 0 || (parsedPayload.intlRaw?.length || 0) > 0 || (parsedPayload.extRaw?.length || 0) > 0 || (parsedPayload.maintenanceTrucks?.length || 0) > 0;
-const localHasData = (state.tripsRaw?.length || 0) > 0 || (state.carsRaw?.length || 0) > 0 || (state.intlRaw?.length || 0) > 0 || (state.maintenanceTrucks?.length || 0) > 0;
+const incomingHasData = (mergedPayload.tripsRaw?.length || 0) > 0 ||
+(mergedPayload.carsRaw?.length || 0) > 0 ||
+(mergedPayload.intlRaw?.length || 0) > 0 ||
+(mergedPayload.extRaw?.length || 0) > 0 ||
+(mergedPayload.extManualRows?.length || 0) > 0 ||
+(mergedPayload.maintenanceTrucks?.length || 0) > 0 ||
+Object.keys(mergedPayload.intlEdits || {}).length > 0 ||
+Object.keys(mergedPayload.intlTruckNotes || {}).length > 0 ||
+Object.keys(mergedPayload.surplusNotes || {}).length > 0;
 if (!incomingHasData && localHasData) return false;
-const cloudIsNewerDoc = Boolean(latestMainDoc.updatedAt && (!lastAppliedIso || latestMainDoc.updatedAt > lastAppliedIso));
-if (forceInspect && !cloudIsNewerDoc && localHasData) {
-return false;
-}
+const mergedSig = computePayloadSig(mergedPayload);
+const cloudSig = computePayloadSig(parsedPayload);
+const localHadNewerEdits = Boolean(
+window.__hasUnsyncedLocalEdits ||
+window.__userNotePendingSync ||
+hasPendingLocalChanges ||
+mergedSig !== cloudSig
+);
 lastAppliedIso = latestMainDoc.updatedAt || '';
-await restorePayloadIntoState(parsedPayload, false);
+await restorePayloadIntoState(mergedPayload, false);
 await dbSet(STORAGE_KEYS.ACTIVE_DATA, buildFullPersistentPayload(true));
-updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-if (!forceInspect) {
-showToast('☁️ تم تحديث البيانات والصلاحيات تلقائياً من النشر السحابي');
+if (!localHadNewerEdits) {
+lastPublishedSignature = computePayloadSig(buildFullPersistentPayload(true));
+}
+const syncTimeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+updateCloudBadge(`☁️ مزامنة فورية للجميع (${syncTimeStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
+if (localHadNewerEdits && canCurrentUserPublishCloud() && window.cloudSyncApi?.publish) {
+setTimeout(() => {
+if (!isPublishing && canCurrentUserPublishCloud()) {
+window.cloudSyncApi.publish(window.buildFullPersistentPayload(true), false);
+}
+}, 350);
+}
+if (!forceInspect && !forceApplyChunks && latestMainDoc.updatedBy && latestMainDoc.updatedBy !== state.currentUser?.username) {
+showToast(`☁️ تم استلام وتحديث بيانات (${latestMainDoc.updatedBy}) تلقائياً`);
 }
 return true;
 } catch (e) {
@@ -14538,7 +14538,7 @@ console.warn('Cloud parse warning:', e);
 return false;
 }
 };
-const pullLatestFromCloud = async (forceInspect = false) => {
+const pullLatestFromCloud = async (forceInspect = false, forceApplyChunks = false) => {
 if (!auth.currentUser || isPublishing || isPulling) return false;
 if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
@@ -14549,9 +14549,10 @@ try {
 const fetched = await fetchRawCloudPayload();
 let applied = false;
 if (fetched) {
-applied = await applyCombinedCloudSnapshot(forceInspect);
+applied = await applyCombinedCloudSnapshot(forceInspect, forceApplyChunks);
 }
-updateCloudBadge(`☁️ متزامن تلقائياً كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
+const pullTimeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+updateCloudBadge(`☁️ مزامنة فورية للجميع (${pullTimeStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
 return Boolean(fetched || applied);
 } catch (pullErr) {
 const errMsg = String(pullErr?.message || pullErr || '');
@@ -14566,81 +14567,188 @@ isPulling = false;
 }
 };
 const publishPayloadToCloud = async (payload, manualTrigger = false) => {
+if (!canCurrentUserPublishCloud()) return false;
 if (!auth.currentUser || isPublishing) {
 hasPendingLocalChanges = true;
+window.__hasUnsyncedLocalEdits = true;
 queuedPublishPayload = payload;
 return false;
 }
 if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 hasPendingLocalChanges = true;
+window.__hasUnsyncedLocalEdits = true;
 updateCloudBadge('⚠️ وضع محلي (بانتظار عودة الإنترنت للمزامنة)', 'bg-amber-100 text-amber-900 border-amber-300');
 return false;
 }
 isPublishing = true;
+let needPostPublishPullExcel = false;
 try {
+let remoteMainMeta = null;
+let remoteMainPayload = null;
+try {
+const existingSnap = await getDoc(sharedDocRef);
+if (existingSnap && existingSnap.exists()) {
+remoteMainMeta = existingSnap.data();
+remoteMainPayload = JSON.parse(remoteMainMeta.payloadJson || '{}');
+}
+} catch (e) {}
+const writingDirty = { ...(window.__dirtyExcelKinds || {}) };
+const mergedPayload = (remoteMainPayload && typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
+? window.mergeCloudAndLocalPayloadsV94(payload, remoteMainPayload, { mode: 'publish', dirtyKinds: writingDirty })
+: payload;
 const stampIso = new Date().toISOString();
 const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
 const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
 const tripsList = Array.isArray(payload.tripsRaw) ? payload.tripsRaw : [];
+const remoteFileMeta = remoteMainPayload?.fileMeta || {};
+const shouldWriteKind = (kind, list) => {
+const locMs = Number(payload.fileMeta?.[kind]?.uploadedAtMs) || 0;
+const remMs = Number(remoteFileMeta?.[kind]?.uploadedAtMs) || 0;
+const locCleared = Boolean(payload.fileMeta?.[kind]?.cleared);
+if (writingDirty[kind]) return true;
+if (locMs > remMs && (list.length > 0 || locCleared)) return true;
+if (!remoteMainMeta && list.length > 0) return true;
+if (manualTrigger && locMs >= remMs && list.length > 0) return true;
+return false;
+};
+const writeCars = shouldWriteKind('cars', carsList);
+const writeIntl = shouldWriteKind('intl', intlList);
+const writeTrips = shouldWriteKind('trips', tripsList);
+const nextFileMeta = { ...(mergedPayload.fileMeta || {}) };
+['cars', 'intl', 'trips'].forEach(kind => {
+const locMs = Number(payload.fileMeta?.[kind]?.uploadedAtMs) || 0;
+const remMs = Number(remoteFileMeta?.[kind]?.uploadedAtMs) || 0;
+const isWriting = kind === 'cars' ? writeCars : (kind === 'intl' ? writeIntl : writeTrips);
+if (isWriting && payload.fileMeta?.[kind]) {
+nextFileMeta[kind] = payload.fileMeta[kind];
+} else if (!isWriting && remoteFileMeta?.[kind]) {
+nextFileMeta[kind] = remoteFileMeta[kind];
+if (remMs > locMs) needPostPublishPullExcel = true;
+}
+});
+mergedPayload.fileMeta = nextFileMeta;
+const chunkWritePromises = [];
+let carsChunksCount = Number(remoteMainMeta?.carsChunksCount || latestCarsDoc?.chunksCount) || 1;
+let intlChunksCount = Number(remoteMainMeta?.intlChunksCount || latestIntlDoc?.chunksCount) || 1;
+let tripsChunksCount = Number(remoteMainMeta?.tripsChunksCount || latestTripsDoc?.chunksCount) || 1;
+if (writeCars) {
 const carChunks = splitArrayIntoChunks(carsList, 300);
-const intlChunks = splitArrayIntoChunks(intlList, 300);
-const tripChunks = splitArrayIntoChunks(tripsList, 300);
-const chunkWritePromises = [
-setDoc(sharedCarsDocRef, {
+carsChunksCount = carChunks.length;
+chunkWritePromises.push(setDoc(sharedCarsDocRef, {
 updatedAt: stampIso,
 chunksCount: carChunks.length,
 carsJson: JSON.stringify(carChunks[0] || [])
-}),
-setDoc(sharedIntlDocRef, {
-updatedAt: stampIso,
-chunksCount: intlChunks.length,
-intlJson: JSON.stringify(intlChunks[0] || [])
-}),
-setDoc(sharedTripsDocRef, {
-updatedAt: stampIso,
-chunksCount: tripChunks.length,
-tripsJson: JSON.stringify(tripChunks[0] || [])
-})
-];
+}));
 for (let ci = 1; ci < carChunks.length; ci++) {
 chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `cars_snapshot_${ci}`), {
 updatedAt: stampIso,
 carsJson: JSON.stringify(carChunks[ci])
 }));
 }
+}
+if (writeIntl) {
+const intlChunks = splitArrayIntoChunks(intlList, 300);
+intlChunksCount = intlChunks.length;
+chunkWritePromises.push(setDoc(sharedIntlDocRef, {
+updatedAt: stampIso,
+chunksCount: intlChunks.length,
+intlJson: JSON.stringify(intlChunks[0] || [])
+}));
 for (let ii = 1; ii < intlChunks.length; ii++) {
 chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `intl_snapshot_${ii}`), {
 updatedAt: stampIso,
 intlJson: JSON.stringify(intlChunks[ii])
 }));
 }
+}
+if (writeTrips) {
+const tripChunks = splitArrayIntoChunks(tripsList, 300);
+tripsChunksCount = tripChunks.length;
+chunkWritePromises.push(setDoc(sharedTripsDocRef, {
+updatedAt: stampIso,
+chunksCount: tripChunks.length,
+tripsJson: JSON.stringify(tripChunks[0] || [])
+}));
 for (let ti = 1; ti < tripChunks.length; ti++) {
 chunkWritePromises.push(setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'fleet_shared_state', `trips_snapshot_${ti}`), {
 updatedAt: stampIso,
 tripsJson: JSON.stringify(tripChunks[ti])
 }));
 }
+}
+if (chunkWritePromises.length) {
 await Promise.all(chunkWritePromises);
-const mainPayload = { ...payload, tripsRaw: [], carsRaw: [], intlRaw: [] };
+}
+const mainPayload = { ...mergedPayload, tripsRaw: [], carsRaw: [], intlRaw: [] };
 await setDoc(sharedDocRef, {
 updatedAt: stampIso,
-updatedBy: state.currentUser?.username || 'system',
-tripsChunksCount: tripChunks.length,
+updatedBy: state.currentUser?.username || 'user',
+updatedByRole: state.currentUser?.role || 'user',
+tripsChunksCount,
+carsChunksCount,
+intlChunksCount,
 payloadJson: JSON.stringify(mainPayload)
 });
+if (window.__dirtyExcelKinds) {
+['cars', 'intl', 'trips'].forEach(k => {
+const wrote = k === 'cars' ? writeCars : (k === 'intl' ? writeIntl : writeTrips);
+const curMs = Number(state.fileMeta?.[k]?.uploadedAtMs) || 0;
+const pubMs = Number(payload.fileMeta?.[k]?.uploadedAtMs) || 0;
+if (wrote && writingDirty[k] && curMs <= pubMs) window.__dirtyExcelKinds[k] = false;
+});
+['ext', 'maint'].forEach(k => {
+const curMs = Number(state.fileMeta?.[k]?.uploadedAtMs) || 0;
+const pubMs = Number(payload.fileMeta?.[k]?.uploadedAtMs) || 0;
+if (writingDirty[k] && curMs <= pubMs) window.__dirtyExcelKinds[k] = false;
+});
+}
 lastAppliedIso = stampIso;
+latestMainDoc = {
+...(remoteMainMeta || {}),
+updatedAt: stampIso,
+updatedBy: state.currentUser?.username || 'user',
+tripsChunksCount,
+carsChunksCount,
+intlChunksCount,
+payloadJson: JSON.stringify(mainPayload)
+};
+if (remoteMainPayload && !needPostPublishPullExcel) {
+const lightweightMergedForSelf = {
+...mergedPayload,
+tripsRaw: state.tripsRaw,
+carsRaw: state.carsRaw,
+intlRaw: state.intlRaw,
+fileMeta: {
+...(mergedPayload.fileMeta || {}),
+trips: writeTrips ? mergedPayload.fileMeta?.trips : state.fileMeta?.trips,
+cars: writeCars ? mergedPayload.fileMeta?.cars : state.fileMeta?.cars,
+intl: writeIntl ? mergedPayload.fileMeta?.intl : state.fileMeta?.intl
+},
+__mergedMaintV94: true
+};
+try {
+await restorePayloadIntoState(lightweightMergedForSelf, false);
+} catch (syncSelfErr) {
+console.warn('Self merge sync warning:', syncSelfErr);
+}
+}
 hasPendingLocalChanges = Boolean(queuedPublishPayload);
+if (!queuedPublishPayload) {
 window.__userNotePendingSync = false;
-lastPublishedSignature = computePayloadSig(payload);
-updateCloudBadge(`☁️ مزامنة تلقائية كل 30ث (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' })})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
-if (manualTrigger) showToast('☁️ تم نشر البيانات وحسابات المستخدمين على السحابة لجميع الزملاء بنجاح');
+window.__hasUnsyncedLocalEdits = false;
+}
+lastPublishedSignature = computePayloadSig(buildFullPersistentPayload(true));
+const tStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+updateCloudBadge(`☁️ تم النشر والمزامنة الفورية للجميع (${tStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300');
+if (manualTrigger) showToast('☁️ تم نشر وتحديث البيانات للجميع (المستخدمين والمدير) بنجاح');
 return true;
 } catch (err) {
 hasPendingLocalChanges = true;
+window.__hasUnsyncedLocalEdits = true;
 console.warn('Cloud publish warning:', err);
 const reason = err?.code || err?.message || 'غير معروف';
 updateCloudBadge(`⚠️ تعذر النشر السحابي (${reason})`, 'bg-rose-100 text-rose-900 border-rose-300');
-if (manualTrigger) showToast(`❌ تعذر النشر السحابي (${reason}): تأكد من تفعيل القواعد في Firestore Rules`, 'error');
+if (manualTrigger) showToast(`❌ تعذر النشر السحابي (${reason}) — تحقق من قواعد Firestore Rules والاتصال`, 'error');
 return false;
 } finally {
 isPublishing = false;
@@ -14649,13 +14757,17 @@ const nextPayload = queuedPublishPayload;
 queuedPublishPayload = null;
 setTimeout(() => {
 if (window.cloudSyncApi?.publish) window.cloudSyncApi.publish(nextPayload, false);
-}, 250);
+}, 300);
+} else if (needPostPublishPullExcel) {
+setTimeout(() => {
+if (!isPublishing && !isPulling) pullLatestFromCloud(true, true);
+}, 350);
 }
 }
 };
 window.cloudSyncApi = {
 publish: publishPayloadToCloud,
-pull: () => pullLatestFromCloud(true),
+pull: () => pullLatestFromCloud(true, true),
 syncNow: async () => {
 if (!auth.currentUser) return { pulled: false, published: false, connected: false };
 if (typeof navigator !== 'undefined' && navigator.onLine === false) {
@@ -14667,7 +14779,7 @@ while ((isPublishing || isPulling) && waitLoops < 25) {
 await new Promise(r => setTimeout(r, 160));
 waitLoops++;
 }
-const pulledOk = await pullLatestFromCloud(true);
+const pulledOk = await pullLatestFromCloud(true, true);
 let publishedOk = false;
 if (canCurrentUserPublishCloud() && typeof window.buildFullPersistentPayload === 'function') {
 const freshPayload = window.buildFullPersistentPayload(true);
@@ -14677,9 +14789,12 @@ const localHasAnyData = (freshPayload.tripsRaw?.length || 0) > 0 ||
 (freshPayload.extRaw?.length || 0) > 0 ||
 (freshPayload.extManualRows?.length || 0) > 0 ||
 (freshPayload.maintenanceTrucks?.length || 0) > 0 ||
+Object.keys(freshPayload.intlEdits || {}).length > 0 ||
+Object.keys(freshPayload.intlTruckNotes || {}).length > 0 ||
+Object.keys(freshPayload.surplusNotes || {}).length > 0 ||
 Boolean(freshPayload.fileMeta?.trips?.cleared || freshPayload.fileMeta?.intl?.cleared || freshPayload.fileMeta?.cars?.cleared || freshPayload.fileMeta?.ext?.cleared || freshPayload.fileMeta?.maint?.cleared);
 const cloudHadData = Boolean(latestMainDoc && latestMainDoc.payloadJson);
-if (localHasAnyData || !cloudHadData || pulledOk) {
+if (localHasAnyData || !cloudHadData || pulledOk || window.__hasUnsyncedLocalEdits) {
 publishedOk = await publishPayloadToCloud(freshPayload, false);
 }
 }
@@ -14690,6 +14805,41 @@ if (window.__localStateReadyPromise) {
 try { await window.__localStateReadyPromise; } catch (e) {}
 }
 await pullLatestFromCloud(false);
+if ((window.__hasUnsyncedLocalEdits || window.__userNotePendingSync) && canCurrentUserPublishCloud() && typeof window.buildFullPersistentPayload === 'function') {
+await publishPayloadToCloud(window.buildFullPersistentPayload(true), false);
+}
+if (typeof window.__cloudSnapshotUnsub === 'function') {
+try { window.__cloudSnapshotUnsub(); } catch (e) {}
+}
+try {
+window.__cloudSnapshotUnsub = onSnapshot(sharedDocRef, (snap) => {
+if (!snap || !snap.exists() || isPublishing || isPulling) return;
+const d = snap.data();
+if (d?.updatedAt && lastAppliedIso && d.updatedAt <= lastAppliedIso) return;
+const active = document.activeElement;
+const isTypingNow = active && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && ['text', 'search', 'number', 'password'].includes((active.type || 'text').toLowerCase())));
+if (isTypingNow) {
+setTimeout(() => { if (!isPublishing && !isPulling) pullLatestFromCloud(false); }, 1800);
+return;
+}
+pullLatestFromCloud(false);
+}, (err) => {
+console.warn('Cloud realtime listener fallback to polling:', err);
+});
+} catch (snapErr) {
+console.warn('onSnapshot init skipped:', snapErr);
+}
+if (window.__onlineSyncListenerV94) {
+window.removeEventListener('online', window.__onlineSyncListenerV94);
+}
+window.__onlineSyncListenerV94 = () => {
+if ((window.__hasUnsyncedLocalEdits || hasPendingLocalChanges) && canCurrentUserPublishCloud()) {
+publishPayloadToCloud(window.buildFullPersistentPayload(true), false);
+} else {
+pullLatestFromCloud(false);
+}
+};
+window.addEventListener('online', window.__onlineSyncListenerV94);
 if (__cloudSyncIntervalId) clearInterval(__cloudSyncIntervalId);
 __cloudSyncIntervalId = setInterval(async () => {
 if (!auth.currentUser || isPublishing) return;
@@ -14704,12 +14854,12 @@ return;
 const currentCompact = window.buildFullPersistentPayload(true);
 const currentSig = computePayloadSig(currentCompact);
 const canEdit = canCurrentUserPublishCloud();
-if (canEdit && (hasPendingLocalChanges || (lastPublishedSignature && currentSig !== lastPublishedSignature))) {
+if (canEdit && (window.__hasUnsyncedLocalEdits || window.__userNotePendingSync || hasPendingLocalChanges || (lastPublishedSignature && currentSig !== lastPublishedSignature))) {
 await window.cloudSyncApi.publish(currentCompact, false);
 } else {
 await pullLatestFromCloud(false);
 }
-}, 30000);
+}, 20000);
 return true;
 } catch (initErr) {
 console.warn('Cloud init warning:', initErr);
@@ -24540,6 +24690,10 @@ initV81SequentialWa();
     patchList(state.intlRaw);
 
     if (changed) {
+      if (Array.isArray(state.tripsRaw)) state.tripsRaw = [...state.tripsRaw];
+      if (Array.isArray(state.intlRaw)) state.intlRaw = [...state.intlRaw];
+      if (window.__dirtyExcelKinds) { window.__dirtyExcelKinds.trips = true; window.__dirtyExcelKinds.intl = true; }
+      window.__hasUnsyncedLocalEdits = true;
       if (typeof window.processAllData === 'function') window.processAllData();
       if (typeof window.renderInternationalSection === 'function') window.renderInternationalSection();
       if (typeof window.renderFleetReportPage === 'function') window.renderFleetReportPage();
@@ -24554,6 +24708,646 @@ initV81SequentialWa();
   } else {
     setTimeout(fixStoredTruckCodesFromFirstColV92, 260);
   }
+})();
+</script>
+<!-- تفعيل النشر والدمج السحابي التعاوني لجميع المستخدمين والمدير معاً (v94) -->
+<script id="albassami-v94-collaborative-cloud-sync-fix">
+(function () {
+  if (!state.cloudFieldStamps || typeof state.cloudFieldStamps !== 'object') state.cloudFieldStamps = {};
+  if (!state.surplusNotesMeta || typeof state.surplusNotesMeta !== 'object') state.surplusNotesMeta = {};
+  if (!state.deletedExtIds || typeof state.deletedExtIds !== 'object') state.deletedExtIds = {};
+  if (!state.deletedMaintKeys || typeof state.deletedMaintKeys !== 'object') state.deletedMaintKeys = {};
+  if (!window.__dirtyExcelKinds) window.__dirtyExcelKinds = { trips: false, intl: false, cars: false, ext: false, maint: false };
+
+  function bumpFieldStampV94(fields = [], excelKind = '') {
+    const now = Date.now();
+    if (!state.cloudFieldStamps || typeof state.cloudFieldStamps !== 'object') state.cloudFieldStamps = {};
+    (Array.isArray(fields) ? fields : [fields]).forEach(f => {
+      if (f) state.cloudFieldStamps[f] = now;
+    });
+    if (excelKind) {
+      window.__dirtyExcelKinds[excelKind] = true;
+    }
+    window.__hasUnsyncedLocalEdits = true;
+    return now;
+  }
+  window.bumpCloudFieldStampV94 = bumpFieldStampV94;
+
+  // إظهار زر (نشر سحابي) لجميع الحسابات المسجّلة (User و Admin)
+  const origApplyPermsV94 = window.applyUserPermissionsUI;
+  if (typeof origApplyPermsV94 === 'function') {
+    window.applyUserPermissionsUI = function () {
+      const res = origApplyPermsV94.apply(this, arguments);
+      const hdrCloudBtn = document.getElementById('hdr-btn-cloud-publish');
+      if (hdrCloudBtn && state.currentUser) {
+        hdrCloudBtn.style.display = 'inline-flex';
+      }
+      return res;
+    };
+  }
+
+  // ضمان إظهار الزر مباشرة إن كان المستخدم مسجّلاً قبل تحميل السكربت
+  if (state.currentUser) {
+    const hdrCloudBtnNow = document.getElementById('hdr-btn-cloud-publish');
+    if (hdrCloudBtnNow) hdrCloudBtnNow.style.display = 'inline-flex';
+  }
+
+  // تضمين الطوابع وحالات الحذف ضمن الحمولة المحفوظة والمنشورة
+  const origBuildPayloadV94 = window.buildFullPersistentPayload;
+  if (typeof origBuildPayloadV94 === 'function') {
+    window.buildFullPersistentPayload = function () {
+      const p = origBuildPayloadV94.apply(this, arguments);
+      if (p && typeof p === 'object') {
+        p.cloudFieldStamps = { ...(state.cloudFieldStamps || {}) };
+        p.surplusNotesMeta = { ...(state.surplusNotesMeta || {}) };
+        p.deletedExtIds = { ...(state.deletedExtIds || {}) };
+        p.deletedMaintKeys = { ...(state.deletedMaintKeys || {}) };
+        if (window.__lastRealMaintFileMsV94 && p.fileMeta && p.fileMeta.maint) {
+          const curMfMs = Number(p.fileMeta.maint.maintFileUploadedAtMs) || 0;
+          if (window.__lastRealMaintFileMsV94 > curMfMs) {
+            p.fileMeta = {
+              ...p.fileMeta,
+              maint: { ...p.fileMeta.maint, maintFileUploadedAtMs: window.__lastRealMaintFileMsV94 }
+            };
+          }
+        }
+      }
+      return p;
+    };
+  }
+
+  // حفظ الملاحظات المفرَّغة عمداً حتى تُمسح عند جميع الأجهزة ولا تعود من الكاش المحلي
+  const origPruneIntlV94 = window.pruneIntlNotesForUploadedRows;
+  if (typeof origPruneIntlV94 === 'function') {
+    window.pruneIntlNotesForUploadedRows = function (mappedRows) {
+      const prevNotes = { ...(state.intlTruckNotes || {}) };
+      const res = origPruneIntlV94.apply(this, arguments);
+      Object.entries(prevNotes).forEach(([k, v]) => {
+        if (v && v.explicitClear === true && !state.intlTruckNotes[k]) {
+          state.intlTruckNotes[k] = { ...v };
+        }
+      });
+      return res;
+    };
+  }
+
+  function mergeKeyedByUpdatedAt(objA, objB, treatClear = false) {
+    const out = {};
+    [objA, objB].forEach(src => {
+      if (!src || typeof src !== 'object') return;
+      Object.entries(src).forEach(([k, v]) => {
+        if (!v || typeof v !== 'object') return;
+        const prev = out[k];
+        const vTs = Number(v.updatedAt) || 0;
+        const pTs = Number(prev?.updatedAt) || 0;
+        if (!prev || vTs > pTs || (vTs === pTs && treatClear && v.explicitClear)) {
+          out[k] = { ...(prev || {}), ...v };
+        }
+      });
+    });
+    return out;
+  }
+
+  function mergeTimestampMap(a, b) {
+    const out = {};
+    [a, b].forEach(src => {
+      if (!src || typeof src !== 'object') return;
+      Object.entries(src).forEach(([k, v]) => {
+        const ts = Number(v) || 0;
+        if (ts > (Number(out[k]) || 0)) out[k] = ts;
+      });
+    });
+    return out;
+  }
+
+  function mergeExtArray(localArr, cloudArr, deletedIds) {
+    const map = new Map();
+    const applyArr = (arr) => {
+      (Array.isArray(arr) ? arr : []).forEach(item => {
+        if (!item || typeof item !== 'object' || !item.id) return;
+        const idStr = String(item.id);
+        const itemTs = Number(item.updatedAt) || Date.parse(item.requestDate || '') || 0;
+        const delTs = Number(deletedIds[idStr]) || 0;
+        if (delTs > 0 && delTs >= itemTs) return;
+        const prev = map.get(idStr);
+        const prevTs = Number(prev?.updatedAt) || Date.parse(prev?.requestDate || '') || 0;
+        if (!prev || itemTs >= prevTs) {
+          map.set(idStr, item);
+        }
+      });
+    };
+    applyArr(cloudArr);
+    applyArr(localArr);
+    return Array.from(map.values());
+  }
+
+  function mergeMaintArray(localArr, cloudArr, deletedKeys, localFileMs, cloudFileMs) {
+    const clean = (arr) => (Array.isArray(arr) ? arr : []).filter(
+      m => m && typeof m === 'object' && !(m.autoFromTripStatus === true && m.fromMaintFile !== true && m.isManualMaint !== true)
+    );
+    const map = new Map();
+    const latestFileMs = Math.max(Number(localFileMs) || 0, Number(cloudFileMs) || 0);
+    const takeRecord = (item, sideFileMs) => {
+      const ck = normalizeCodeOrPlateKey(item.truckCode);
+      if (!ck || ck === '-') return;
+      const isFileRec = Boolean(item.fromMaintFile && (!item.workshop || item.workshop === 'صيانة البسامي'));
+      if (isFileRec && latestFileMs > 0 && (Number(sideFileMs) || 0) < latestFileMs) return;
+      const recTs = Number(item.updatedAt) || Date.parse(item.addedAt || '') || 0;
+      const effectiveTs = isFileRec ? Math.max(recTs, Number(sideFileMs) || 0) : recTs;
+      const delTs = Number(deletedKeys[ck]) || 0;
+      if (delTs > 0 && delTs >= effectiveTs) return;
+      const prev = map.get(ck);
+      const prevTs = Number(prev?.updatedAt) || Date.parse(prev?.addedAt || '') || 0;
+      if (!prev || effectiveTs >= prevTs) {
+        map.set(ck, item);
+      }
+    };
+    clean(cloudArr).forEach(it => takeRecord(it, cloudFileMs));
+    clean(localArr).forEach(it => takeRecord(it, localFileMs));
+    return Array.from(map.values());
+  }
+
+  window.mergeCloudAndLocalPayloadsV94 = function (localP, cloudP, opts = {}) {
+    if (!cloudP || typeof cloudP !== 'object') return localP;
+    if (!localP || typeof localP !== 'object') return cloudP;
+
+    const mode = opts.mode || 'pull';
+    const dirtyKinds = opts.dirtyKinds || window.__dirtyExcelKinds || {};
+    const merged = { ...cloudP, ...localP };
+    const locSt = localP.cloudFieldStamps || {};
+    const cldSt = cloudP.cloudFieldStamps || {};
+    const mergedSt = mergeTimestampMap(locSt, cldSt);
+
+    // 1) ملفات الإكسل الثقيلة: لا يُستبدل الملف الأحدث بملف أقدم أو فارغ
+    const nextFileMeta = { ...(cloudP.fileMeta || {}) };
+    ['trips', 'intl', 'cars'].forEach(kind => {
+      const locMeta = localP.fileMeta?.[kind];
+      const cldMeta = cloudP.fileMeta?.[kind];
+      const locMs = Number(locMeta?.uploadedAtMs) || 0;
+      const cldMs = Number(cldMeta?.uploadedAtMs) || 0;
+      const locArr = Array.isArray(localP[`${kind}Raw`]) ? localP[`${kind}Raw`] : [];
+      const cldArr = Array.isArray(cloudP[`${kind}Raw`]) ? cloudP[`${kind}Raw`] : [];
+      const dirty = Boolean(dirtyKinds[kind]);
+
+      if (mode === 'publish') {
+        if (dirty || (locMs > cldMs && (locArr.length > 0 || locMeta?.cleared)) || (!cldMs && locArr.length > 0 && !cldMeta?.cleared)) {
+          merged[`${kind}Raw`] = locArr;
+          if (locMeta) nextFileMeta[kind] = locMeta;
+        } else if (cldMeta) {
+          nextFileMeta[kind] = cldMeta;
+        }
+      } else {
+        if (dirty || (locMs > cldMs && (locArr.length > 0 || locMeta?.cleared)) || (!cldArr.length && locArr.length > 0 && !cldMeta?.cleared)) {
+          merged[`${kind}Raw`] = locArr;
+          if (locMeta) nextFileMeta[kind] = locMeta;
+        } else if (cldArr.length > 0 || cldMeta?.cleared) {
+          merged[`${kind}Raw`] = cldArr;
+          if (cldMeta) nextFileMeta[kind] = cldMeta;
+        }
+      }
+    });
+    merged.fileMeta = nextFileMeta;
+
+    // 2) ملاحظات الدولي (بما فيها المفرَّغة عمداً)
+    merged.intlEdits = mergeKeyedByUpdatedAt(cloudP.intlEdits, localP.intlEdits, true);
+    merged.intlTruckNotes = mergeKeyedByUpdatedAt(cloudP.intlTruckNotes, localP.intlTruckNotes, true);
+    merged.intlEditsResetMs = Math.max(Number(localP.intlEditsResetMs) || 0, Number(cloudP.intlEditsResetMs) || 0);
+
+    // 3) الطلبات الخارجية + علامات الحذف
+    const deletedExtIds = mergeTimestampMap(cloudP.deletedExtIds, localP.deletedExtIds);
+    merged.deletedExtIds = deletedExtIds;
+    const locExtMs = Number(localP.fileMeta?.ext?.uploadedAtMs) || 0;
+    const cldExtMs = Number(cloudP.fileMeta?.ext?.uploadedAtMs) || 0;
+    if (dirtyKinds.ext || locExtMs > cldExtMs) {
+      merged.extRaw = mergeExtArray(localP.extRaw, [], deletedExtIds);
+      if (localP.fileMeta?.ext) nextFileMeta.ext = localP.fileMeta.ext;
+    } else if (cldExtMs > locExtMs) {
+      merged.extRaw = mergeExtArray([], cloudP.extRaw, deletedExtIds);
+      if (cloudP.fileMeta?.ext) nextFileMeta.ext = cloudP.fileMeta.ext;
+    } else {
+      merged.extRaw = mergeExtArray(localP.extRaw, cloudP.extRaw, deletedExtIds);
+    }
+    merged.extManualRows = mergeExtArray(localP.extManualRows, cloudP.extManualRows, deletedExtIds);
+
+    // 4) شاحنات الصيانة (الاعتماد على maintFileUploadedAtMs لملف الصيانة + دمج الإضافات والتعديلات اليدوية للجميع مع احترام الحذف)
+    const deletedMaintKeys = mergeTimestampMap(cloudP.deletedMaintKeys, localP.deletedMaintKeys);
+    merged.deletedMaintKeys = deletedMaintKeys;
+    const locMaintFileMs = Number(localP.fileMeta?.maint?.maintFileUploadedAtMs || localP.fileMeta?.maint?.uploadedAtMs) || 0;
+    const cldMaintFileMs = Number(cloudP.fileMeta?.maint?.maintFileUploadedAtMs || cloudP.fileMeta?.maint?.uploadedAtMs) || 0;
+    merged.maintenanceTrucks = mergeMaintArray(localP.maintenanceTrucks, cloudP.maintenanceTrucks, deletedMaintKeys, locMaintFileMs, cldMaintFileMs);
+    merged.maintUpdatedMs = Math.max(Number(localP.maintUpdatedMs) || 0, Number(cloudP.maintUpdatedMs) || 0);
+    merged.maintExplicitlyCleared = merged.maintenanceTrucks.length === 0 && Boolean(localP.maintExplicitlyCleared || cloudP.maintExplicitlyCleared || nextFileMeta.maint?.cleared);
+    if (nextFileMeta.maint || localP.fileMeta?.maint || cloudP.fileMeta?.maint) {
+      const winnerMaintMeta = cldMaintFileMs > locMaintFileMs ? (cloudP.fileMeta?.maint || {}) : (localP.fileMeta?.maint || cloudP.fileMeta?.maint || {});
+      nextFileMeta.maint = {
+        ...winnerMaintMeta,
+        maintFileUploadedAtMs: Math.max(locMaintFileMs, cldMaintFileMs),
+        uploadedAtMs: Math.max(Number(localP.fileMeta?.maint?.uploadedAtMs) || 0, Number(cloudP.fileMeta?.maint?.uploadedAtMs) || 0),
+        count: merged.maintenanceTrucks.filter(m => m && m.fromMaintFile).length || winnerMaintMeta.count || 0,
+        cleared: merged.maintExplicitlyCleared
+      };
+    }
+
+    // 5) ملاحظات الفائض بالفرع
+    const mergedSurplusMeta = mergeKeyedByUpdatedAt(cloudP.surplusNotesMeta, localP.surplusNotesMeta, false);
+    const mergedSurplus = { ...(cloudP.surplusNotes || {}), ...(localP.surplusNotes || {}) };
+    Object.entries(mergedSurplusMeta).forEach(([br, meta]) => {
+      if (meta && typeof meta.note === 'string') mergedSurplus[br] = meta.note;
+    });
+    merged.surplusNotesMeta = mergedSurplusMeta;
+    merged.surplusNotes = mergedSurplus;
+
+    // 6) قاعدة الشاحنات الدولية الثابتة حسب الأحدث
+    const locRegMs = Number(localP.intlRegUpdatedMs) || 0;
+    const cldRegMs = Number(cloudP.intlRegUpdatedMs) || 0;
+    const locReg = Array.isArray(localP.intlTruckRegistry) ? localP.intlTruckRegistry : [];
+    const cldReg = Array.isArray(cloudP.intlTruckRegistry) ? cloudP.intlTruckRegistry : [];
+    if (cldRegMs > locRegMs) {
+      merged.intlTruckRegistry = cldReg;
+    } else if (locRegMs > cldRegMs) {
+      merged.intlTruckRegistry = locReg;
+    } else {
+      merged.intlTruckRegistry = locReg.length >= cldReg.length ? locReg : cldReg;
+    }
+    merged.intlRegUpdatedMs = Math.max(locRegMs, cldRegMs);
+
+    // 7) الإعدادات والحسابات: الأحدث طابعاً يفوز لكل حقل بشكل مستقل
+    ['users', 'branchDirectory', 'capacityRules', 'routeRules', 'smartPlannerEnabled', 'branchClusters', 'branchClustersEnabled', 'urgentInstruction', 'waTemplates', 'manualLoads', 'protectExternalMaint'].forEach(key => {
+      const lTs = Number(locSt[key]) || 0;
+      const cTs = Number(cldSt[key]) || 0;
+      if (cTs > lTs && cloudP[key] !== undefined) {
+        merged[key] = cloudP[key];
+      } else if (lTs >= cTs && localP[key] !== undefined) {
+        merged[key] = localP[key];
+      }
+    });
+
+    merged.cloudFieldStamps = mergedSt;
+    merged.__mergedMaintV94 = true;
+    return merged;
+  };
+
+  // تمرير النتيجة المدمجة إلى restorePayloadIntoState حتى لا يلغي v91 شاحنة أضافها مستخدم آخر
+  const origRestoreV94 = window.restorePayloadIntoState;
+  if (typeof origRestoreV94 === 'function') {
+    window.restorePayloadIntoState = async function (data, showNotification = false) {
+      if (data && typeof data === 'object' && !data.__mergedMaintV94) {
+        const localCur = typeof window.buildFullPersistentPayload === 'function' ? window.buildFullPersistentPayload(true) : {};
+        data = window.mergeCloudAndLocalPayloadsV94(localCur, data, { mode: 'pull' });
+      }
+      if (data && data.__mergedMaintV94 && Array.isArray(data.maintenanceTrucks)) {
+        state.maintenanceTrucks = data.maintenanceTrucks;
+        data = {
+          ...data,
+          maintUpdatedMs: Math.max(Number(data.maintUpdatedMs) || 0, Number(state.maintUpdatedMs) || 0)
+        };
+      }
+      const res = await origRestoreV94.call(this, data, showNotification);
+      if (data?.cloudFieldStamps) state.cloudFieldStamps = { ...data.cloudFieldStamps };
+      if (data?.surplusNotesMeta) state.surplusNotesMeta = { ...data.surplusNotesMeta };
+      if (data?.deletedExtIds) state.deletedExtIds = { ...data.deletedExtIds };
+      if (data?.deletedMaintKeys) state.deletedMaintKeys = { ...data.deletedMaintKeys };
+      return res;
+    };
+  }
+
+  // ضمان جدولة النشر السحابي لكل حفظ محلي (حتى لو اكتملت تهيئة السحابة متأخراً)
+  const origPersistV94 = window.persistActiveDataset;
+  if (typeof origPersistV94 === 'function') {
+    window.persistActiveDataset = async function (syncCloud = true) {
+      if (syncCloud) window.__hasUnsyncedLocalEdits = true;
+      return await origPersistV94.apply(this, arguments);
+    };
+  }
+
+  // تمييز طابع رفع ملف الصيانة الحقيقي (maintFileUploadedAtMs) عن التعديلات اليدوية
+  const origSyncMaintFileV94 = window.syncMaintFileIntoMaintenanceTrucks;
+  if (typeof origSyncMaintFileV94 === 'function') {
+    window.syncMaintFileIntoMaintenanceTrucks = function (mappedMaintRows, allowEmptyClear = false) {
+      const incoming = Array.isArray(mappedMaintRows) ? mappedMaintRows : [];
+      const res = origSyncMaintFileV94.apply(this, arguments);
+      if (incoming.length > 0 || allowEmptyClear) {
+        const now = bumpFieldStampV94(['maintenanceTrucks'], 'maint');
+        if (!state.fileMeta) state.fileMeta = {};
+        if (!state.fileMeta.maint) state.fileMeta.maint = {};
+        state.fileMeta.maint.maintFileUploadedAtMs = now;
+        window.__lastRealMaintFileMsV94 = now;
+        incoming.forEach(item => {
+          const ck = normalizeCodeOrPlateKey(item?.truckCode);
+          if (ck && state.deletedMaintKeys[ck]) delete state.deletedMaintKeys[ck];
+        });
+        (state.maintenanceTrucks || []).forEach(m => {
+          if (m && m.fromMaintFile) m.updatedAt = now;
+        });
+      }
+      return res;
+    };
+  }
+
+  // إصلاح updateIntlTruckNoteLive و saveIntlTruckNoteByCode عند تفريغ الملاحظة لتُسجَّل كحذف صريح فوراً
+  const origUpdateTruckNoteLiveV94 = window.updateIntlTruckNoteLive;
+  if (typeof origUpdateTruckNoteLiveV94 === 'function') {
+    window.updateIntlTruckNoteLive = function (truckKey, truckCodeLabel, val) {
+      const k = cleanCellStr(truckKey) || getIntlTruckNoteStorageKey(truckCodeLabel);
+      const isCleared = String(val ?? '').trim() === '';
+      const r = origUpdateTruckNoteLiveV94.apply(this, arguments);
+      if (k && state.intlTruckNotes?.[k]) {
+        state.intlTruckNotes[k].explicitClear = isCleared;
+        try { localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_NOTES, JSON.stringify(state.intlTruckNotes)); } catch (e) {}
+      }
+      return r;
+    };
+  }
+
+  const origSaveTruckNoteV94 = window.saveIntlTruckNoteByCode;
+  if (typeof origSaveTruckNoteV94 === 'function') {
+    window.saveIntlTruckNoteByCode = async function (truckKey, truckCodeLabel, val) {
+      const k = cleanCellStr(truckKey) || getIntlTruckNoteStorageKey(truckCodeLabel);
+      const isCleared = String(val ?? '').trim() === '';
+      bumpFieldStampV94(['intlTruckNotes']);
+      const r = await origSaveTruckNoteV94.apply(this, arguments);
+      if (k && state.intlTruckNotes?.[k] && isCleared) {
+        state.intlTruckNotes[k].explicitClear = true;
+        state.intlTruckNotes[k].updatedAt = Date.now();
+        await dbSet(STORAGE_KEYS.INTL_TRUCK_NOTES, state.intlTruckNotes);
+        await persistActiveDataset(true);
+      }
+      return r;
+    };
+  }
+
+  // إصلاح updateIntlTruckCategory لكسر مرجع المصفوفة وتحديث strippedCache
+  const origUpdateIntlCatV94 = window.updateIntlTruckCategory;
+  if (typeof origUpdateIntlCatV94 === 'function') {
+    window.updateIntlTruckCategory = async function () {
+      const r = await origUpdateIntlCatV94.apply(this, arguments);
+      if (typeof canCurrentUserEditIntl === 'function' && !canCurrentUserEditIntl()) return r;
+      bumpFieldStampV94(['intlEdits', 'intlTruckNotes'], 'intl');
+      if (Array.isArray(state.intlRaw)) state.intlRaw = [...state.intlRaw];
+      return r;
+    };
+  }
+
+  // إصلاح updateWaTemplateField لنشر القالب سحابياً
+  const origUpdateWaTplV94 = window.updateWaTemplateField;
+  if (typeof origUpdateWaTplV94 === 'function') {
+    window.updateWaTemplateField = async function () {
+      const r = await origUpdateWaTplV94.apply(this, arguments);
+      bumpFieldStampV94(['waTemplates']);
+      await persistActiveDataset(true);
+      return r;
+    };
+  }
+
+  // توثيق وقت وتفاصيل تعديل ملاحظات الفائض
+  const origSaveSurplusV94 = window.saveSurplusBranchNote;
+  if (typeof origSaveSurplusV94 === 'function') {
+    window.saveSurplusBranchNote = async function (branchName, val) {
+      const now = bumpFieldStampV94(['surplusNotes']);
+      state.surplusNotesMeta[branchName] = {
+        note: String(val || '').trim(),
+        updatedAt: now,
+        updatedBy: state.currentUser?.fullName || state.currentUser?.username || 'user'
+      };
+      return await origSaveSurplusV94.apply(this, arguments);
+    };
+  }
+
+  // توثيق طابع الحذف والتعديل للطلبات الخارجية (مع التحقق الفعلي من الإجراء قبل التسجيل)
+  ['addManualExternalRequest', 'toggleExternalRequestCompleted', 'applyExternalPartialExecutionDeduction', 'setExternalRemainingCountDirect', 'resetExternalPartialExecution', 'updateExternalRequestField'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = async function (idOrEvent) {
+        if (typeof canCurrentUserEditExternalOrders === 'function' && !canCurrentUserEditExternalOrders()) {
+          return await orig.apply(this, arguments);
+        }
+        const prevManLen = (state.extManualRows || []).length;
+        const res = await orig.apply(this, arguments);
+        const now = bumpFieldStampV94(['extManualRows', 'extRaw']);
+        if (fnName === 'addManualExternalRequest' && (state.extManualRows || []).length > prevManLen) {
+          const added = state.extManualRows[state.extManualRows.length - 1];
+          if (added) {
+            added.updatedAt = now;
+            added.updatedBy = state.currentUser?.username || 'user';
+            delete state.deletedExtIds[String(added.id)];
+          }
+          await persistActiveDataset(true);
+        } else if (typeof idOrEvent === 'string' && typeof findExternalOrderById === 'function') {
+          const item = findExternalOrderById(idOrEvent);
+          if (item) {
+            item.updatedAt = now;
+            item.updatedBy = state.currentUser?.username || 'user';
+            delete state.deletedExtIds[String(item.id)];
+          }
+        }
+        return res;
+      };
+    }
+  });
+  const origDelExtV94 = window.deleteExternalRequestById;
+  if (typeof origDelExtV94 === 'function') {
+    window.deleteExternalRequestById = async function (id) {
+      if (typeof canCurrentUserEditExternalOrders === 'function' && !canCurrentUserEditExternalOrders()) {
+        return await origDelExtV94.apply(this, arguments);
+      }
+      const idStr = id ? String(id) : '';
+      const existed = idStr && Boolean(findExternalOrderById(idStr));
+      const now = Date.now();
+      if (existed) state.deletedExtIds[idStr] = now;
+      const res = await origDelExtV94.apply(this, arguments);
+      const stillExists = idStr && Boolean(findExternalOrderById(idStr));
+      if (existed && !stillExists) {
+        bumpFieldStampV94(['extManualRows', 'extRaw']);
+        await persistActiveDataset(true);
+      } else if (existed && stillExists) {
+        delete state.deletedExtIds[idStr];
+      }
+      return res;
+    };
+  }
+
+  // توثيق طابع الحذف والتعديل لشاحنات الصيانة (مع احترام قفل الحماية وصلاحية المستخدم)
+  const origDelMaintV94 = window.deleteMaintenanceTruckById;
+  if (typeof origDelMaintV94 === 'function') {
+    window.deleteMaintenanceTruckById = async function (id) {
+      const target = (state.maintenanceTrucks || []).find(m => String(m.id) === String(id));
+      const allowed = (typeof canCurrentUserEditMaintenance !== 'function' || canCurrentUserEditMaintenance());
+      const protectedRec = (typeof isMaintRecordProtectedFromDelete === 'function' && isMaintRecordProtectedFromDelete(target));
+      if (!target || !allowed || protectedRec) {
+        return await origDelMaintV94.apply(this, arguments);
+      }
+      const ck = normalizeCodeOrPlateKey(target.truckCode);
+      const now = Date.now();
+      if (ck && ck !== '-') state.deletedMaintKeys[ck] = now;
+      const res = await origDelMaintV94.apply(this, arguments);
+      const stillExists = (state.maintenanceTrucks || []).some(m => String(m.id) === String(id));
+      if (!stillExists) {
+        bumpFieldStampV94(['maintenanceTrucks']);
+        await persistActiveDataset(true);
+      } else if (ck) {
+        delete state.deletedMaintKeys[ck];
+      }
+      return res;
+    };
+  }
+  const origAddMaintV94 = window.addMaintenanceTruck;
+  if (typeof origAddMaintV94 === 'function') {
+    window.addMaintenanceTruck = async function () {
+      if (typeof canCurrentUserEditMaintenance === 'function' && !canCurrentUserEditMaintenance()) {
+        return await origAddMaintV94.apply(this, arguments);
+      }
+      const codeInput = cleanCellStr(document.getElementById('new-maint-code')?.value);
+      const ck = normalizeCodeOrPlateKey(codeInput);
+      const res = await origAddMaintV94.apply(this, arguments);
+      if (ck) {
+        const rec = (state.maintenanceTrucks || []).find(m => normalizeCodeOrPlateKey(m.truckCode) === ck);
+        if (rec) {
+          const now = bumpFieldStampV94(['maintenanceTrucks']);
+          rec.updatedAt = now;
+          delete state.deletedMaintKeys[ck];
+          await persistActiveDataset(true);
+        }
+      }
+      return res;
+    };
+  }
+  ['updateMaintenanceTruckField', 'resetMaintenanceTruckEntryDate'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = async function (id, field, val) {
+        if (typeof canCurrentUserEditMaintenance === 'function' && !canCurrentUserEditMaintenance()) {
+          return await orig.apply(this, arguments);
+        }
+        const prevTarget = (state.maintenanceTrucks || []).find(m => String(m.id) === String(id));
+        const oldCk = prevTarget ? normalizeCodeOrPlateKey(prevTarget.truckCode) : '';
+        const res = await orig.apply(this, arguments);
+        const curTarget = (state.maintenanceTrucks || []).find(m => String(m.id) === String(id));
+        if (curTarget) {
+          const now = bumpFieldStampV94(['maintenanceTrucks']);
+          curTarget.updatedAt = now;
+          const newCk = normalizeCodeOrPlateKey(curTarget.truckCode);
+          if (fnName === 'updateMaintenanceTruckField' && field === 'truckCode' && oldCk && newCk && oldCk !== newCk) {
+            state.deletedMaintKeys[oldCk] = now;
+            delete state.deletedMaintKeys[newCk];
+          }
+          await persistActiveDataset(true);
+        }
+        return res;
+      };
+    }
+  });
+  const origProtMaintV94 = window.toggleProtectExternalMaintenance;
+  if (typeof origProtMaintV94 === 'function') {
+    window.toggleProtectExternalMaintenance = async function () {
+      bumpFieldStampV94(['protectExternalMaint']);
+      return await origProtMaintV94.apply(this, arguments);
+    };
+  }
+
+  // تمييز عمليات رفع الملفات والحذف اليدوي حتى تُكتب الشرائح الثقيلة عند التغيير الفعلي فقط
+  const origHandleUploadV94 = window.handleExcelUpload;
+  if (typeof origHandleUploadV94 === 'function') {
+    window.handleExcelUpload = async function (event, kind) {
+      const prevMs = Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0;
+      const res = await origHandleUploadV94.apply(this, arguments);
+      const afterMs = Number(state.fileMeta?.[kind]?.uploadedAtMs) || 0;
+      if (kind && afterMs > prevMs) {
+        if (kind === 'maint' && state.fileMeta?.maint) {
+          const realMs = Math.max(afterMs, Number(window.__lastRealMaintFileMsV94) || 0);
+          state.fileMeta.maint.maintFileUploadedAtMs = realMs;
+          window.__lastRealMaintFileMsV94 = realMs;
+        }
+        bumpFieldStampV94(kind === 'ext' ? ['extRaw'] : (kind === 'maint' ? ['maintenanceTrucks'] : []), kind);
+      }
+      return res;
+    };
+  }
+  const origClearSingleV94 = window.clearSingleUploadedFile;
+  if (typeof origClearSingleV94 === 'function') {
+    window.clearSingleUploadedFile = async function (kind) {
+      if (kind) window.__dirtyExcelKinds[kind] = true;
+      if (kind === 'maint') {
+        const cms = Date.now();
+        window.__lastRealMaintFileMsV94 = cms;
+      }
+      bumpFieldStampV94([], kind);
+      const res = await origClearSingleV94.apply(this, arguments);
+      if (kind === 'maint' && state.fileMeta?.maint) {
+        state.fileMeta.maint.maintFileUploadedAtMs = Math.max(Number(window.__lastRealMaintFileMsV94) || 0, Number(state.fileMeta.maint.uploadedAtMs) || 0);
+      }
+      return res;
+    };
+  }
+  const origClearAllV94 = window.executeClearAllUploadedData;
+  if (typeof origClearAllV94 === 'function') {
+    window.executeClearAllUploadedData = async function () {
+      ['trips', 'intl', 'cars', 'ext', 'maint'].forEach(k => { window.__dirtyExcelKinds[k] = true; });
+      bumpFieldStampV94(['extRaw', 'maintenanceTrucks', 'manualLoads']);
+      return await origClearAllV94.apply(this, arguments);
+    };
+  }
+  const origDelManualV77 = window.deleteTruckManuallyV77;
+  if (typeof origDelManualV77 === 'function') {
+    window.deleteTruckManuallyV77 = async function () {
+      ['trips', 'intl', 'maint'].forEach(k => { window.__dirtyExcelKinds[k] = true; });
+      bumpFieldStampV94(['maintenanceTrucks']);
+      return await origDelManualV77.apply(this, arguments);
+    };
+  }
+
+  // توثيق طوابع تعديل المستخدمين والإعدادات والفروع والقواعد عند التغيير الفعلي فقط
+  const settingStampMap = {
+    updateSystemUserField: 'users',
+    toggleExistingUserPerm: 'users',
+    setAllExistingUserPerms: 'users',
+    saveSingleUserChanges: 'users',
+    addNewSystemUser: 'users',
+    deleteSystemUser: 'users',
+    resetDefaultUsers: 'users',
+    saveUrgentInstructionTemplate: 'urgentInstruction',
+    clearUrgentInstructionTemplate: 'urgentInstruction',
+    updateCapRuleField: 'capacityRules',
+    addCapacityRule: 'capacityRules',
+    deleteCapRule: 'capacityRules',
+    resetDefaultCapacityRules: 'capacityRules',
+    importCapacityRulesExcel: 'capacityRules',
+    addRouteRule: 'routeRules',
+    deleteRouteRule: 'routeRules',
+    importRoutesExcel: 'routeRules',
+    toggleSmartPlanner: 'smartPlannerEnabled',
+    toggleBranchClusters: 'branchClustersEnabled',
+    addBranchClusterGroup: 'branchClusters',
+    updateBranchClusterMeta: 'branchClusters',
+    addSubBranchToCluster: 'branchClusters',
+    removeSubBranchFromCluster: 'branchClusters',
+    deleteBranchCluster: 'branchClusters',
+    resetDefaultBranchClusters: 'branchClusters',
+    updateDirectoryItem: 'branchDirectory',
+    addBranchDirectoryItem: 'branchDirectory',
+    deleteDirectoryItem: 'branchDirectory',
+    resetDefaultDirectory: 'branchDirectory',
+    syncBranchesFromData: 'branchDirectory',
+    importDirectoryExcel: 'branchDirectory',
+    createManualLoadFromSelected: 'manualLoads',
+    deleteManualCompletedLoad: 'manualLoads',
+    saveIntlGroupNote: 'intlEdits'
+  };
+  Object.entries(settingStampMap).forEach(([fnName, fieldKey]) => {
+    const orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = async function () {
+        let beforeJson = '';
+        try { beforeJson = JSON.stringify(state[fieldKey]); } catch (e) {}
+        const res = await orig.apply(this, arguments);
+        let afterJson = '';
+        try { afterJson = JSON.stringify(state[fieldKey]); } catch (e) {}
+        if (fnName === 'saveSingleUserChanges' || beforeJson !== afterJson) {
+          bumpFieldStampV94([fieldKey]);
+        }
+        return res;
+      };
+    }
+  });
 })();
 </script>
 </body>
