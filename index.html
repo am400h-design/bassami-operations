@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v95-20261222" />
+<meta name="albassami-build-id" content="v96-20261222" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2375,7 +2375,7 @@ page-break-inside: avoid !important;
 <div class="bg-gradient-to-l from-indigo-700 to-blue-700 text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v95-20261222 — التحقق المباشر من الربط والغرفة وتاريخ التحديث</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v96-20261222 — حماية ضد النسخ القديمة + نشاط المستخدمين والمشاركة السحابية</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -9353,6 +9353,9 @@ return `
                   <span class="font-black text-sm text-slate-900">${u.fullName || u.username}</span>
                   <span class="mr-1.5 px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-black">@${u.username}</span>
                   ${isPrimaryAdmin ? '<span class="mr-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10.5px] font-black">👑 الحساب الرئيسي</span>' : ''}
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5" data-user-activity-key="${typeof window.getSafeUserActivityKeyV96 === 'function' ? window.getSafeUserActivityKeyV96(u.username) : String(u.username || '').trim().toLowerCase()}">
+                    ${typeof window.renderUserActivityBadgesHtmlV96 === 'function' ? window.renderUserActivityBadgesHtmlV96(u.username, u.fullName) : '<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-bold">⚪ جاري قراءة النشاط السحابي...</span>'}
+                  </div>
                 </div>
               </div>
               <div class="flex items-center gap-2">
@@ -14295,6 +14298,9 @@ const updateCloudBadge = (text, cls, pillState = '') => {
       shortTxt = '⚠️ غير مربوط بالسحابة';
     } else if (pillState === 'offline') {
       shortTxt = '📡 بدون إنترنت (محلي)';
+    } else if (pillState === 'legacy') {
+      const who = window.__cloudSyncDiag?.legacyOverwriteAlert?.username || 'قديم';
+      shortTxt = `⚠️ نسخة قديمة (${who}) • اضغط للتفاصيل`;
     } else if (pillState === 'error') {
       const errCode = window.__cloudSyncDiag?.lastError || 'خطأ';
       shortTxt = `❌ خطأ سحابي: ${errCode}`;
@@ -14453,6 +14459,17 @@ window.openCloudDiagModal = function () {
   const d = window.__cloudSyncDiag || {};
   const localStamp = typeof getLatestExcelUploadStamp === 'function' ? (getLatestExcelUploadStamp() || 'لا يوجد') : 'غير معروف';
   const curUser = state.currentUser ? `${state.currentUser.fullName || state.currentUser.username} (${state.currentUser.role})` : 'غير مسجّل';
+  const legacyAlert = d.legacyOverwriteAlert || null;
+  const legacyBox = legacyAlert
+    ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
+        <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
+        <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v19.html / v96</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+      </div>`
+    : '';
+  const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
+    ? window.renderCloudDiagUsersTableHtmlV96()
+    : '';
   const badgeHtml = d.connected
     ? `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">✅ متصل بالسحابة</span>`
     : `<span class="px-2.5 py-1 rounded-full bg-rose-100 text-rose-900 border border-rose-300 font-black">❌ غير متصل بالسحابة</span>`;
@@ -14474,14 +14491,15 @@ window.openCloudDiagModal = function () {
       <div class="text-[10.5px] font-bold text-slate-500">المستخدم الحالي: <span class="text-slate-900 font-black">${curUser}</span></div>
     </div>
     ${roomMismatchHint}
+    ${legacyBox}
     ${errBox}
     <div class="grid grid-cols-2 gap-2">
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">معرّف المشروع (Project ID)</div><div dir="ltr" class="font-black text-slate-900 text-left break-all mt-0.5">${d.projectId || 'غير محدد'}</div></div>
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">كود الغرفة المشتركة (Room Code)</div><div dir="ltr" class="font-black text-indigo-800 text-left break-all mt-0.5">${d.roomCode || 'غير محدد'}</div></div>
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">مصدر الإعداد السحابي</div><div class="font-black text-slate-900 mt-0.5">${d.configSource || 'لا يوجد'}</div></div>
-      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">رقم المراجعة السحابية (syncRev)</div><div class="font-black text-emerald-800 mt-0.5">${d.syncRev || 0} ${d.lastUpdatedBy ? `• آخر ناشر: ${d.lastUpdatedBy}` : ''}</div></div>
-      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">تاريخ آخر رفع في هذا الجهاز</div><div class="font-black text-red-600 mt-0.5">${localStamp}</div></div>
-      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">تاريخ آخر رفع في السحابة</div><div class="font-black text-emerald-700 mt-0.5">${d.lastCloudUploadStamp || 'غير مقروء بعد'}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">رقم المراجعة السحابية (syncRev)</div><div class="font-black ${legacyAlert ? 'text-amber-700' : 'text-emerald-800'} mt-0.5">${d.syncRev || 0} ${d.lastUpdatedBy ? `• آخر ناشر: ${d.lastUpdatedBy}` : ''} ${d.lastCloudBuild ? `<span dir="ltr" class="px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-900 text-[9.5px]">${d.lastCloudBuild}</span>` : (d.lastUpdatedBy ? `<span class="px-1.5 py-0.2 rounded bg-rose-100 text-rose-800 text-[9.5px]">نسخة قديمة</span>` : '')}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">تاريخ آخر رفع في هذا الجهاز</div><div dir="ltr" class="font-black text-red-600 text-right mt-0.5">${localStamp}</div></div>
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">تاريخ آخر رفع في السحابة</div><div dir="ltr" class="font-black text-emerald-700 text-right mt-0.5">${d.lastCloudUploadStamp || 'غير مقروء بعد'}</div></div>
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">آخر سحب / آخر نشر</div><div class="font-bold text-slate-800 mt-0.5">سحب: ${d.lastPullTime || '-'} | نشر: ${d.lastPublishTime || '-'}</div></div>
       <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-bold">حجم الوثيقة الرئيسية والشرائح</div><div dir="ltr" class="font-bold text-slate-800 text-left mt-0.5">${d.lastMasterBytes ? `${(d.lastMasterBytes / 1024).toFixed(1)} KB` : '-'} ${d.lastChunkInfo ? `(${d.lastChunkInfo})` : ''}</div></div>
     </div>
@@ -14497,7 +14515,8 @@ window.openCloudDiagModal = function () {
         <button type="button" onclick="applyPastedCloudShareLink()" class="allow-user-edit px-3.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-black whitespace-nowrap">تفعيل الرابط</button>
       </div>
     </div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم حتى تظهر البيانات نفسها لدى الجميع.</div>
+    <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v96-20261222</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -14588,6 +14607,9 @@ async function setupCloudSyncConnection() {
     const sharedIntlDocRef = colPath('intl_snapshot');
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
+    const userActivityDocRef = colPath('user_activity_log');
+    const CURRENT_BUILD_ID = 'v96-20261222';
+    let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
       try {
@@ -14647,6 +14669,90 @@ async function setupCloudSyncConnection() {
       ir: p.intlTruckRegistry || [],
       iru: p.intlRegUpdatedMs || 0
     });
+
+    const recordOwnPresenceToCloud = async (kind = 'heartbeat', publishMeta = null) => {
+      try {
+        if (!auth.currentUser || !state.currentUser?.username) return false;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+        const uname = String(state.currentUser.username).trim();
+        const safeKey = typeof window.getSafeUserActivityKeyV96 === 'function'
+          ? window.getSafeUserActivityKeyV96(uname)
+          : uname.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+        if (!safeKey) return false;
+        const nowIso = new Date().toISOString();
+        const prev = (window.__userActivityMapV96 && window.__userActivityMapV96[safeKey]) || {};
+        const entry = {
+          ...prev,
+          username: uname,
+          fullName: state.currentUser.fullName || uname,
+          role: state.currentUser.role || 'user',
+          lastActiveAt: nowIso,
+          clientBuild: CURRENT_BUILD_ID
+        };
+        if (kind === 'pull') {
+          entry.lastCloudPullAt = nowIso;
+        }
+        if (publishMeta && typeof publishMeta === 'object') {
+          entry.lastCloudPublishAt = publishMeta.atIso || nowIso;
+          entry.lastCloudPublishKind = publishMeta.kindLabel || 'نشر سحابي';
+          entry.lastCloudPublishRev = Number(publishMeta.syncRev) || 0;
+          entry.lastCloudUploadStamp = publishMeta.uploadStamp || '';
+        }
+        if (!window.__userActivityMapV96) window.__userActivityMapV96 = {};
+        window.__userActivityMapV96[safeKey] = entry;
+        try { localStorage.setItem('bassami_user_activity_cache_v96', JSON.stringify(window.__userActivityMapV96)); } catch (e) {}
+        if (typeof window.refreshUserActivityUIV96 === 'function') window.refreshUserActivityUIV96();
+        await setDoc(userActivityDocRef, {
+          updatedAt: nowIso,
+          users: { [safeKey]: entry }
+        }, { merge: true });
+        return true;
+      } catch (presErr) {
+        console.warn('Presence sync warning:', presErr);
+        return false;
+      }
+    };
+    window.__recordOwnPresenceV96 = recordOwnPresenceToCloud;
+
+    const recordLegacyPublisherObservation = (mData, cloudStampStr) => {
+      const pubName = String(mData?.updatedBy || '').trim();
+      const pubBuild = String(mData?.clientBuild || '').trim();
+      const pubRev = Number(mData?.syncRev) || 0;
+      const isLegacy = !pubBuild || pubRev <= 0;
+      if (pubName) {
+        const safeKey = typeof window.getSafeUserActivityKeyV96 === 'function'
+          ? window.getSafeUserActivityKeyV96(pubName)
+          : pubName.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+        if (!window.__userActivityMapV96) window.__userActivityMapV96 = {};
+        const prev = window.__userActivityMapV96[safeKey] || {};
+        const mAt = String(mData?.updatedAt || '');
+        if (!prev.lastCloudPublishAt || (mAt && mAt >= prev.lastCloudPublishAt)) {
+          window.__userActivityMapV96[safeKey] = {
+            ...prev,
+            username: prev.username || pubName,
+            fullName: prev.fullName || pubName,
+            lastCloudPublishAt: mAt || prev.lastCloudPublishAt || '',
+            lastCloudPublishKind: prev.lastCloudPublishKind || (isLegacy ? 'نشر من نسخة قديمة' : 'نشر سحابي'),
+            lastCloudPublishRev: pubRev || prev.lastCloudPublishRev || 0,
+            lastCloudUploadStamp: cloudStampStr || prev.lastCloudUploadStamp || '',
+            clientBuild: pubBuild || prev.clientBuild || 'LEGACY'
+          };
+          try { localStorage.setItem('bassami_user_activity_cache_v96', JSON.stringify(window.__userActivityMapV96)); } catch (e) {}
+        }
+      }
+      if (isLegacy && pubName) {
+        window.__cloudSyncDiag.legacyOverwriteAlert = {
+          username: pubName,
+          atIso: mData?.updatedAt || '',
+          cloudRev: pubRev,
+          cloudBuild: pubBuild,
+          cloudStamp: cloudStampStr || ''
+        };
+      } else if (!isLegacy) {
+        window.__cloudSyncDiag.legacyOverwriteAlert = null;
+      }
+      if (typeof window.refreshUserActivityUIV96 === 'function') window.refreshUserActivityUIV96();
+    };
 
     const canCurrentUserPublishCloud = () => Boolean(
       state.currentUser ||
@@ -14764,12 +14870,15 @@ async function setupCloudSyncConnection() {
         window.recomputeFileMetaLastStampV95(parsedM.fileMeta);
       }
 
+      const resolvedCloudStamp = parsedM.fileMeta?.lastUploadStamp || fm.trips?.uploadedAt || fm.cars?.uploadedAt || fm.intl?.uploadedAt || fm.maint?.uploadedAt || '';
       window.__cloudSyncDiag.syncRev = Number(mData.syncRev) || 0;
       window.__cloudSyncDiag.lastUpdatedBy = mData.updatedBy || '';
+      window.__cloudSyncDiag.lastCloudBuild = mData.clientBuild || '';
       window.__cloudSyncDiag.lastUpdatedAtIso = mData.updatedAt || '';
-      window.__cloudSyncDiag.lastCloudUploadStamp = parsedM.fileMeta?.lastUploadStamp || fm.trips?.uploadedAt || fm.cars?.uploadedAt || fm.intl?.uploadedAt || fm.maint?.uploadedAt || '';
+      window.__cloudSyncDiag.lastCloudUploadStamp = resolvedCloudStamp;
       window.__cloudSyncDiag.lastMasterBytes = byteLenOf(mData.payloadJson || '');
       window.__cloudSyncDiag.lastChunkInfo = `T:${tripsRes.chunksCount} C:${carsRes.chunksCount} I:${intlRes.chunksCount}${splitRes.extRes.chunksCount ? ` E:${splitRes.extRes.chunksCount}` : ''}${splitRes.maintRes.chunksCount ? ` M:${splitRes.maintRes.chunksCount}` : ''}`;
+      recordLegacyPublisherObservation(mData, resolvedCloudStamp);
 
       latestMainDoc = { ...mData, payloadJson: JSON.stringify(parsedM) };
       return { updatedAt: mData.updatedAt || '', syncRev: Number(mData.syncRev) || 0, payload: parsedM };
@@ -14779,9 +14888,11 @@ async function setupCloudSyncConnection() {
       if (!latestMainDoc || !latestMainDoc.payloadJson) return false;
       if (isPublishing) return false;
       const incomingRev = Number(latestMainDoc.syncRev) || 0;
+      const incomingBuild = String(latestMainDoc.clientBuild || '').trim();
+      const isLegacyWipe = (!incomingBuild || incomingRev <= 0) && Boolean(latestMainDoc.updatedAt && latestMainDoc.updatedAt !== lastAppliedIso);
       const isNewerRev = incomingRev > 0
         ? (incomingRev > lastAppliedRev)
-        : Boolean(latestMainDoc.updatedAt && (!lastAppliedIso || latestMainDoc.updatedAt > lastAppliedIso));
+        : Boolean(isLegacyWipe || (latestMainDoc.updatedAt && (!lastAppliedIso || latestMainDoc.updatedAt > lastAppliedIso)));
       if (!forceInspect && !forceOverwriteLocalExcel && !isNewerRev) return false;
       try {
         const parsedPayload = JSON.parse(latestMainDoc.payloadJson);
@@ -14839,13 +14950,45 @@ async function setupCloudSyncConnection() {
           ['trips', 'intl', 'cars', 'ext', 'maint'].forEach(k => { window.__dirtyExcelKinds[k] = false; });
         }
 
+        const getRealKindMsV96 = (fmObj, k) => {
+          const m = fmObj?.[k];
+          if (!m) return 0;
+          return k === 'maint'
+            ? (Number(m.maintFileUploadedAtMs) || Number(m.uploadedAtMs) || 0)
+            : (Number(m.uploadedAtMs) || 0);
+        };
+        const localExcelNewerKinds = ['trips', 'intl', 'cars', 'ext', 'maint'].filter(k => {
+          const lMs = getRealKindMsV96(localCurrent.fileMeta, k);
+          const cMs = getRealKindMsV96(parsedPayload.fileMeta, k);
+          const lHas = k === 'maint'
+            ? ((localCurrent.maintenanceTrucks?.length || 0) > 0 || Boolean(localCurrent.fileMeta?.maint?.cleared))
+            : ((localCurrent[`${k}Raw`]?.length || 0) > 0 || Boolean(localCurrent.fileMeta?.[k]?.cleared));
+          return lMs > 0 && lMs > cMs && lHas;
+        });
+        const localHasNewerExcelThanCloud = !forceOverwriteLocalExcel && localExcelNewerKinds.length > 0;
+        const cloudMissingBuildStamp = !forceOverwriteLocalExcel && (!incomingBuild || incomingRev <= 0) && localHasData;
         const dirtyAny = Object.values(window.__dirtyExcelKinds || {}).some(Boolean);
         const hasRealLocalUnsynced = !forceOverwriteLocalExcel && Boolean(
           window.__hasUnsyncedLocalEdits ||
           window.__userNotePendingSync ||
           hasPendingLocalChanges ||
-          dirtyAny
+          dirtyAny ||
+          localHasNewerExcelThanCloud
         );
+
+        let shouldAutoHealLegacy = false;
+        if ((localHasNewerExcelThanCloud || cloudMissingBuildStamp) && canCurrentUserPublishCloud()) {
+          const healKey = `${latestMainDoc.updatedAt || ''}|${latestMainDoc.updatedBy || ''}|${incomingRev}`;
+          const nowMsHeal = Date.now();
+          if (__autoHealAttempts.key !== healKey) {
+            __autoHealAttempts = { key: healKey, count: 0, lastMs: 0 };
+          }
+          if (__autoHealAttempts.count < 2 && (nowMsHeal - __autoHealAttempts.lastMs) > 12000) {
+            shouldAutoHealLegacy = true;
+            __autoHealAttempts.count++;
+            __autoHealAttempts.lastMs = nowMsHeal;
+          }
+        }
 
         lastAppliedRev = Math.max(lastAppliedRev, incomingRev);
         if (latestMainDoc.updatedAt) lastAppliedIso = latestMainDoc.updatedAt;
@@ -14856,17 +14999,31 @@ async function setupCloudSyncConnection() {
         const nowTime = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         window.__cloudSyncDiag.lastPullTime = nowTime;
         window.__cloudSyncDiag.lastError = '';
-        if (!hasRealLocalUnsynced) {
+        if (!hasRealLocalUnsynced && !shouldAutoHealLegacy) {
           lastPublishedSignature = computePayloadSig(buildFullPersistentPayload(true));
         }
-        updateCloudBadge(`☁️ مزامنة فورية للجميع (${nowTime})`, 'bg-emerald-100 text-emerald-950 border-emerald-300', 'ok');
+        updateCloudBadge(
+          window.__cloudSyncDiag.legacyOverwriteAlert
+            ? `⚠️ نسخة قديمة من (${window.__cloudSyncDiag.legacyOverwriteAlert.username}) — جاري الحماية`
+            : `☁️ مزامنة فورية للجميع (${nowTime})`,
+          window.__cloudSyncDiag.legacyOverwriteAlert
+            ? 'bg-amber-100 text-amber-950 border-amber-400'
+            : 'bg-emerald-100 text-emerald-950 border-emerald-300',
+          window.__cloudSyncDiag.legacyOverwriteAlert ? 'legacy' : 'ok'
+        );
 
-        if (hasRealLocalUnsynced && canCurrentUserPublishCloud() && window.cloudSyncApi?.publish) {
+        if ((hasRealLocalUnsynced || shouldAutoHealLegacy) && canCurrentUserPublishCloud() && window.cloudSyncApi?.publish) {
+          window.__lastPublishActionV96 = shouldAutoHealLegacy
+            ? 'استعادة تلقائية لأحدث ملفات السحابة'
+            : (window.__lastPublishActionV96 || 'نشر تلقائي للتعديلات المحلية');
+          if (localHasNewerExcelThanCloud && window.__dirtyExcelKinds) {
+            localExcelNewerKinds.forEach(k => { window.__dirtyExcelKinds[k] = true; });
+          }
           setTimeout(() => {
             if (!isPublishing && canCurrentUserPublishCloud()) {
               window.cloudSyncApi.publish(window.buildFullPersistentPayload(true), false);
             }
-          }, 450);
+          }, 600);
         }
         if (!forceInspect && !forceOverwriteLocalExcel && latestMainDoc.updatedBy && latestMainDoc.updatedBy !== state.currentUser?.username) {
           showToast(`☁️ تم استلام وتحديث بيانات (${latestMainDoc.updatedBy}) تلقائياً`);
@@ -14896,7 +15053,19 @@ async function setupCloudSyncConnection() {
         const pullTimeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         window.__cloudSyncDiag.lastPullTime = pullTimeStr;
         window.__cloudSyncDiag.lastError = '';
-        updateCloudBadge(`☁️ مزامنة فورية للجميع (${pullTimeStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300', 'ok');
+        updateCloudBadge(
+          window.__cloudSyncDiag.legacyOverwriteAlert
+            ? `⚠️ نسخة قديمة من (${window.__cloudSyncDiag.legacyOverwriteAlert.username})`
+            : `☁️ مزامنة فورية للجميع (${pullTimeStr})`,
+          window.__cloudSyncDiag.legacyOverwriteAlert
+            ? 'bg-amber-100 text-amber-950 border-amber-400'
+            : 'bg-emerald-100 text-emerald-950 border-emerald-300',
+          window.__cloudSyncDiag.legacyOverwriteAlert ? 'legacy' : 'ok'
+        );
+        if (!window.__lastPullPresSyncMs || (Date.now() - window.__lastPullPresSyncMs) > 60000) {
+          window.__lastPullPresSyncMs = Date.now();
+          recordOwnPresenceToCloud('pull');
+        }
         return Boolean(fetched || applied);
       } catch (pullErr) {
         const errCode = pullErr?.code || pullErr?.message || 'unknown';
@@ -14955,7 +15124,7 @@ async function setupCloudSyncConnection() {
           : { ...payload };
 
         const stampIso = new Date().toISOString();
-        const nextRev = (Number(remoteMainMeta?.syncRev) || 0) + 1;
+        const nextRev = Math.max(Number(remoteMainMeta?.syncRev) || 0, lastAppliedRev) + 1;
         const carsList = Array.isArray(payload.carsRaw) ? payload.carsRaw : [];
         const intlList = Array.isArray(payload.intlRaw) ? payload.intlRaw : [];
         const tripsList = Array.isArray(payload.tripsRaw) ? payload.tripsRaw : [];
@@ -15114,6 +15283,7 @@ async function setupCloudSyncConnection() {
           syncRev: nextRev,
           updatedBy: state.currentUser?.username || 'user',
           updatedByRole: state.currentUser?.role || 'user',
+          clientBuild: CURRENT_BUILD_ID,
           tripsChunksCount,
           carsChunksCount,
           intlChunksCount,
@@ -15186,12 +15356,24 @@ async function setupCloudSyncConnection() {
         const tStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         window.__cloudSyncDiag.syncRev = nextRev;
         window.__cloudSyncDiag.lastUpdatedBy = state.currentUser?.username || 'user';
+        window.__cloudSyncDiag.lastCloudBuild = CURRENT_BUILD_ID;
         window.__cloudSyncDiag.lastUpdatedAtIso = stampIso;
         window.__cloudSyncDiag.lastCloudUploadStamp = mergedPayload.fileMeta?.lastUploadStamp || '';
         window.__cloudSyncDiag.lastPublishTime = tStr;
         window.__cloudSyncDiag.lastMasterBytes = byteLenOf(mainJsonStr);
         window.__cloudSyncDiag.lastChunkInfo = `T:${tripsChunksCount} C:${carsChunksCount} I:${intlChunksCount}${extChunksCount ? ` E:${extChunksCount}` : ''}${maintChunksCount ? ` M:${maintChunksCount}` : ''}`;
         window.__cloudSyncDiag.lastError = '';
+        window.__cloudSyncDiag.legacyOverwriteAlert = null;
+        const pubKindLabel = forceFullExcelWrite
+          ? 'نشر قسري شامل'
+          : (manualTrigger ? 'نشر يدوي' : (window.__lastPublishActionV96 || 'نشر تلقائي'));
+        window.__lastPublishActionV96 = '';
+        recordOwnPresenceToCloud('publish', {
+          atIso: stampIso,
+          kindLabel: pubKindLabel,
+          syncRev: nextRev,
+          uploadStamp: mergedPayload.fileMeta?.lastUploadStamp || ''
+        });
         updateCloudBadge(`☁️ تم النشر والمزامنة الفورية للجميع (${tStr})`, 'bg-emerald-100 text-emerald-950 border-emerald-300', 'ok');
         if (manualTrigger) showToast(`☁️ تم نشر وتحديث البيانات للجميع بنجاح (المراجعة #${nextRev})`);
         return true;
@@ -15301,7 +15483,8 @@ async function setupCloudSyncConnection() {
         if (!snap || !snap.exists() || isPublishing || isPulling) return;
         const d = snap.data();
         const rev = Number(d?.syncRev) || 0;
-        if (rev > 0 ? (rev <= lastAppliedRev) : (d?.updatedAt && lastAppliedIso && d.updatedAt <= lastAppliedIso)) return;
+        const legacyWipeDetected = (rev === 0 && lastAppliedRev > 0) || (!d?.clientBuild && d?.updatedAt && d.updatedAt !== lastAppliedIso);
+        if (!legacyWipeDetected && (rev > 0 ? (rev <= lastAppliedRev) : (d?.updatedAt && lastAppliedIso && d.updatedAt <= lastAppliedIso))) return;
         const active = document.activeElement;
         const isTypingNow = active && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && ['text', 'search', 'number', 'password'].includes((active.type || 'text').toLowerCase())));
         if (isTypingNow) {
@@ -15328,10 +15511,44 @@ async function setupCloudSyncConnection() {
     };
     window.addEventListener('online', window.__onlineSyncListenerV94);
 
+    // الاستماع الفوري لخريطة نشاط المستخدمين وآخر مشاركة سحابية
+    if (typeof window.__userActivityUnsubV96 === 'function') {
+      try { window.__userActivityUnsubV96(); } catch (e) {}
+    }
+    try {
+      const initActSnap = await getDocFresh(userActivityDocRef);
+      if (initActSnap && initActSnap.exists() && initActSnap.data()?.users) {
+        window.__userActivityMapV96 = { ...(window.__userActivityMapV96 || {}), ...initActSnap.data().users };
+        try { localStorage.setItem('bassami_user_activity_cache_v96', JSON.stringify(window.__userActivityMapV96)); } catch (e) {}
+        if (typeof window.refreshUserActivityUIV96 === 'function') window.refreshUserActivityUIV96();
+      }
+    } catch (e) {}
+    recordOwnPresenceToCloud('heartbeat');
+    try {
+      window.__userActivityUnsubV96 = onSnapshot(userActivityDocRef, (snap) => {
+        if (!snap || !snap.exists()) return;
+        const remoteUsers = snap.data()?.users;
+        if (!remoteUsers || typeof remoteUsers !== 'object') return;
+        window.__userActivityMapV96 = { ...(window.__userActivityMapV96 || {}), ...remoteUsers };
+        try { localStorage.setItem('bassami_user_activity_cache_v96', JSON.stringify(window.__userActivityMapV96)); } catch (e) {}
+        if (typeof window.refreshUserActivityUIV96 === 'function') window.refreshUserActivityUIV96();
+      }, () => {});
+    } catch (e) {}
+
+    if (window.__presenceHeartbeatIdV96) clearInterval(window.__presenceHeartbeatIdV96);
+    window.__presenceHeartbeatIdV96 = setInterval(() => {
+      if (document.visibilityState === 'visible' && state.currentUser?.username) {
+        recordOwnPresenceToCloud('heartbeat');
+      } else if (typeof window.refreshUserActivityUIV96 === 'function') {
+        window.refreshUserActivityUIV96();
+      }
+    }, 60000);
+
     if (window.__visibilitySyncListenerV95) document.removeEventListener('visibilitychange', window.__visibilitySyncListenerV95);
     window.__visibilitySyncListenerV95 = () => {
-      if (document.visibilityState === 'visible' && auth.currentUser && !isPublishing && !isPulling) {
-        pullLatestFromCloud(false, false);
+      if (document.visibilityState === 'visible' && auth.currentUser) {
+        recordOwnPresenceToCloud('heartbeat');
+        if (!isPublishing && !isPulling) pullLatestFromCloud(false, false);
       }
     };
     document.addEventListener('visibilitychange', window.__visibilitySyncListenerV95);
@@ -25892,6 +26109,224 @@ initV81SequentialWa();
           bumpFieldStampV94([fieldKey]);
         }
         return res;
+      };
+    }
+  });
+})();
+</script>
+<!-- منظومة تتبّع نشاط المستخدمين وآخر مشاركة سحابية وحماية المزامنة من النسخ القديمة (v96) -->
+<script id="albassami-v96-user-activity-and-legacy-guard">
+(function () {
+  const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
+  const CURRENT_BUILD_V96 = 'v96-20261222';
+  const ONLINE_WINDOW_MS = 3 * 60 * 1000;
+
+  if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
+    try {
+      window.__userActivityMapV96 = JSON.parse(localStorage.getItem(ACT_CACHE_KEY) || '{}') || {};
+    } catch (e) {
+      window.__userActivityMapV96 = {};
+    }
+  }
+
+  function getSafeUserActivityKeyV96(username) {
+    return String(username || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+  }
+  window.getSafeUserActivityKeyV96 = getSafeUserActivityKeyV96;
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function formatIsoDateTimeLtr(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return String(isoStr);
+    let h = d.getHours();
+    const ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12;
+    if (h === 0) h = 12;
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(h)}:${pad2(d.getMinutes())} ${ampm}`;
+  }
+
+  function formatRelativeTimeAr(isoStr) {
+    if (!isoStr) return '';
+    const d = new Date(isoStr);
+    if (isNaN(d.getTime())) return '';
+    const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+    if (diffSec < 60) return 'الآن';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `منذ ${diffMin} د`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `منذ ${diffHr} س`;
+    const diffDay = Math.floor(diffHr / 24);
+    return `منذ ${diffDay} ي`;
+  }
+
+  function getActivityEntry(username) {
+    const k = getSafeUserActivityKeyV96(username);
+    if (!k) return null;
+    return window.__userActivityMapV96?.[k] || null;
+  }
+
+  function isEntryOnlineNow(entry) {
+    if (!entry?.lastActiveAt) return false;
+    const ms = Date.parse(entry.lastActiveAt);
+    return !isNaN(ms) && (Date.now() - ms) <= ONLINE_WINDOW_MS;
+  }
+
+  function renderUserActivityBadgesHtmlV96(username, fullName = '') {
+    const entry = getActivityEntry(username);
+    if (!entry) {
+      return `<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-bold">⚪ لم يُسجَّل نشاط سحابي بعد</span>`;
+    }
+    const online = isEntryOnlineNow(entry);
+    const activeRel = formatRelativeTimeAr(entry.lastActiveAt);
+    const activeStr = formatIsoDateTimeLtr(entry.lastActiveAt);
+    const activeBadge = online
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-black">🟢 نشط الآن (${activeStr ? `<span dir="ltr">${activeStr}</span>` : ''})</span>`
+      : (activeStr
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 border border-slate-300 text-slate-700 text-[10px] font-bold">⚪ آخر نشاط: <span dir="ltr" class="font-black text-slate-900">${activeStr}</span> ${activeRel ? `(${activeRel})` : ''}</span>`
+          : `<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-bold">⚪ آخر نشاط: غير مسجل</span>`);
+
+    const pubStr = formatIsoDateTimeLtr(entry.lastCloudPublishAt);
+    const pubRel = formatRelativeTimeAr(entry.lastCloudPublishAt);
+    const pubKind = entry.lastCloudPublishKind || '';
+    const pubRev = Number(entry.lastCloudPublishRev) || 0;
+    const pubBadge = pubStr
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-950 text-[10px] font-black">☁️ آخر مشاركة سحابية: <span dir="ltr">${pubStr}</span> ${pubRel ? `(${pubRel})` : ''}${pubRev ? ` • #${pubRev}` : ''}${pubKind ? ` • ${pubKind}` : ''}</span>`
+      : `<span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">☁️ لم يشارك سحابياً بعد</span>`;
+
+    const pullStr = formatIsoDateTimeLtr(entry.lastCloudPullAt);
+    const pullBadge = pullStr
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-900 text-[10px] font-bold">⬇️ آخر استلام: <span dir="ltr">${pullStr}</span></span>`
+      : '';
+
+    const bId = String(entry.clientBuild || '').trim();
+    const isLegacy = bId === 'LEGACY' || (entry.lastCloudPublishAt && (!bId || pubRev === 0));
+    const buildBadge = isLegacy
+      ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[9.5px] font-black">⚠️ نسخة قديمة</span>`
+      : (bId
+          ? `<span dir="ltr" class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[9.5px] font-black">${bId}</span>`
+          : '');
+
+    return `${activeBadge}${pubBadge}${pullBadge}${buildBadge}`;
+  }
+  window.renderUserActivityBadgesHtmlV96 = renderUserActivityBadgesHtmlV96;
+
+  function renderCloudDiagUsersTableHtmlV96() {
+    const sysUsers = Array.isArray(state.users) ? state.users : [];
+    const seenKeys = new Set();
+    const rowsData = [];
+    sysUsers.forEach(u => {
+      const k = getSafeUserActivityKeyV96(u.username);
+      seenKeys.add(k);
+      rowsData.push({ username: u.username, fullName: u.fullName || u.username, role: u.role || 'user', entry: getActivityEntry(u.username) });
+    });
+    Object.entries(window.__userActivityMapV96 || {}).forEach(([k, entry]) => {
+      if (!seenKeys.has(k) && entry && entry.username) {
+        seenKeys.add(k);
+        rowsData.push({ username: entry.username, fullName: entry.fullName || entry.username, role: entry.role || 'user', entry });
+      }
+    });
+    if (!rowsData.length) return '';
+    const rowsHtml = rowsData.map(r => {
+      const e = r.entry;
+      const online = isEntryOnlineNow(e);
+      const actTxt = e?.lastActiveAt
+        ? `${online ? '🟢' : '⚪'} <span dir="ltr">${formatIsoDateTimeLtr(e.lastActiveAt)}</span> <span class="text-[9.5px] text-slate-500">(${formatRelativeTimeAr(e.lastActiveAt)})</span>`
+        : '<span class="text-slate-400">غير مسجل</span>';
+      const pubTxt = e?.lastCloudPublishAt
+        ? `<span dir="ltr" class="font-black text-indigo-900">${formatIsoDateTimeLtr(e.lastCloudPublishAt)}</span>${e.lastCloudPublishKind ? `<div class="text-[9.5px] text-slate-500">${e.lastCloudPublishKind}${e.lastCloudPublishRev ? ` (#${e.lastCloudPublishRev})` : ''}</div>` : ''}`
+        : '<span class="text-slate-400">-</span>';
+      const bId = String(e?.clientBuild || '').trim();
+      const isLegacy = bId === 'LEGACY' || (e?.lastCloudPublishAt && (!bId || Number(e?.lastCloudPublishRev) === 0));
+      const bHtml = isLegacy
+        ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9.5px] font-black">⚠️ قديمة</span>'
+        : (bId ? `<span dir="ltr" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[9.5px] font-black">${bId}</span>` : '<span class="text-slate-400">-</span>');
+      return `<tr class="border-t border-slate-200">
+        <td class="py-1.5 px-2 font-black text-slate-900">${r.fullName} <span dir="ltr" class="text-[9.5px] text-slate-500 font-bold">@${r.username}</span></td>
+        <td class="py-1.5 px-2 text-center text-[10px] font-bold">${actTxt}</td>
+        <td class="py-1.5 px-2 text-center text-[10px]">${pubTxt}</td>
+        <td class="py-1.5 px-2 text-center">${bHtml}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
+      <div class="bg-slate-100 px-3 py-1.5 text-[11px] font-black text-slate-800 flex items-center justify-between">
+        <span>👥 نشاط المستخدمين وآخر مشاركة سحابية</span>
+        <span class="text-[9.5px] text-slate-500 font-bold">يتحدث تلقائياً</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-[10.5px] border-collapse">
+          <thead>
+            <tr class="bg-slate-50 text-slate-700 font-black text-[10px]">
+              <th class="py-1.5 px-2 text-right">المستخدم</th>
+              <th class="py-1.5 px-2 text-center">آخر نشاط</th>
+              <th class="py-1.5 px-2 text-center">آخر مشاركة سحابية</th>
+              <th class="py-1.5 px-2 text-center">الإصدار</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }
+  window.renderCloudDiagUsersTableHtmlV96 = renderCloudDiagUsersTableHtmlV96;
+
+  // تحديث شارات النشاط موضعياً داخل البطاقات ونافذة التشخيص بدون فقدان التركيز في حقول الإدخال
+  function refreshUserActivityUIV96() {
+    document.querySelectorAll('[data-user-activity-key]').forEach(el => {
+      const k = el.getAttribute('data-user-activity-key') || '';
+      const matched = (state.users || []).find(u => getSafeUserActivityKeyV96(u.username) === k);
+      el.innerHTML = renderUserActivityBadgesHtmlV96(matched ? matched.username : k, matched?.fullName || '');
+    });
+    const diagModal = document.getElementById('cloud-diag-modal');
+    const diagUsersHost = document.getElementById('cloud-diag-users-list');
+    if (diagModal && !diagModal.classList.contains('hidden') && diagUsersHost) {
+      diagUsersHost.innerHTML = renderCloudDiagUsersTableHtmlV96();
+    }
+  }
+  window.refreshUserActivityUIV96 = refreshUserActivityUIV96;
+
+  // تسجيل النشاط فوراً عند تسجيل الدخول
+  const origLoginV96 = window.handleUserLogin;
+  if (typeof origLoginV96 === 'function') {
+    window.handleUserLogin = function () {
+      const res = origLoginV96.apply(this, arguments);
+      setTimeout(() => {
+        if (typeof window.__recordOwnPresenceV96 === 'function' && state.currentUser?.username) {
+          window.__recordOwnPresenceV96('heartbeat');
+        }
+      }, 250);
+      return res;
+    };
+  }
+
+  // وسم وصف آخر عملية نشر لتظهر بجانب المستخدم (مثال: رفع ملف / تعديل صيانة / ملاحظات دولي)
+  const labelHooks = {
+    handleExcelUpload: (args) => {
+      const names = { trips: 'بيان الرحلات', intl: 'الطلبات الدولي', cars: 'سجل السيارات', ext: 'الطلبات الخارجية', maint: 'شاحنات الصيانة' };
+      return `رفع ملف ${names[args[1]] || args[1] || ''}`;
+    },
+    saveIntlGroupNote: () => 'تعديل ملاحظة بيان دولي',
+    saveIntlTruckNoteByCode: () => 'تعديل ملاحظة شاحنة دولية',
+    updateIntlTruckCategory: () => 'تغيير نوع شاحنة دولية',
+    addMaintenanceTruck: () => 'إضافة شاحنة صيانة',
+    updateMaintenanceTruckField: () => 'تعديل شاحنة صيانة',
+    deleteMaintenanceTruckById: () => 'حذف شاحنة صيانة',
+    addManualExternalRequest: () => 'إضافة طلب خارجي',
+    updateExternalRequestField: () => 'تعديل طلب خارجي',
+    deleteExternalRequestById: () => 'حذف طلب خارجي',
+    saveSurplusBranchNote: () => 'تعديل ملاحظة فائض',
+    saveSingleUserChanges: () => 'تحديث صلاحيات مستخدم',
+    updateSystemUserField: () => 'تعديل بيانات مستخدم',
+    addNewSystemUser: () => 'إضافة مستخدم جديد',
+    deleteSystemUser: () => 'حذف مستخدم'
+  };
+  Object.entries(labelHooks).forEach(([fnName, labelFn]) => {
+    const orig = window[fnName];
+    if (typeof orig === 'function') {
+      window[fnName] = async function () {
+        try { window.__lastPublishActionV96 = labelFn(arguments); } catch (e) {}
+        return await orig.apply(this, arguments);
       };
     }
   });
