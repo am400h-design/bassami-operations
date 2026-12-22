@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v96-20261222" />
+<meta name="albassami-build-id" content="v98-20261222" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2111,7 +2111,12 @@ page-break-inside: avoid !important;
 <p class="text-xs text-emerald-800">يمكنك تعديل الاسم واسم المستخدم وتغيير كلمة المرور لأي حساب (بما في ذلك المدير الرئيسي admin) وإضافة أو حذف الصفحات والإجراءات لكل مستخدم ونشرها سحابياً</p>
 </div>
 <div class="flex flex-wrap items-center gap-2">
+<span id="users-count-badge" class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-950 border border-emerald-300 text-xs font-black">👥 الحسابات: 0</span>
+<span id="users-active-badge" class="px-2.5 py-1.5 rounded-xl bg-white text-emerald-800 border border-emerald-300 text-xs font-black">🟢 مفعّل: 0</span>
+<span id="users-suspended-badge" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-800 border border-rose-300 text-xs font-black">⛔ موقوف: 0</span>
+<span id="users-online-badge" class="px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-900 border border-sky-300 text-xs font-black">🔵 متصل الآن: 0</span>
 <span id="cloud-sync-status-badge" class="px-3 py-1.5 rounded-xl bg-indigo-100 text-indigo-950 border border-indigo-300 text-xs font-black">☁️ التخزين السحابي: جاهز</span>
+<button type="button" onclick="recoverUsersFromHistoryV97()" class="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black shadow-xs">🕒 استعادة المستخدمين من السجل</button>
 <button type="button" onclick="publishFleetDataToCloud(true)" class="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black shadow-xs">☁️ نشر البيانات والمستخدمين سحابياً</button>
 <button type="button" onclick="resetDefaultUsers()" class="px-3.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold">استعادة الافتراضي</button>
 </div>
@@ -2208,6 +2213,27 @@ page-break-inside: avoid !important;
 <div class="flex justify-end">
 <button type="button" onclick="addNewSystemUser()" class="px-6 py-2.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow">+ إضافة المستخدم وحفظ صلاحياته</button>
 </div>
+</div>
+<div class="p-4 bg-white border-b border-slate-200 space-y-3">
+<div class="flex flex-wrap items-center justify-between gap-2.5">
+<div class="flex items-center gap-2">
+<h4 class="text-xs sm:text-sm font-black text-slate-900">📋 قائمة عرض جميع المستخدمين وحالتهم (تفعيل / إيقاف فوري عن اللوحة)</h4>
+</div>
+<div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+<input type="search" id="users-search-input" oninput="renderUsersSettings()" placeholder="🔍 بحث بالاسم أو @اسم المستخدم..." class="allow-user-edit flex-1 sm:flex-initial sm:min-w-[205px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none focus:border-[#009e49]" />
+<select id="users-status-filter" onchange="renderUsersSettings()" class="allow-user-edit px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-extrabold bg-slate-50 focus:bg-white focus:outline-none focus:border-[#009e49] cursor-pointer">
+<option value="ALL">الكل</option>
+<option value="ACTIVE">🟢 المفعّلون فقط</option>
+<option value="SUSPENDED">⛔ الموقوفون فقط</option>
+<option value="ONLINE">🔵 المتصلون الآن فقط</option>
+<option value="ADMIN">👑 المديرون فقط</option>
+</select>
+<button type="button" onclick="refreshCloudActivityNowV98()" class="allow-user-edit px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black shadow-2xs transition">🔄 تحديث النشاط</button>
+</div>
+</div>
+<div id="users-deleted-blocks-panel" class="hidden"></div>
+<div id="cloud-observed-users-panel" class="hidden"></div>
+<div id="users-overview-table-wrap" class="rounded-xl border border-slate-200 overflow-x-auto custom-scroll"></div>
 </div>
 <div id="users-cards-container" class="p-4 space-y-4 bg-slate-50/50"></div>
 </div>
@@ -2375,7 +2401,7 @@ page-break-inside: avoid !important;
 <div class="bg-gradient-to-l from-indigo-700 to-blue-700 text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v96-20261222 — حماية ضد النسخ القديمة + نشاط المستخدمين والمشاركة السحابية</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v98-20261222 — عرض كافة المستخدمين وإيقاف/تفعيل الحسابات ومزامنتها الفورية</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -2416,6 +2442,8 @@ CAP_RULES: 'bassami_capacity_rules_v1',
 ROUTE_RULES: 'bassami_route_rules_v1',
 SMART_ENABLED: 'bassami_smart_enabled_v1',
 USERS_LIST: 'bassami_system_users_v1',
+DELETED_USERS: 'bassami_deleted_user_keys_v97',
+USERS_UPDATED_MS: 'bassami_users_updated_ms_v97',
 CURRENT_SESSION: 'bassami_active_session_v1',
 URGENT_NOTICE: 'bassami_urgent_instruction_v1',
 SURPLUS_NOTES: 'bassami_surplus_branch_notes_v1',
@@ -2709,6 +2737,8 @@ capacityRules: JSON.parse(JSON.stringify(DEFAULT_CAPACITY_RULES)),
 routeRules: [],
 smartPlannerEnabled: true,
 users: JSON.parse(JSON.stringify(DEFAULT_SYSTEM_USERS)),
+deletedUserKeys: {},
+usersUpdatedMs: 0,
 currentUser: null,
 urgentInstruction: '',
 surplusNotes: {},
@@ -4958,6 +4988,9 @@ await dbSet(STORAGE_KEYS.INTL_TRUCK_NOTES, state.intlTruckNotes || {});
 await dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks || []);
 await dbSet(STORAGE_KEYS.DISMISSED_TRIP_MAINT, state.dismissedTripMaintCodes || []);
 await dbSet(STORAGE_KEYS.PROTECT_EXT_MAINT, state.protectExternalMaint !== false);
+await dbSet(STORAGE_KEYS.USERS_LIST, Array.isArray(state.users) ? state.users : []);
+await dbSet(STORAGE_KEYS.DELETED_USERS, state.deletedUserKeys || {});
+await dbSet(STORAGE_KEYS.USERS_UPDATED_MS, Number(state.usersUpdatedMs) || 0);
 const lastSavedEl = document.getElementById('sidebar-last-saved');
 if (lastSavedEl) {
 lastSavedEl.textContent = `✅ محفوظ تلقائياً (${new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })})`;
@@ -4985,6 +5018,9 @@ localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_NOTES, JSON.stringify(state.intlTru
 localStorage.setItem(STORAGE_KEYS.MAINTENANCE_TRUCKS, JSON.stringify(state.maintenanceTrucks || []));
 localStorage.setItem(STORAGE_KEYS.DISMISSED_TRIP_MAINT, JSON.stringify(state.dismissedTripMaintCodes || []));
 localStorage.setItem(STORAGE_KEYS.PROTECT_EXT_MAINT, JSON.stringify(state.protectExternalMaint !== false));
+if (Array.isArray(state.users) && state.users.length) localStorage.setItem(STORAGE_KEYS.USERS_LIST, JSON.stringify(state.users));
+localStorage.setItem(STORAGE_KEYS.DELETED_USERS, JSON.stringify(state.deletedUserKeys || {}));
+localStorage.setItem(STORAGE_KEYS.USERS_UPDATED_MS, JSON.stringify(Number(state.usersUpdatedMs) || 0));
 } catch (e) {}
 }
 window.addEventListener('beforeunload', forceSaveOnExit);
@@ -5165,11 +5201,15 @@ renderFleetReportPage();
 renderIntlRegistryPage();
 renderUsersSettings();
 if (state.currentUser) {
-const updatedSelf = (state.users || []).find(u => u.username.toLowerCase() === state.currentUser.username.toLowerCase());
+const updatedSelf = (state.users || []).find(u => String(u?.username || '').trim().toLowerCase() === String(state.currentUser?.username || '').trim().toLowerCase());
 if (updatedSelf) {
+if (typeof isUserSuspendedV98 === 'function' && isUserSuspendedV98(updatedSelf)) {
+forceLogoutSuspendedUserV98('⛔ تم إيقاف حسابك عن العمل على اللوحة من قِبل مدير النظام');
+} else {
 state.currentUser = updatedSelf;
 try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(updatedSelf)); } catch (e) {}
 applyUserPermissionsUI();
+}
 }
 }
 if (showNotification) showToast('✅ تم استرجاع البيانات المحفوظة في التطبيق بنجاح');
@@ -8179,6 +8219,7 @@ document.getElementById('drilldown-modal')?.classList.remove('hidden');
 }
 async function deleteManualCompletedLoad(manualId, branchName, kind) {
 state.manualLoads = (state.manualLoads || []).filter(m => String(m.id) !== String(manualId));
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['manualLoads']);
 processAllData();
 await persistActiveDataset();
 showBranchCompletedLoadsDrilldown(branchName, kind);
@@ -8683,6 +8724,7 @@ customDestLabel: customNote || '',
 carRecords: chunkRecords
 });
 });
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['manualLoads']);
 processAllData();
 await persistActiveDataset();
 showBranchIndividualCarsDrilldown(branchName);
@@ -8777,6 +8819,7 @@ large: Number(findColVal(r, ['كبيرة', 'large']) || 0),
 trailerLoad: Number(findColVal(r, ['حمولة تريلا', 'trailerLoad']) || 0),
 lowbedLoad: Number(findColVal(r, ['حمولة لوبد', 'lowbedLoad']) || 0)
 }));
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['capacityRules']);
 renderRulesSettings();
 processAllData();
 await persistActiveDataset();
@@ -9303,15 +9346,56 @@ return parts.length ? ' | ' + parts.join(' | ') : '';
       `);
 printWin.document.close();
 }
+function escHtmlV98(val) {
+return String(val ?? '')
+.replace(/&/g, '&amp;')
+.replace(/</g, '&lt;')
+.replace(/>/g, '&gt;')
+.replace(/"/g, '&quot;')
+.replace(/'/g, '&#39;');
+}
+window.escHtmlV98 = escHtmlV98;
+function isPrimaryAdminUserV98(u, idx = -1) {
+if (!u || typeof u !== 'object') return false;
+const un = String(u.username || '').trim().toLowerCase();
+return un === 'admin' && (idx === -1 || idx === 0);
+}
+function isUserSuspendedV98(u) {
+if (!u || typeof u !== 'object') return false;
+if (String(u.username || '').trim().toLowerCase() === 'admin') return false;
+return Boolean(u.disabled === true || u.suspended === true || u.isActive === false);
+}
+window.isUserSuspendedV98 = isUserSuspendedV98;
+function forceLogoutSuspendedUserV98(reasonMsg = '') {
+const msg = reasonMsg || '⛔ تم إيقاف هذا الحساب مؤقتاً عن العمل على اللوحة من قِبل مدير النظام — تواصل مع الإدارة لإعادة التفعيل';
+state.currentUser = null;
+try { localStorage.removeItem(STORAGE_KEYS.CURRENT_SESSION); } catch (err) {}
+const overlay = document.getElementById('login-overlay');
+if (overlay) overlay.classList.remove('hidden');
+const errBox = document.getElementById('login-error-box');
+if (errBox) {
+errBox.textContent = msg;
+errBox.classList.remove('hidden');
+}
+if (typeof showToast === 'function') showToast(msg, 'error');
+}
+window.forceLogoutSuspendedUserV98 = forceLogoutSuspendedUserV98;
 function handleUserLogin(e) {
 if (e) e.preventDefault();
 const uName = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
 const pwd = (document.getElementById('login-password')?.value || '').trim();
 const errBox = document.getElementById('login-error-box');
-const found = (state.users || DEFAULT_SYSTEM_USERS).find(u => u.username.toLowerCase() === uName && u.password === pwd);
+const found = (state.users || DEFAULT_SYSTEM_USERS).find(u => String(u?.username || '').trim().toLowerCase() === uName && u.password === pwd);
 if (!found) {
 if (errBox) {
 errBox.textContent = '❌ اسم المستخدم أو كلمة المرور غير صحيحة';
+errBox.classList.remove('hidden');
+}
+return false;
+}
+if (isUserSuspendedV98(found)) {
+if (errBox) {
+errBox.textContent = '⛔ هذا الحساب موقوف مؤقتاً عن العمل على اللوحة من قِبل مدير النظام — تواصل مع الإدارة لإعادة التفعيل';
 errBox.classList.remove('hidden');
 }
 return false;
@@ -9332,33 +9416,228 @@ state.currentUser = null;
 try { localStorage.removeItem(STORAGE_KEYS.CURRENT_SESSION); } catch (err) {}
 document.getElementById('login-overlay')?.classList.remove('hidden');
 }
+function formatDisabledStampV98(isoStr) {
+if (!isoStr) return '';
+const d = new Date(isoStr);
+if (isNaN(d.getTime())) return String(isoStr);
+const pad2 = n => String(n).padStart(2, '0');
+let h = d.getHours();
+const ap = h >= 12 ? 'PM' : 'AM';
+h = h % 12; if (h === 0) h = 12;
+return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(h)}:${pad2(d.getMinutes())} ${ap}`;
+}
+function getCloudObservedMissingUsersV98(sysUsersList) {
+const map = window.__userActivityMapV96 || {};
+const knownKeys = new Set();
+const knownLowers = new Set();
+(Array.isArray(sysUsersList) ? sysUsersList : []).forEach(u => {
+const un = String(u?.username || '').trim();
+if (!un) return;
+knownLowers.add(un.toLowerCase());
+const sk = typeof window.getSafeUserActivityKeyV96 === 'function' ? window.getSafeUserActivityKeyV96(un) : un.toLowerCase();
+if (sk) knownKeys.add(sk);
+});
+const missing = [];
+Object.entries(map).forEach(([k, entry]) => {
+if (!entry || typeof entry !== 'object') return;
+const un = String(entry.username || '').trim();
+if (!un) return;
+if (knownLowers.has(un.toLowerCase()) || knownKeys.has(k)) return;
+missing.push({ safeKey: k, entry });
+});
+missing.sort((a, b) => Date.parse(b.entry.lastActiveAt || b.entry.lastCloudPublishAt || 0) - Date.parse(a.entry.lastActiveAt || a.entry.lastCloudPublishAt || 0));
+return missing;
+}
 function renderUsersSettings() {
+const users = Array.isArray(state.users) ? state.users : [];
+const activeCount = users.filter(u => !isUserSuspendedV98(u)).length;
+const suspendedCount = users.filter(u => isUserSuspendedV98(u)).length;
+const onlineCount = users.filter(u => {
+const sk = typeof window.getSafeUserActivityKeyV96 === 'function' ? window.getSafeUserActivityKeyV96(u?.username) : String(u?.username || '').trim().toLowerCase();
+const e = sk ? window.__userActivityMapV96?.[sk] : null;
+const ms = e?.lastActiveAt ? Date.parse(e.lastActiveAt) : NaN;
+return !isNaN(ms) && (Date.now() - ms) <= 3 * 60 * 1000;
+}).length;
+const countBadge = document.getElementById('users-count-badge');
+if (countBadge) countBadge.textContent = `👥 الحسابات: ${users.length}`;
+const activeBadge = document.getElementById('users-active-badge');
+if (activeBadge) activeBadge.textContent = `🟢 مفعّل: ${activeCount}`;
+const suspBadge = document.getElementById('users-suspended-badge');
+if (suspBadge) suspBadge.textContent = `⛔ موقوف: ${suspendedCount}`;
+const onlineBadge = document.getElementById('users-online-badge');
+if (onlineBadge) onlineBadge.textContent = `🔵 متصل الآن: ${onlineCount}`;
+
+// لوحة الأسماء المحظورة سابقاً في deletedUserKeys (تظهر فقط إن وجدت أسماء محذوفة)
+const delPanel = document.getElementById('users-deleted-blocks-panel');
+if (delPanel) {
+const delKeys = Object.entries(state.deletedUserKeys || {}).filter(([k, ts]) => k && k !== 'admin' && Number(ts) > 0);
+if (delKeys.length > 0) {
+delPanel.classList.remove('hidden');
+delPanel.innerHTML = `<div class="p-3 rounded-xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-2 text-xs">
+  <div class="space-y-1">
+    <div class="font-black text-amber-950">🔒 أسماء مستخدمين مسجّلة كمحذوفة/محظورة (${delKeys.length}):</div>
+    <div class="flex flex-wrap gap-1.5">${delKeys.map(([k]) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-amber-300 text-amber-950 font-bold"><span dir="ltr">@${escHtmlV98(k)}</span><button type="button" onclick="unblockDeletedUserKeyV98('${escapeJsAttrStr(k)}')" class="text-emerald-700 hover:underline font-black mr-1">🔓 فك الحظر</button></span>`).join('')}</div>
+  </div>
+  <button type="button" onclick="clearAllDeletedUserBlocksV98()" class="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-black whitespace-nowrap">🔓 فك حظر الجميع واستعادة</button>
+</div>`;
+} else {
+delPanel.classList.add('hidden');
+delPanel.innerHTML = '';
+}
+}
+
+// لوحة المستخدمين المرصودين في السحابة (user_activity_log) وغير المدرجين حالياً داخل state.users
+const obsPanel = document.getElementById('cloud-observed-users-panel');
+const missingObserved = getCloudObservedMissingUsersV98(users);
+if (obsPanel) {
+if (missingObserved.length > 0) {
+obsPanel.classList.remove('hidden');
+obsPanel.innerHTML = `<div class="p-3 rounded-xl bg-sky-50 border-2 border-sky-300 space-y-2 text-xs">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <div class="font-black text-sky-950">☁️ حسابات رُصد نشاطها سحابياً وغير ظاهرة في القائمة (${missingObserved.length})</div>
+      <div class="text-[10.5px] font-bold text-sky-800">يمكنك إدراجها في قائمة الإدارة فوراً أو إيقافها عن العمل مباشرةً دون انتظار جهاز المستخدم (ستحتاج تعيين كلمة مرور عند الإدراج).</div>
+    </div>
+    <button type="button" onclick="importAllObservedCloudUsersV98()" class="px-3 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-[11px] font-black whitespace-nowrap">➕ إدراج الجميع بالقائمة</button>
+  </div>
+  <div class="flex flex-wrap gap-2">${missingObserved.map(({ safeKey, entry }) => {
+    const label = escHtmlV98(entry.fullName || entry.username);
+    const uname = escHtmlV98(entry.username);
+    return `<div class="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-sky-200 shadow-2xs">
+      <span class="font-black text-slate-900">${label}</span>
+      <span dir="ltr" class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 text-[10.5px] font-bold">@${uname}</span>
+      <button type="button" onclick="importOrSuspendCloudUserV98('${escapeJsAttrStr(safeKey)}', false)" class="px-2 py-0.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-black">+ إدراج</button>
+      <button type="button" onclick="importOrSuspendCloudUserV98('${escapeJsAttrStr(safeKey)}', true)" class="px-2 py-0.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10.5px] font-black">⏸️ إدراج وإيقاف</button>
+    </div>`;
+  }).join('')}</div>
+</div>`;
+} else {
+obsPanel.classList.add('hidden');
+obsPanel.innerHTML = '';
+}
+}
+
+const rawQ = String(document.getElementById('users-search-input')?.value || '').trim().toLowerCase();
+const filterMode = String(document.getElementById('users-status-filter')?.value || 'ALL');
+const indexedFiltered = users.map((u, realIdx) => ({ u, realIdx })).filter(({ u }) => {
+if (!u || typeof u !== 'object') return false;
+const isSusp = isUserSuspendedV98(u);
+const sk = typeof window.getSafeUserActivityKeyV96 === 'function' ? window.getSafeUserActivityKeyV96(u.username) : String(u.username || '').trim().toLowerCase();
+const e = sk ? window.__userActivityMapV96?.[sk] : null;
+const actMs = e?.lastActiveAt ? Date.parse(e.lastActiveAt) : NaN;
+const isOnline = !isNaN(actMs) && (Date.now() - actMs) <= 3 * 60 * 1000;
+if (filterMode === 'ACTIVE' && isSusp) return false;
+if (filterMode === 'SUSPENDED' && !isSusp) return false;
+if (filterMode === 'ONLINE' && !isOnline) return false;
+if (filterMode === 'ADMIN' && u.role !== 'admin') return false;
+if (rawQ) {
+const hay = `${u.fullName || ''} ${u.username || ''} ${u.role || ''}`.toLowerCase();
+if (!hay.includes(rawQ)) return false;
+}
+return true;
+});
+
+// جدول الملخص السريع لجميع المستخدمين
+const overviewWrap = document.getElementById('users-overview-table-wrap');
+if (overviewWrap) {
+if (!indexedFiltered.length) {
+overviewWrap.innerHTML = `<div class="py-5 text-center text-xs font-bold text-slate-400">لا توجد حسابات مطابقة لعامل التصفية أو البحث</div>`;
+} else {
+const ovRows = indexedFiltered.map(({ u, realIdx }, seq) => {
+const unameSafe = String(u?.username || '').trim();
+const isPrimaryAdmin = isPrimaryAdminUserV98(u, realIdx);
+const isSusp = isUserSuspendedV98(u);
+const sk = typeof window.getSafeUserActivityKeyV96 === 'function' ? window.getSafeUserActivityKeyV96(unameSafe) : unameSafe.toLowerCase();
+const statusPill = isSusp
+? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-[10.5px] font-black">⛔ موقوف عن اللوحة</span>`
+: `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10.5px] font-black">🟢 نشط ومفعّل</span>`;
+const rolePill = u.role === 'admin'
+? `<span class="px-2 py-0.5 rounded-lg bg-slate-900 text-amber-300 text-[10px] font-black">👑 مدير</span>`
+: `<span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-black">مستخدم</span>`;
+const actionBtn = isPrimaryAdmin
+? `<span class="text-[10px] font-bold text-slate-400">محمي</span>`
+: (isSusp
+  ? `<button type="button" onclick="toggleUserSuspendedV98(${realIdx})" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-black whitespace-nowrap">▶️ إعادة تفعيل</button>`
+  : `<button type="button" onclick="toggleUserSuspendedV98(${realIdx})" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-rose-600 text-slate-950 hover:text-white text-[10.5px] font-black whitespace-nowrap transition">⏸️ إيقاف</button>`);
+const actCell = typeof window.renderUserTableActivityCellV98 === 'function'
+? window.renderUserTableActivityCellV98(unameSafe)
+: '<span class="text-slate-400 text-[10px]">-</span>';
+return `<tr class="border-t border-slate-200 ${isSusp ? 'bg-rose-50/50' : 'hover:bg-slate-50'}">
+  <td class="py-2 px-2.5 text-center font-black text-slate-500">${seq + 1}</td>
+  <td class="py-2 px-3 font-black text-slate-900 whitespace-nowrap">${escHtmlV98(u.fullName || unameSafe)}${u.needsPasswordReset ? ' <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[9.5px] font-black">⚠️ عيّن كلمة مرور</span>' : ''}</td>
+  <td class="py-2 px-2.5 text-center font-bold text-slate-700" dir="ltr">@${escHtmlV98(unameSafe)}</td>
+  <td class="py-2 px-2 text-center">${rolePill}</td>
+  <td class="py-2 px-2 text-center whitespace-nowrap">${statusPill}</td>
+  <td class="py-2 px-2.5 text-center text-[10px]" data-user-table-activity-key="${escHtmlV98(sk)}">${actCell}</td>
+  <td class="py-2 px-2.5 text-center whitespace-nowrap">
+    <div class="inline-flex items-center gap-1.5">
+      ${actionBtn}
+      <button type="button" onclick="scrollToUserCardV98(${realIdx})" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10.5px] font-black">✏️ تعديل</button>
+    </div>
+  </td>
+</tr>`;
+}).join('');
+overviewWrap.innerHTML = `<table class="w-full text-xs border-collapse">
+  <thead>
+    <tr class="bg-slate-100 text-slate-800 font-black text-[10.5px]">
+      <th class="py-2 px-2.5 text-center w-10">#</th>
+      <th class="py-2 px-3 text-right min-w-[150px]">الاسم الكامل</th>
+      <th class="py-2 px-2.5 text-center">اسم المستخدم</th>
+      <th class="py-2 px-2 text-center">النوع</th>
+      <th class="py-2 px-2 text-center">حالة الحساب</th>
+      <th class="py-2 px-2.5 text-center min-w-[190px]">آخر نشاط / مشاركة سحابية</th>
+      <th class="py-2 px-2.5 text-center">إجراء سريع</th>
+    </tr>
+  </thead>
+  <tbody>${ovRows}</tbody>
+</table>`;
+}
+}
+
+// بطاقات التحرير التفصيلية
 const container = document.getElementById('users-cards-container');
 if (!container) return;
-const users = state.users || [];
 if (!users.length) {
 container.innerHTML = `<div class="py-8 text-center text-xs font-bold text-slate-400">لا توجد حسابات مستخدمين مسجلة</div>`;
 return;
 }
-container.innerHTML = users.map((u, i) => {
-const isPrimaryAdmin = u.username.toLowerCase() === 'admin' && i === 0;
+if (!indexedFiltered.length) {
+container.innerHTML = `<div class="py-6 text-center text-xs font-bold text-slate-400">لا توجد بطاقات مطابقة للبحث الحالي</div>`;
+return;
+}
+container.innerHTML = indexedFiltered.map(({ u, realIdx }, seq) => {
+const i = realIdx;
+const unameSafe = String(u?.username || '').trim();
+const isPrimaryAdmin = isPrimaryAdminUserV98(u, i);
+const isSusp = isUserSuspendedV98(u);
 const userPages = Array.isArray(u.pages) ? u.pages : [];
 const userActions = Array.isArray(u.actions) ? u.actions : [];
+const cardBorder = isSusp
+? 'border-rose-400 bg-rose-50/40'
+: (isPrimaryAdmin ? 'border-emerald-400 bg-white' : 'border-slate-200 bg-white');
+const disabledStampTxt = isSusp && u.disabledAt ? formatDisabledStampV98(u.disabledAt) : '';
 return `
-          <div class="bg-white border-2 ${isPrimaryAdmin ? 'border-emerald-400' : 'border-slate-200'} rounded-2xl p-4 shadow-2xs space-y-3.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200">
+          <div id="user-card-idx-${i}" class="border-2 ${cardBorder} rounded-2xl p-4 shadow-2xs space-y-3.5 transition">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b ${isSusp ? 'border-rose-200' : 'border-slate-200'}">
               <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg ${isPrimaryAdmin ? 'bg-[#009e49]' : 'bg-slate-800'} text-white font-black text-xs flex items-center justify-center">${i + 1}</span>
+                <span class="w-7 h-7 rounded-lg ${isSusp ? 'bg-rose-600' : (isPrimaryAdmin ? 'bg-[#009e49]' : 'bg-slate-800')} text-white font-black text-xs flex items-center justify-center">${seq + 1}</span>
                 <div>
-                  <span class="font-black text-sm text-slate-900">${u.fullName || u.username}</span>
-                  <span class="mr-1.5 px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-black">@${u.username}</span>
+                  <span class="font-black text-sm text-slate-900 ${isSusp ? 'line-through opacity-75' : ''}">${escHtmlV98(u.fullName || unameSafe)}</span>
+                  <span dir="ltr" class="mr-1.5 px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-black">@${escHtmlV98(unameSafe)}</span>
                   ${isPrimaryAdmin ? '<span class="mr-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-[10.5px] font-black">👑 الحساب الرئيسي</span>' : ''}
-                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5" data-user-activity-key="${typeof window.getSafeUserActivityKeyV96 === 'function' ? window.getSafeUserActivityKeyV96(u.username) : String(u.username || '').trim().toLowerCase()}">
-                    ${typeof window.renderUserActivityBadgesHtmlV96 === 'function' ? window.renderUserActivityBadgesHtmlV96(u.username, u.fullName) : '<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-bold">⚪ جاري قراءة النشاط السحابي...</span>'}
+                  ${isSusp
+                    ? `<span class="mr-1.5 px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[10.5px] font-black">⛔ موقوف عن العمل${disabledStampTxt ? ` (${disabledStampTxt})` : ''}${u.disabledBy ? ` • بواسطة ${escHtmlV98(u.disabledBy)}` : ''}</span>`
+                    : `<span class="mr-1.5 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-black">🟢 مفعّل</span>`}
+                  ${u.needsPasswordReset ? '<span class="mr-1.5 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[10px] font-black">⚠️ يرجى تعيين كلمة مرور</span>' : ''}
+                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5" data-user-activity-key="${escHtmlV98(typeof window.getSafeUserActivityKeyV96 === 'function' ? window.getSafeUserActivityKeyV96(unameSafe) : unameSafe.toLowerCase())}">
+                    ${typeof window.renderUserActivityBadgesHtmlV96 === 'function' ? window.renderUserActivityBadgesHtmlV96(unameSafe, u.fullName) : '<span class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-500 text-[10px] font-bold">⚪ جاري قراءة النشاط السحابي...</span>'}
                   </div>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                ${!isPrimaryAdmin ? (isSusp
+                  ? `<button type="button" onclick="toggleUserSuspendedV98(${i})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-2xs transition">▶️ إعادة تفعيل الحساب</button>`
+                  : `<button type="button" onclick="toggleUserSuspendedV98(${i})" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-rose-600 text-slate-950 hover:text-white text-xs font-black shadow-2xs transition">⏸️ إيقاف عن اللوحة</button>`) : ''}
                 <button type="button" onclick="saveSingleUserChanges(${i})" class="px-3.5 py-1.5 rounded-xl bg-[#009e49] hover:bg-emerald-700 text-white text-xs font-black shadow-2xs">💾 حفظ ونشر التعديلات</button>
                 ${!isPrimaryAdmin ? `<button type="button" onclick="deleteSystemUser(${i})" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 text-xs font-black transition">🗑️ حذف</button>` : ''}
               </div>
@@ -9367,15 +9646,15 @@ return `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
                 <label class="block text-[11px] font-black text-slate-600 mb-1">الاسم الكامل</label>
-                <input type="text" value="${u.fullName || ''}" onchange="updateSystemUserField(${i}, 'fullName', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none focus:border-[#009e49]" />
+                <input type="text" value="${escHtmlV98(u.fullName || '')}" onchange="updateSystemUserField(${i}, 'fullName', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold bg-slate-50 focus:bg-white focus:outline-none focus:border-[#009e49]" />
               </div>
               <div>
                 <label class="block text-[11px] font-black text-slate-600 mb-1">اسم المستخدم (الدخول)</label>
-                <input type="text" value="${u.username || ''}" ${isPrimaryAdmin ? 'readonly title="اسم المستخدم الرئيسي ثابت"' : ''} onchange="updateSystemUserField(${i}, 'username', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-black ${isPrimaryAdmin ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 focus:bg-white'}" />
+                <input type="text" value="${escHtmlV98(u.username || '')}" ${isPrimaryAdmin ? 'readonly title="اسم المستخدم الرئيسي ثابت"' : ''} onchange="updateSystemUserField(${i}, 'username', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-black ${isPrimaryAdmin ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-slate-50 focus:bg-white'}" />
               </div>
               <div>
                 <label class="block text-[11px] font-black text-rose-800 mb-1">🔑 كلمة المرور (قابلة للتغيير)</label>
-                <input type="text" value="${u.password || ''}" onchange="updateSystemUserField(${i}, 'password', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-rose-300 text-xs font-black text-slate-900 bg-rose-50/40 focus:bg-white focus:outline-none focus:border-rose-600" />
+                <input type="text" value="${escHtmlV98(u.password || '')}" placeholder="${u.needsPasswordReset ? 'أدخل كلمة مرور جديدة...' : ''}" onchange="updateSystemUserField(${i}, 'password', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-rose-300 text-xs font-black text-slate-900 bg-rose-50/40 focus:bg-white focus:outline-none focus:border-rose-600" />
               </div>
               <div>
                 <label class="block text-[11px] font-black text-slate-600 mb-1">نوع الحساب</label>
@@ -9432,6 +9711,171 @@ return `<button type="button" onclick="toggleExistingUserPerm(${i}, 'actions', '
         `;
 }).join('');
 }
+function scrollToUserCardV98(idx) {
+const el = document.getElementById(`user-card-idx-${idx}`);
+if (el) {
+el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+el.classList.add('ring-4', 'ring-indigo-300');
+setTimeout(() => el.classList.remove('ring-4', 'ring-indigo-300'), 1400);
+}
+}
+window.scrollToUserCardV98 = scrollToUserCardV98;
+async function toggleUserSuspendedV98(idx) {
+const u = state.users?.[idx];
+if (!u) return;
+if (isPrimaryAdminUserV98(u, idx)) {
+showToast('⚠️ لا يمكن إيقاف حساب المدير الرئيسي admin', 'error');
+return;
+}
+const now = Date.now();
+const nextDisabled = !isUserSuspendedV98(u);
+u.disabled = nextDisabled;
+u.suspended = nextDisabled;
+u.isActive = !nextDisabled;
+if (nextDisabled) {
+u.disabledAt = new Date(now).toISOString();
+u.disabledBy = state.currentUser?.username || 'admin';
+} else {
+u.disabledAt = '';
+u.disabledBy = '';
+}
+u.updatedAt = now;
+state.usersUpdatedMs = now;
+window.__lastPublishActionV96 = nextDisabled ? `إيقاف حساب (${u.username})` : `إعادة تفعيل حساب (${u.username})`;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
+renderUsersSettings();
+await persistActiveDataset(true);
+showToast(nextDisabled
+? `⛔ تم إيقاف حساب (${u.fullName || u.username}) عن العمل على اللوحة ونشر القرار فوراً`
+: `✅ تم إعادة تفعيل حساب (${u.fullName || u.username}) للسماح له بالدخول والعمل`);
+}
+window.toggleUserSuspendedV98 = toggleUserSuspendedV98;
+async function importOrSuspendCloudUserV98(safeKey, shouldSuspend = false) {
+const entry = window.__userActivityMapV96?.[safeKey];
+if (!entry || !entry.username) return;
+const uname = String(entry.username).trim();
+const uk = uname.toLowerCase();
+const now = Date.now();
+if (!state.deletedUserKeys || typeof state.deletedUserKeys !== 'object') state.deletedUserKeys = {};
+delete state.deletedUserKeys[uk];
+let existing = (state.users || []).find(u => String(u?.username || '').trim().toLowerCase() === uk);
+if (existing) {
+if (shouldSuspend && !isPrimaryAdminUserV98(existing)) {
+existing.disabled = true; existing.suspended = true; existing.isActive = false;
+existing.disabledAt = new Date(now).toISOString();
+existing.disabledBy = state.currentUser?.username || 'admin';
+existing.updatedAt = now;
+}
+} else {
+const role = entry.role === 'admin' ? 'admin' : 'user';
+const pages = role === 'admin'
+? SYSTEM_PAGES_CATALOG.map(p => p.key)
+: ['dashboard', 'fleetreport', 'intl', 'intlregistry', 'external', 'maintenance', 'deficit', 'surplus', 'delayed', 'neardelayed'];
+const actions = role === 'admin'
+? SYSTEM_ACTIONS_CATALOG.map(a => a.key)
+: ['pdf', 'excel', 'whatsapp', 'edit_maintenance'];
+state.users.push({
+fullName: entry.fullName || uname,
+username: uname,
+password: shouldSuspend ? '' : '1234',
+needsPasswordReset: true,
+role,
+access: role === 'admin' ? 'edit' : 'read',
+pages,
+actions,
+disabled: Boolean(shouldSuspend),
+suspended: Boolean(shouldSuspend),
+isActive: !shouldSuspend,
+disabledAt: shouldSuspend ? new Date(now).toISOString() : '',
+disabledBy: shouldSuspend ? (state.currentUser?.username || 'admin') : '',
+updatedAt: now,
+_maintPermMigrated: true,
+_maintUserUnlockV38: true,
+_intlPermMigratedV47: true
+});
+}
+state.usersUpdatedMs = now;
+window.__lastPublishActionV96 = shouldSuspend ? `إدراج وإيقاف (${uname})` : `إدراج حساب مرصود (${uname})`;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
+renderUsersSettings();
+await persistActiveDataset(true);
+showToast(shouldSuspend
+? `⛔ تم إدراج حساب (${uname}) وإيقافه عن العمل فوراً ونشر القرار سحابياً`
+: `✅ تم إدراج (${uname}) في قائمة المستخدمين (يرجى مراجعة/تعيين كلمة المرور)`);
+}
+window.importOrSuspendCloudUserV98 = importOrSuspendCloudUserV98;
+async function importAllObservedCloudUsersV98() {
+const missing = getCloudObservedMissingUsersV98(state.users || []);
+if (!missing.length) return;
+const now = Date.now();
+if (!state.deletedUserKeys || typeof state.deletedUserKeys !== 'object') state.deletedUserKeys = {};
+missing.forEach(({ entry }) => {
+const uname = String(entry.username || '').trim();
+if (!uname) return;
+delete state.deletedUserKeys[uname.toLowerCase()];
+const role = entry.role === 'admin' ? 'admin' : 'user';
+state.users.push({
+fullName: entry.fullName || uname,
+username: uname,
+password: '1234',
+needsPasswordReset: true,
+role,
+access: role === 'admin' ? 'edit' : 'read',
+pages: role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard', 'fleetreport', 'intl', 'intlregistry', 'external', 'maintenance', 'deficit', 'surplus', 'delayed', 'neardelayed'],
+actions: role === 'admin' ? SYSTEM_ACTIONS_CATALOG.map(a => a.key) : ['pdf', 'excel', 'whatsapp', 'edit_maintenance'],
+disabled: false,
+suspended: false,
+isActive: true,
+updatedAt: now,
+_maintPermMigrated: true,
+_maintUserUnlockV38: true,
+_intlPermMigratedV47: true
+});
+});
+state.usersUpdatedMs = now;
+window.__lastPublishActionV96 = 'إدراج المستخدمين المرصودين سحابياً';
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
+renderUsersSettings();
+await persistActiveDataset(true);
+showToast(`✅ تم إدراج (${missing.length}) حساب مرصود سحابياً (يرجى تعيين كلمات المرور الخاصة بهم)`);
+}
+window.importAllObservedCloudUsersV98 = importAllObservedCloudUsersV98;
+async function unblockDeletedUserKeyV98(delKey) {
+const k = String(delKey || '').trim().toLowerCase();
+if (!k) return;
+if (state.deletedUserKeys && state.deletedUserKeys[k]) delete state.deletedUserKeys[k];
+const now = Date.now();
+state.usersUpdatedMs = now;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
+await recoverUsersFromHistoryV97();
+renderUsersSettings();
+await persistActiveDataset(true);
+showToast(`🔓 تم فك حظر (@${k}) ومحاولة استعادته من السجل`);
+}
+window.unblockDeletedUserKeyV98 = unblockDeletedUserKeyV98;
+async function clearAllDeletedUserBlocksV98() {
+state.deletedUserKeys = {};
+const now = Date.now();
+state.usersUpdatedMs = now;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
+await recoverUsersFromHistoryV97();
+renderUsersSettings();
+await persistActiveDataset(true);
+showToast('🔓 تم فك حظر جميع الأسماء المحذوفة ومزامنة القائمة');
+}
+window.clearAllDeletedUserBlocksV98 = clearAllDeletedUserBlocksV98;
+async function refreshCloudActivityNowV98() {
+if (typeof window.__pullUserActivityNowV98 === 'function') {
+await window.__pullUserActivityNowV98();
+}
+if (window.cloudSyncApi?.pull) {
+try { await window.cloudSyncApi.pull(); } catch (e) {}
+}
+renderUsersSettings();
+showToast('🔄 تم تحديث قائمة المستخدمين ونشاطهم السحابي');
+}
+window.refreshCloudActivityNowV98 = refreshCloudActivityNowV98;
+
 async function updateSystemUserField(idx, field, val) {
 const u = state.users[idx];
 if (!u) return;
@@ -9441,20 +9885,48 @@ showToast('⚠️ لا يمكن ترك اسم المستخدم أو كلمة ا�
 renderUsersSettings();
 return;
 }
+const oldUnameLower = String(u.username || '').trim().toLowerCase();
+if (field === 'username') {
+const newUnameLower = cleanVal.toLowerCase();
+if (oldUnameLower === 'admin' && idx === 0 && newUnameLower !== 'admin') {
+showToast('⚠️ لا يمكن تغيير اسم المستخدم الرئيسي admin', 'error');
+renderUsersSettings();
+return;
+}
+const dupExists = (state.users || []).some((other, oi) => oi !== idx && String(other?.username || '').trim().toLowerCase() === newUnameLower);
+if (dupExists) {
+showToast('⚠️ اسم المستخدم مسجل مسبقاً لحساب آخر، اختر اسماً مختلفاً', 'error');
+renderUsersSettings();
+return;
+}
+}
+const now = Date.now();
+if (!state.deletedUserKeys || typeof state.deletedUserKeys !== 'object') state.deletedUserKeys = {};
+if (field === 'username') {
+const newUnameLower = cleanVal.toLowerCase();
+if (oldUnameLower && oldUnameLower !== newUnameLower && oldUnameLower !== 'admin') {
+state.deletedUserKeys[oldUnameLower] = now;
+}
+delete state.deletedUserKeys[newUnameLower];
+}
 u[field] = cleanVal;
+if (field === 'password' && cleanVal) delete u.needsPasswordReset;
+u.updatedAt = now;
 if (field === 'role' && cleanVal === 'admin') {
 u.access = 'edit';
 u.pages = SYSTEM_PAGES_CATALOG.map(p => p.key);
 u.actions = SYSTEM_ACTIONS_CATALOG.map(a => a.key);
 }
+state.usersUpdatedMs = now;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
 renderUsersSettings();
-if (state.currentUser && state.currentUser.username.toLowerCase() === u.username.toLowerCase()) {
+if (state.currentUser && String(state.currentUser.username || '').toLowerCase() === oldUnameLower) {
 state.currentUser = u;
 try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(u)); } catch (e) {}
 applyUserPermissionsUI();
 }
 await persistActiveDataset(true);
-showToast(`✅ تم تحديث بيانات (${u.fullName || u.username}) وحفظها`);
+showToast(`✅ تم تحديث بيانات (${u.fullName || u.username}) وحفظها ونشرها`);
 }
 async function toggleExistingUserPerm(idx, listKey, permKey) {
 const u = state.users[idx];
@@ -9466,8 +9938,12 @@ u[listKey].splice(pos, 1);
 } else {
 u[listKey].push(permKey);
 }
+const now = Date.now();
+u.updatedAt = now;
+state.usersUpdatedMs = now;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
 renderUsersSettings();
-if (state.currentUser && state.currentUser.username.toLowerCase() === u.username.toLowerCase()) {
+if (state.currentUser && String(state.currentUser.username || '').toLowerCase() === String(u.username || '').toLowerCase()) {
 state.currentUser = u;
 try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(u)); } catch (e) {}
 applyUserPermissionsUI();
@@ -9479,8 +9955,12 @@ const u = state.users[idx];
 if (!u) return;
 const catalog = listKey === 'pages' ? SYSTEM_PAGES_CATALOG : SYSTEM_ACTIONS_CATALOG;
 u[listKey] = enableAll ? catalog.map(x => x.key) : [];
+const now = Date.now();
+u.updatedAt = now;
+state.usersUpdatedMs = now;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
 renderUsersSettings();
-if (state.currentUser && state.currentUser.username.toLowerCase() === u.username.toLowerCase()) {
+if (state.currentUser && String(state.currentUser.username || '').toLowerCase() === String(u.username || '').toLowerCase()) {
 state.currentUser = u;
 try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(u)); } catch (e) {}
 applyUserPermissionsUI();
@@ -9490,6 +9970,10 @@ await persistActiveDataset(true);
 async function saveSingleUserChanges(idx) {
 const u = state.users[idx];
 if (!u) return;
+const now = Date.now();
+u.updatedAt = now;
+state.usersUpdatedMs = now;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
 await persistActiveDataset(true);
 showToast(`✅ تم حفظ ونشر صلاحيات وكلمة مرور (${u.fullName || u.username})`);
 }
@@ -9549,7 +10033,12 @@ return;
 }
 const pages = SYSTEM_PAGES_CATALOG.filter(p => document.getElementById(`perm-page-${p.key}`)?.checked).map(p => p.key);
 const actions = SYSTEM_ACTIONS_CATALOG.filter(a => document.getElementById(`perm-act-${a.key}`)?.checked).map(a => a.key);
-state.users.push({ fullName, username, password, role, access, pages, actions, _maintPermMigrated: true, _maintUserUnlockV38: true, _intlPermMigratedV47: true });
+const nowAddMs = Date.now();
+if (!state.deletedUserKeys || typeof state.deletedUserKeys !== 'object') state.deletedUserKeys = {};
+delete state.deletedUserKeys[username.toLowerCase()];
+state.users.push({ fullName, username, password, role, access, pages, actions, updatedAt: nowAddMs, _maintPermMigrated: true, _maintUserUnlockV38: true, _intlPermMigratedV47: true });
+state.usersUpdatedMs = nowAddMs;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
 document.getElementById('new-user-fullname').value = '';
 document.getElementById('new-user-username').value = '';
 document.getElementById('new-user-password').value = '';
@@ -9560,21 +10049,91 @@ showToast('✅ تمت إضافة المستخدم وحفظ صلاحياته ون
 async function deleteSystemUser(idx) {
 const target = state.users[idx];
 if (!target) return;
-if (target.username.toLowerCase() === 'admin' && idx === 0) {
+const delKey = String(target.username || '').trim().toLowerCase();
+if (delKey === 'admin' && idx === 0) {
 showToast('⚠️ لا يمكن حذف حساب المدير الرئيسي admin', 'error');
 return;
 }
+const nowDelMs = Date.now();
+if (!state.deletedUserKeys || typeof state.deletedUserKeys !== 'object') state.deletedUserKeys = {};
+if (delKey && delKey !== 'admin') state.deletedUserKeys[delKey] = nowDelMs;
 state.users.splice(idx, 1);
+state.usersUpdatedMs = nowDelMs;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
 renderUsersSettings();
 await persistActiveDataset(true);
-showToast(`🗑️ تم حذف حساب (${target.fullName || target.username})`);
+showToast(`🗑️ تم حذف حساب (${target.fullName || target.username}) ونشر الحذف سحابياً`);
 }
 async function resetDefaultUsers() {
-state.users = JSON.parse(JSON.stringify(DEFAULT_SYSTEM_USERS));
+const nowResetMs = Date.now();
+if (!state.deletedUserKeys || typeof state.deletedUserKeys !== 'object') state.deletedUserKeys = {};
+const defKeys = new Set((DEFAULT_SYSTEM_USERS || []).map(d => String(d.username || '').trim().toLowerCase()));
+(state.users || []).forEach(u => {
+const uk = String(u?.username || '').trim().toLowerCase();
+if (uk && uk !== 'admin' && !defKeys.has(uk)) {
+state.deletedUserKeys[uk] = nowResetMs;
+}
+});
+defKeys.forEach(dk => { delete state.deletedUserKeys[dk]; });
+state.users = JSON.parse(JSON.stringify(DEFAULT_SYSTEM_USERS)).map(u => ({ ...u, updatedAt: nowResetMs }));
+state.usersUpdatedMs = nowResetMs;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
 renderUsersSettings();
 await persistActiveDataset(true);
-showToast('تمت استعادة الحسابات الافتراضية');
+showToast('تمت استعادة الحسابات الافتراضية ونشر التحديث سحابياً');
 }
+async function recoverUsersFromHistoryV97() {
+try {
+const nowRecMs = Date.now();
+const hist = (await dbGet(STORAGE_KEYS.HISTORY)) || [];
+const dedicatedUsers = await dbGet(STORAGE_KEYS.USERS_LIST);
+const currentMap = new Map();
+(state.users || []).forEach(u => {
+const k = String(u?.username || '').trim().toLowerCase();
+if (k) currentMap.set(k, u);
+});
+let recoveredCount = 0;
+const candidateLists = [];
+if (Array.isArray(dedicatedUsers) && dedicatedUsers.length) candidateLists.push(dedicatedUsers);
+if (Array.isArray(hist)) {
+hist.forEach(h => {
+if (Array.isArray(h?.payload?.users) && h.payload.users.length) candidateLists.push(h.payload.users);
+});
+}
+if (!state.deletedUserKeys || typeof state.deletedUserKeys !== 'object') state.deletedUserKeys = {};
+candidateLists.forEach(list => {
+list.forEach(u => {
+if (!u || typeof u !== 'object') return;
+const k = String(u.username || '').trim().toLowerCase();
+if (!k) return;
+if (!currentMap.has(k)) {
+const restoredUser = migrateUserMaintenancePermissions({ ...u, updatedAt: nowRecMs });
+delete state.deletedUserKeys[k];
+currentMap.set(k, restoredUser);
+recoveredCount++;
+}
+});
+});
+if (recoveredCount === 0) {
+showToast('ℹ️ لم يُعثر على حسابات إضافية مفقودة في السجل المحلي — يمكنك فحص جهاز اليوزر أو Firebase');
+return;
+}
+state.users = Array.from(currentMap.values()).sort((a, b) => {
+const ak = String(a?.username || '').toLowerCase() === 'admin' ? 0 : 1;
+const bk = String(b?.username || '').toLowerCase() === 'admin' ? 0 : 1;
+return ak - bk;
+});
+state.usersUpdatedMs = nowRecMs;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['users']);
+renderUsersSettings();
+await persistActiveDataset(true);
+showToast(`✅ تمت استعادة (${recoveredCount}) حساب مستخدم من السجل ونشرهم سحابياً`);
+} catch (err) {
+console.warn('recoverUsersFromHistoryV97 error:', err);
+showToast('⚠️ تعذرت استعادة المستخدمين من السجل', 'error');
+}
+}
+window.recoverUsersFromHistoryV97 = recoverUsersFromHistoryV97;
 async function publishFleetDataToCloud(manualTrigger = false) {
 await persistActiveDataset(false);
 if (!window.cloudSyncApi && typeof window.initOrReconnectCloudSync === 'function') {
@@ -10331,6 +10890,7 @@ existingKeys.add(key);
 addedCount++;
 }
 });
+if (addedCount > 0 && typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['routeRules']);
 renderRulesSettings();
 processAllData();
 await persistActiveDataset();
@@ -10359,12 +10919,14 @@ if (dupEl) dupEl.innerHTML = html;
 }
 async function saveUrgentInstructionTemplate() {
 state.urgentInstruction = (document.getElementById('urgent-instruction-input')?.value || '').trim();
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['urgentInstruction']);
 updateUrgentInstructionBar();
 await persistActiveDataset();
 showToast('✅ تم حفظ وتحديث شريط التعليمات العاجلة');
 }
 async function clearUrgentInstructionTemplate() {
 state.urgentInstruction = '';
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['urgentInstruction']);
 updateUrgentInstructionBar();
 await persistActiveDataset();
 }
@@ -10485,6 +11047,7 @@ clList.innerHTML = (state.branchClusters || []).map((cl, idx) => `
 async function updateCapRuleField(idx, field, val) {
 if (!state.capacityRules[idx]) return;
 state.capacityRules[idx][field] = val;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['capacityRules']);
 processAllData();
 await persistActiveDataset();
 showToast('✅ تم تحديث قاعدة الكبستي وإعادة الحساب');
@@ -10502,6 +11065,7 @@ large: 0,
 trailerLoad: 1,
 lowbedLoad: 0
 });
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['capacityRules']);
 renderRulesSettings();
 processAllData();
 await persistActiveDataset();
@@ -10509,12 +11073,14 @@ await persistActiveDataset();
 async function deleteCapRule(idx) {
 state.capacityRules.splice(idx, 1);
 if (!state.capacityRules.length) state.capacityRules = JSON.parse(JSON.stringify(DEFAULT_CAPACITY_RULES));
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['capacityRules']);
 renderRulesSettings();
 processAllData();
 await persistActiveDataset();
 }
 async function resetDefaultCapacityRules() {
 state.capacityRules = JSON.parse(JSON.stringify(DEFAULT_CAPACITY_RULES));
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['capacityRules']);
 renderRulesSettings();
 processAllData();
 await persistActiveDataset();
@@ -10527,6 +11093,7 @@ if (!start || !stopsRaw) return;
 const stops = stopsRaw.split(/[,،;\n\r\t|]+|\s*(?:<-|->|←|→|–|-|>|<)\s*/).map(s => s.trim()).filter(Boolean);
 if (!stops.length) return;
 state.routeRules.push({ start, stops });
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['routeRules']);
 document.getElementById('new-route-start').value = '';
 document.getElementById('new-route-stops').value = '';
 renderRulesSettings();
@@ -10536,17 +11103,20 @@ showToast('✅ تمت إضافة خط السير وحفظه');
 }
 async function deleteRouteRule(idx) {
 state.routeRules.splice(idx, 1);
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['routeRules']);
 renderRulesSettings();
 processAllData();
 await persistActiveDataset();
 }
 async function toggleSmartPlanner(checked) {
 state.smartPlannerEnabled = Boolean(checked);
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['smartPlannerEnabled']);
 processAllData();
 await persistActiveDataset();
 }
 async function toggleBranchClusters(checked) {
 state.branchClustersEnabled = Boolean(checked);
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchClustersEnabled']);
 processAllData();
 await persistActiveDataset();
 }
@@ -10558,6 +11128,7 @@ if (!name || !branchesRaw) return;
 const branches = branchesRaw.split(/[,،]+/).map(s => s.trim()).filter(Boolean);
 if (!branches.length) return;
 state.branchClusters.push({ id: 'cl_' + Date.now(), name, region, branches });
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchClusters']);
 document.getElementById('new-cluster-name').value = '';
 document.getElementById('new-cluster-region').value = '';
 document.getElementById('new-cluster-branches').value = '';
@@ -10576,6 +11147,7 @@ renderRulesSettings();
 return;
 }
 cl[field] = clean || 'غير محدد';
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchClusters']);
 renderRulesSettings();
 processAllData();
 renderFleetReportPage();
@@ -10606,6 +11178,7 @@ if (addedCount === 0) {
 showToast('ℹ️ الفرع مضاف مسبقاً ضمن هذه المجموعة');
 return;
 }
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchClusters']);
 renderRulesSettings();
 processAllData();
 renderFleetReportPage();
@@ -10616,6 +11189,7 @@ async function removeSubBranchFromCluster(clusterIdx, branchIdx) {
 const cl = state.branchClusters?.[clusterIdx];
 if (!cl || !Array.isArray(cl.branches) || branchIdx < 0 || branchIdx >= cl.branches.length) return;
 const removed = cl.branches.splice(branchIdx, 1)[0];
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchClusters']);
 renderRulesSettings();
 processAllData();
 renderFleetReportPage();
@@ -10624,6 +11198,7 @@ showToast(`🗑️ تم حذف فرع (${removed}) من مجموعة (${cl.name}
 }
 async function deleteBranchCluster(idx) {
 state.branchClusters.splice(idx, 1);
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchClusters']);
 renderRulesSettings();
 processAllData();
 renderFleetReportPage();
@@ -10631,6 +11206,7 @@ await persistActiveDataset();
 }
 async function resetDefaultBranchClusters() {
 state.branchClusters = JSON.parse(JSON.stringify(DEFAULT_BRANCH_CLUSTERS));
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchClusters']);
 renderRulesSettings();
 processAllData();
 await persistActiveDataset();
@@ -10723,6 +11299,7 @@ XLSX.writeFile(wb, 'قالب_الفروع_والايميلات.xlsx');
 async function updateDirectoryItem(idx, field, val) {
 if (!state.branchDirectory[idx]) return;
 state.branchDirectory[idx][field] = val.trim();
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchDirectory']);
 processAllData();
 await persistActiveDataset();
 }
@@ -10732,6 +11309,7 @@ const region = (document.getElementById('new-branch-region')?.value || '').trim(
 const emails = (document.getElementById('new-branch-emails')?.value || '').trim();
 if (!name) return;
 state.branchDirectory.push({ name, region, emails });
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchDirectory']);
 document.getElementById('new-branch-name').value = '';
 document.getElementById('new-branch-region').value = '';
 document.getElementById('new-branch-emails').value = '';
@@ -10742,12 +11320,14 @@ showToast('✅ تمت إضافة الفرع إلى القائمة وحفظه');
 }
 async function deleteDirectoryItem(idx) {
 state.branchDirectory.splice(idx, 1);
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchDirectory']);
 renderDirectoryTable();
 processAllData();
 await persistActiveDataset();
 }
 async function resetDefaultDirectory() {
-state.branchDirectory = [...DEFAULT_BRANCH_DIRECTORY];
+state.branchDirectory = JSON.parse(JSON.stringify(DEFAULT_BRANCH_DIRECTORY));
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchDirectory']);
 renderDirectoryTable();
 processAllData();
 await persistActiveDataset();
@@ -10765,9 +11345,10 @@ existing.add(normalizeArabicText(name));
 added++;
 }
 });
+if (added > 0 && typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchDirectory']);
 renderDirectoryTable();
 processAllData();
-persistActiveDataset();
+persistActiveDataset(added > 0);
 showToast(added > 0 ? `✅ تم سحب وإضافة ${added} فرع جديد` : 'جميع الفروع موجودة مسبقاً');
 }
 function exportDirectoryExcel() {
@@ -10810,6 +11391,7 @@ map.set(key, item);
 }
 });
 state.branchDirectory = Array.from(map.values());
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['branchDirectory']);
 renderDirectoryTable();
 processAllData();
 await persistActiveDataset();
@@ -11469,6 +12051,7 @@ let __lastIntlNoteToastStamp = 0;
 async function saveIntlGroupNote(groupKey, val) {
 updateIntlGroupNoteLive(groupKey, val);
 window.__userNotePendingSync = true;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['intlEdits']);
 await dbSet(STORAGE_KEYS.INTL_EDITS, state.intlEdits);
 renderInternationalSection();
 await persistActiveDataset(true);
@@ -14165,7 +14748,7 @@ if (dateDisp) dateDisp.textContent = `التاريخ المرجعي (تاريخ 
 setInterval(syncAutoDeviceDate, 60000);
 window.addEventListener('focus', syncAutoDeviceDate);
 const rawSessionUser = safeParseStorage(STORAGE_KEYS.CURRENT_SESSION, null);
-if (rawSessionUser) {
+if (rawSessionUser && !(typeof isUserSuspendedV98 === 'function' && isUserSuspendedV98(rawSessionUser))) {
 const sessionUser = migrateUserMaintenancePermissions(rawSessionUser);
 state.currentUser = sessionUser;
 try { localStorage.setItem(STORAGE_KEYS.CURRENT_SESSION, JSON.stringify(sessionUser)); } catch (e) {}
@@ -14188,9 +14771,27 @@ preferredDataTab = savedViewObj.dataTabKey || 'intlregistry';
 const firstView = preferredView || (allowedPages.includes('dashboard') ? 'dashboard' : (allowedPages[0] || 'dashboard'));
 switchMainView(firstView, preferredDataTab);
 }
+const dedicatedUsersInit = await dbGet(STORAGE_KEYS.USERS_LIST);
+const dedicatedDelUsersInit = await dbGet(STORAGE_KEYS.DELETED_USERS);
+const dedicatedUsersMsInit = Number(await dbGet(STORAGE_KEYS.USERS_UPDATED_MS)) || 0;
+if (dedicatedDelUsersInit && typeof dedicatedDelUsersInit === 'object') {
+state.deletedUserKeys = { ...(state.deletedUserKeys || {}), ...dedicatedDelUsersInit };
+}
+if (dedicatedUsersMsInit > 0) {
+state.usersUpdatedMs = Math.max(Number(state.usersUpdatedMs) || 0, dedicatedUsersMsInit);
+}
+if (Array.isArray(dedicatedUsersInit) && dedicatedUsersInit.length) {
+state.users = typeof window.mergeUsersIndividuallyV97 === 'function'
+? window.mergeUsersIndividuallyV97(state.users, dedicatedUsersInit, state.deletedUserKeys, 0, dedicatedUsersMsInit)
+: dedicatedUsersInit.map(u => migrateUserMaintenancePermissions(u));
+}
 const savedDataset = await dbGet(STORAGE_KEYS.ACTIVE_DATA);
 if (savedDataset && typeof savedDataset === 'object') {
 await restorePayloadIntoState(savedDataset, false);
+if (Array.isArray(dedicatedUsersInit) && dedicatedUsersInit.length && typeof window.mergeUsersIndividuallyV97 === 'function') {
+state.users = window.mergeUsersIndividuallyV97(state.users, dedicatedUsersInit, state.deletedUserKeys, Number(state.cloudFieldStamps?.users) || Number(state.usersUpdatedMs) || 0, dedicatedUsersMsInit);
+renderUsersSettings();
+}
 const lastSavedEl = document.getElementById('sidebar-last-saved');
 if (lastSavedEl && (state.tripsRaw.length || state.carsRaw.length || state.intlRaw.length || state.extRaw.length)) {
 lastSavedEl.textContent = `✅ البيانات مستعادة ومحفوظة`;
@@ -14516,7 +15117,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v96-20261222</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v98-20261222</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -14608,7 +15209,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v96-20261222';
+    const CURRENT_BUILD_ID = 'v98-20261222';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -14655,6 +15256,8 @@ async function setupCloudSyncConnection() {
       itn: p.intlTruckNotes || {},
       ier: p.intlEditsResetMs || 0,
       u: p.users || [],
+      du: p.deletedUserKeys || {},
+      uu: p.usersUpdatedMs || 0,
       bd: p.branchDirectory || [],
       cr: p.capacityRules || [],
       rr: p.routeRules || [],
@@ -14673,6 +15276,7 @@ async function setupCloudSyncConnection() {
     const recordOwnPresenceToCloud = async (kind = 'heartbeat', publishMeta = null) => {
       try {
         if (!auth.currentUser || !state.currentUser?.username) return false;
+        if (typeof window.isUserSuspendedV98 === 'function' && window.isUserSuspendedV98(state.currentUser)) return false;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
         const uname = String(state.currentUser.username).trim();
         const safeKey = typeof window.getSafeUserActivityKeyV96 === 'function'
@@ -14754,11 +15358,10 @@ async function setupCloudSyncConnection() {
       if (typeof window.refreshUserActivityUIV96 === 'function') window.refreshUserActivityUIV96();
     };
 
-    const canCurrentUserPublishCloud = () => Boolean(
-      state.currentUser ||
-      window.__userNotePendingSync ||
-      window.__hasUnsyncedLocalEdits
-    );
+    const canCurrentUserPublishCloud = () => {
+      if (state.currentUser && typeof window.isUserSuspendedV98 === 'function' && window.isUserSuspendedV98(state.currentUser)) return false;
+      return Boolean(state.currentUser || window.__userNotePendingSync || window.__hasUnsyncedLocalEdits);
+    };
 
     // تقسيم ذكي حسب الحجم الفعلي بالبايت (<= 560KB لكل وثيقة) لضمان عدم تجاوز حد Firestore البالغ 1MB
     const splitArrayByByteLimit = (arr, maxBytes = 560000) => {
@@ -14965,6 +15568,27 @@ async function setupCloudSyncConnection() {
             : ((localCurrent[`${k}Raw`]?.length || 0) > 0 || Boolean(localCurrent.fileMeta?.[k]?.cleared));
           return lMs > 0 && lMs > cMs && lHas;
         });
+        // اكتشاف الحسابات المحلية الإضافية/الأحدث (أو حالة الإيقاف) غير الموجودة في السحابة لرفعها تلقائياً دون استبدال ملفات الإكسل
+        const isDefUserFn = (typeof window.isUnmodifiedDefaultUserEntryV97 === 'function')
+          ? window.isUnmodifiedDefaultUserEntryV97
+          : (() => false);
+        const cloudUsersByKey = new Map();
+        (Array.isArray(parsedPayload.users) ? parsedPayload.users : []).forEach(u => {
+          const uk = String(u?.username || '').trim().toLowerCase();
+          if (uk) cloudUsersByKey.set(uk, u);
+        });
+        const localHasMissingOrNewerUsers = !forceOverwriteLocalExcel && (Array.isArray(mergedPayload.users) ? mergedPayload.users : []).some(u => {
+          const uk = String(u?.username || '').trim().toLowerCase();
+          if (!uk) return false;
+          if (isDefUserFn(u)) return false;
+          const cu = cloudUsersByKey.get(uk);
+          if (!cu) return true;
+          const lTs = Number(u.updatedAt) || 0;
+          const cTs = Number(cu.updatedAt) || 0;
+          if (lTs > cTs) return true;
+          if (!isDefUserFn(u) && isDefUserFn(cu)) return true;
+          return false;
+        });
         const localHasNewerExcelThanCloud = !forceOverwriteLocalExcel && localExcelNewerKinds.length > 0;
         const cloudMissingBuildStamp = !forceOverwriteLocalExcel && (!incomingBuild || incomingRev <= 0) && localHasData;
         const dirtyAny = Object.values(window.__dirtyExcelKinds || {}).some(Boolean);
@@ -14973,11 +15597,12 @@ async function setupCloudSyncConnection() {
           window.__userNotePendingSync ||
           hasPendingLocalChanges ||
           dirtyAny ||
-          localHasNewerExcelThanCloud
+          localHasNewerExcelThanCloud ||
+          localHasMissingOrNewerUsers
         );
 
         let shouldAutoHealLegacy = false;
-        if ((localHasNewerExcelThanCloud || cloudMissingBuildStamp) && canCurrentUserPublishCloud()) {
+        if ((localHasNewerExcelThanCloud || cloudMissingBuildStamp || localHasMissingOrNewerUsers) && canCurrentUserPublishCloud()) {
           const healKey = `${latestMainDoc.updatedAt || ''}|${latestMainDoc.updatedBy || ''}|${incomingRev}`;
           const nowMsHeal = Date.now();
           if (__autoHealAttempts.key !== healKey) {
@@ -15013,9 +15638,11 @@ async function setupCloudSyncConnection() {
         );
 
         if ((hasRealLocalUnsynced || shouldAutoHealLegacy) && canCurrentUserPublishCloud() && window.cloudSyncApi?.publish) {
-          window.__lastPublishActionV96 = shouldAutoHealLegacy
-            ? 'استعادة تلقائية لأحدث ملفات السحابة'
-            : (window.__lastPublishActionV96 || 'نشر تلقائي للتعديلات المحلية');
+          window.__lastPublishActionV96 = localHasMissingOrNewerUsers && !localHasNewerExcelThanCloud
+            ? 'مزامنة تلقائية لقائمة المستخدمين'
+            : (shouldAutoHealLegacy
+                ? 'استعادة تلقائية لأحدث ملفات السحابة'
+                : (window.__lastPublishActionV96 || 'نشر تلقائي للتعديلات المحلية'));
           if (localHasNewerExcelThanCloud && window.__dirtyExcelKinds) {
             localExcelNewerKinds.forEach(k => { window.__dirtyExcelKinds[k] = true; });
           }
@@ -15119,7 +15746,7 @@ async function setupCloudSyncConnection() {
           writingDirty.ext = true;
           writingDirty.maint = true;
         }
-        const mergedPayload = (remoteMainPayload && !forceFullExcelWrite && typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
+        const mergedPayload = (remoteMainPayload && typeof window.mergeCloudAndLocalPayloadsV94 === 'function')
           ? window.mergeCloudAndLocalPayloadsV94(payload, remoteMainPayload, { mode: 'publish', dirtyKinds: writingDirty })
           : { ...payload };
 
@@ -15324,7 +15951,7 @@ async function setupCloudSyncConnection() {
           maintChunksCount,
           payloadJson: mainJsonStr
         };
-        if (remoteMainPayload && !needPostPublishPullExcel && !forceFullExcelWrite) {
+        if (remoteMainPayload && !needPostPublishPullExcel) {
           const lightweightMergedForSelf = {
             ...mergedPayload,
             tripsRaw: state.tripsRaw,
@@ -15515,6 +16142,17 @@ async function setupCloudSyncConnection() {
     if (typeof window.__userActivityUnsubV96 === 'function') {
       try { window.__userActivityUnsubV96(); } catch (e) {}
     }
+    window.__pullUserActivityNowV98 = async () => {
+      try {
+        const snap = await getDocFresh(userActivityDocRef);
+        if (snap && snap.exists() && snap.data()?.users) {
+          window.__userActivityMapV96 = { ...(window.__userActivityMapV96 || {}), ...snap.data().users };
+          try { localStorage.setItem('bassami_user_activity_cache_v96', JSON.stringify(window.__userActivityMapV96)); } catch (e) {}
+          if (typeof window.refreshUserActivityUIV96 === 'function') window.refreshUserActivityUIV96();
+        }
+        return true;
+      } catch (e) { return false; }
+    };
     try {
       const initActSnap = await getDocFresh(userActivityDocRef);
       if (initActSnap && initActSnap.exists() && initActSnap.data()?.users) {
@@ -25434,6 +26072,103 @@ initV81SequentialWa();
   if (!state.surplusNotesMeta || typeof state.surplusNotesMeta !== 'object') state.surplusNotesMeta = {};
   if (!state.deletedExtIds || typeof state.deletedExtIds !== 'object') state.deletedExtIds = {};
   if (!state.deletedMaintKeys || typeof state.deletedMaintKeys !== 'object') state.deletedMaintKeys = {};
+  if (!state.deletedUserKeys || typeof state.deletedUserKeys !== 'object') state.deletedUserKeys = {};
+  if (typeof state.usersUpdatedMs !== 'number') state.usersUpdatedMs = 0;
+
+  function isUnmodifiedDefaultUserEntryV97(u) {
+    if (!u || typeof u !== 'object') return true;
+    if (Number(u.updatedAt) > 0) return false;
+    if (u.disabled === true || u.suspended === true || u.isActive === false) return false;
+    const un = String(u.username || '').trim().toLowerCase();
+    const def = (typeof DEFAULT_SYSTEM_USERS !== 'undefined' ? DEFAULT_SYSTEM_USERS : []).find(d => String(d.username || '').toLowerCase() === un);
+    if (!def) return false;
+    if (String(u.password || '') !== String(def.password || '')) return false;
+    if (String(u.fullName || '') !== String(def.fullName || '')) return false;
+    if (String(u.role || 'user') !== String(def.role || 'user')) return false;
+    if (String(u.access || 'read') !== String(def.access || 'read')) return false;
+    const sortUniq = (a) => Array.from(new Set(Array.isArray(a) ? a : [])).sort().join('|');
+    if (sortUniq(u.pages) !== sortUniq(def.pages)) return false;
+    if (sortUniq(u.actions) !== sortUniq(def.actions)) return false;
+    return true;
+  }
+
+  function mergeUsersIndividuallyV97(localUsers, cloudUsers, deletedUserKeys, localUsersFieldTs = 0, cloudUsersFieldTs = 0) {
+    const delMap = (deletedUserKeys && typeof deletedUserKeys === 'object') ? deletedUserKeys : {};
+    const mergedMap = new Map();
+    const takeUser = (rawUser, sideFieldTs, sideTag) => {
+      if (!rawUser || typeof rawUser !== 'object') return;
+      const unameRaw = String(rawUser.username || '').trim();
+      const uk = unameRaw.toLowerCase();
+      if (!uk) return;
+      const migrated = typeof migrateUserMaintenancePermissions === 'function'
+        ? migrateUserMaintenancePermissions({ ...rawUser, username: unameRaw })
+        : { ...rawUser, username: unameRaw };
+      const isDefSeed = isUnmodifiedDefaultUserEntryV97(migrated);
+      const userTs = Number(migrated.updatedAt) || 0;
+      const effTs = userTs > 0
+        ? userTs
+        : (isDefSeed ? 0 : Math.max(Number(sideFieldTs) || 0, 1));
+      const delTs = Number(delMap[uk]) || 0;
+      if (uk !== 'admin' && delTs > 0 && delTs >= effTs) return;
+      const prevWrap = mergedMap.get(uk);
+      if (!prevWrap) {
+        mergedMap.set(uk, { user: migrated, effTs, isDefSeed, sideFieldTs: Number(sideFieldTs) || 0, sideTag });
+        return;
+      }
+      if (effTs > prevWrap.effTs) {
+        mergedMap.set(uk, { user: migrated, effTs, isDefSeed, sideFieldTs: Number(sideFieldTs) || 0, sideTag });
+      } else if (effTs === prevWrap.effTs) {
+        if (prevWrap.isDefSeed && !isDefSeed) {
+          mergedMap.set(uk, { user: migrated, effTs, isDefSeed, sideFieldTs: Number(sideFieldTs) || 0, sideTag });
+        } else if (prevWrap.isDefSeed === isDefSeed && (Number(sideFieldTs) || 0) > prevWrap.sideFieldTs) {
+          mergedMap.set(uk, { user: migrated, effTs, isDefSeed, sideFieldTs: Number(sideFieldTs) || 0, sideTag });
+        }
+      }
+    };
+    (Array.isArray(cloudUsers) ? cloudUsers : []).forEach(u => takeUser(u, cloudUsersFieldTs, 'cloud'));
+    (Array.isArray(localUsers) ? localUsers : []).forEach(u => takeUser(u, localUsersFieldTs, 'local'));
+    if (!mergedMap.has('admin') && typeof DEFAULT_SYSTEM_USERS !== 'undefined' && DEFAULT_SYSTEM_USERS[0]) {
+      mergedMap.set('admin', { user: JSON.parse(JSON.stringify(DEFAULT_SYSTEM_USERS[0])), effTs: 0, isDefSeed: true, sideFieldTs: 0, sideTag: 'default' });
+    }
+    const result = Array.from(mergedMap.values()).map(x => x.user);
+    result.sort((a, b) => {
+      const ak = String(a?.username || '').trim().toLowerCase() === 'admin' ? 0 : 1;
+      const bk = String(b?.username || '').trim().toLowerCase() === 'admin' ? 0 : 1;
+      return ak - bk;
+    });
+    return result.length ? result : JSON.parse(JSON.stringify(DEFAULT_SYSTEM_USERS));
+  }
+  window.isUnmodifiedDefaultUserEntryV97 = isUnmodifiedDefaultUserEntryV97;
+  window.mergeUsersIndividuallyV97 = mergeUsersIndividuallyV97;
+
+  function isSettingValueDefaultV97(key, val) {
+    if (key === 'urgentInstruction') return !String(val || '').trim();
+    if (key === 'routeRules' || key === 'manualLoads') return !Array.isArray(val) || val.length === 0;
+    if (key === 'smartPlannerEnabled' || key === 'branchClustersEnabled' || key === 'protectExternalMaint') return val !== false;
+    if (key === 'branchDirectory') {
+      if (!Array.isArray(val) || val.length === 0) return true;
+      const hasAnyEmail = val.some(b => String(b?.emails || '').trim() !== '');
+      if (hasAnyEmail) return false;
+      const defLen = typeof DEFAULT_BRANCH_DIRECTORY !== 'undefined' ? DEFAULT_BRANCH_DIRECTORY.length : 0;
+      return val.length <= defLen && JSON.stringify(val.map(b => [b?.name || '', b?.region || ''])) === JSON.stringify((DEFAULT_BRANCH_DIRECTORY || []).map(b => [b?.name || '', b?.region || '']));
+    }
+    if (key === 'capacityRules') {
+      if (!Array.isArray(val) || val.length === 0) return true;
+      try { return JSON.stringify(val) === JSON.stringify(DEFAULT_CAPACITY_RULES); } catch (e) { return false; }
+    }
+    if (key === 'branchClusters') {
+      if (!Array.isArray(val) || val.length === 0) return true;
+      try { return JSON.stringify(val) === JSON.stringify(DEFAULT_BRANCH_CLUSTERS); } catch (e) { return false; }
+    }
+    if (key === 'waTemplates') {
+      if (!val || typeof val !== 'object') return true;
+      try {
+        const keys = Object.keys(DEFAULT_WA_TEMPLATES || {});
+        return keys.every(k => String(val[k] || '') === String(DEFAULT_WA_TEMPLATES[k] || ''));
+      } catch (e) { return false; }
+    }
+    return false;
+  }
   if (!window.__dirtyExcelKinds) window.__dirtyExcelKinds = { trips: false, intl: false, cars: false, ext: false, maint: false };
 
   function parseStampStrMsV95(stampStr) {
@@ -25514,6 +26249,8 @@ initV81SequentialWa();
         p.surplusNotesMeta = { ...(state.surplusNotesMeta || {}) };
         p.deletedExtIds = { ...(state.deletedExtIds || {}) };
         p.deletedMaintKeys = { ...(state.deletedMaintKeys || {}) };
+        p.deletedUserKeys = { ...(state.deletedUserKeys || {}) };
+        p.usersUpdatedMs = Number(state.usersUpdatedMs) || 0;
         if (window.__lastRealMaintFileMsV94 && p.fileMeta && p.fileMeta.maint) {
           const curMfMs = Number(p.fileMeta.maint.maintFileUploadedAtMs) || 0;
           if (window.__lastRealMaintFileMsV94 > curMfMs) {
@@ -25724,14 +26461,37 @@ initV81SequentialWa();
     }
     merged.intlRegUpdatedMs = Math.max(locRegMs, cldRegMs);
 
-    // 7) الإعدادات والحسابات: الأحدث طابعاً يفوز لكل حقل بشكل مستقل
-    ['users', 'branchDirectory', 'capacityRules', 'routeRules', 'smartPlannerEnabled', 'branchClusters', 'branchClustersEnabled', 'urgentInstruction', 'waTemplates', 'manualLoads', 'protectExternalMaint'].forEach(key => {
+    // 7) دمج حسابات المستخدمين فردياً (حسب username + updatedAt + deletedUserKeys) ومنع مسح الحسابات الافتراضية لأي مستخدم حقيقي
+    const mergedDeletedUsers = mergeTimestampMap(cloudP.deletedUserKeys, localP.deletedUserKeys);
+    merged.deletedUserKeys = mergedDeletedUsers;
+    const locUsersFieldTs = Math.max(Number(locSt.users) || 0, Number(localP.usersUpdatedMs) || 0);
+    const cldUsersFieldTs = Math.max(Number(cldSt.users) || 0, Number(cloudP.usersUpdatedMs) || 0);
+    merged.users = mergeUsersIndividuallyV97(localP.users, cloudP.users, mergedDeletedUsers, locUsersFieldTs, cldUsersFieldTs);
+    merged.usersUpdatedMs = Math.max(locUsersFieldTs, cldUsersFieldTs);
+    if (merged.usersUpdatedMs > 0) {
+      mergedSt.users = Math.max(Number(mergedSt.users) || 0, merged.usersUpdatedMs);
+    }
+
+    // 8) باقي الإعدادات: الأحدث طابعاً يفوز، وعند تساوي الطابع (مثلاً 0 === 0 لنسخ قديمة) لا تسمح القيم الافتراضية/الفارغة بمسح القيم المخصّصة
+    ['branchDirectory', 'capacityRules', 'routeRules', 'smartPlannerEnabled', 'branchClusters', 'branchClustersEnabled', 'urgentInstruction', 'waTemplates', 'manualLoads', 'protectExternalMaint'].forEach(key => {
       const lTs = Number(locSt[key]) || 0;
       const cTs = Number(cldSt[key]) || 0;
       if (cTs > lTs && cloudP[key] !== undefined) {
         merged[key] = cloudP[key];
-      } else if (lTs >= cTs && localP[key] !== undefined) {
+      } else if (lTs > cTs && localP[key] !== undefined) {
         merged[key] = localP[key];
+      } else {
+        const locIsDef = isSettingValueDefaultV97(key, localP[key]);
+        const cldIsDef = isSettingValueDefaultV97(key, cloudP[key]);
+        if (locIsDef && !cldIsDef && cloudP[key] !== undefined) {
+          merged[key] = cloudP[key];
+        } else if (!locIsDef && cldIsDef && localP[key] !== undefined) {
+          merged[key] = localP[key];
+        } else if (mode === 'pull' && cloudP[key] !== undefined) {
+          merged[key] = cloudP[key];
+        } else if (localP[key] !== undefined) {
+          merged[key] = localP[key];
+        }
       }
     });
 
@@ -25762,6 +26522,13 @@ initV81SequentialWa();
       if (data?.surplusNotesMeta) state.surplusNotesMeta = { ...data.surplusNotesMeta };
       if (data?.deletedExtIds) state.deletedExtIds = { ...data.deletedExtIds };
       if (data?.deletedMaintKeys) state.deletedMaintKeys = { ...data.deletedMaintKeys };
+      if (data?.deletedUserKeys) state.deletedUserKeys = { ...data.deletedUserKeys };
+      if (Number(data?.usersUpdatedMs) > 0) state.usersUpdatedMs = Math.max(Number(state.usersUpdatedMs) || 0, Number(data.usersUpdatedMs) || 0);
+      if (typeof dbSet === 'function') {
+        await dbSet(STORAGE_KEYS.USERS_LIST, Array.isArray(state.users) ? state.users : []);
+        await dbSet(STORAGE_KEYS.DELETED_USERS, state.deletedUserKeys || {});
+        await dbSet(STORAGE_KEYS.USERS_UPDATED_MS, Number(state.usersUpdatedMs) || 0);
+      }
       return res;
     };
   }
@@ -26059,66 +26826,14 @@ initV81SequentialWa();
     };
   }
 
-  // توثيق طوابع تعديل المستخدمين والإعدادات والفروع والقواعد عند التغيير الفعلي فقط
-  const settingStampMap = {
-    updateSystemUserField: 'users',
-    toggleExistingUserPerm: 'users',
-    setAllExistingUserPerms: 'users',
-    saveSingleUserChanges: 'users',
-    addNewSystemUser: 'users',
-    deleteSystemUser: 'users',
-    resetDefaultUsers: 'users',
-    saveUrgentInstructionTemplate: 'urgentInstruction',
-    clearUrgentInstructionTemplate: 'urgentInstruction',
-    updateCapRuleField: 'capacityRules',
-    addCapacityRule: 'capacityRules',
-    deleteCapRule: 'capacityRules',
-    resetDefaultCapacityRules: 'capacityRules',
-    importCapacityRulesExcel: 'capacityRules',
-    addRouteRule: 'routeRules',
-    deleteRouteRule: 'routeRules',
-    importRoutesExcel: 'routeRules',
-    toggleSmartPlanner: 'smartPlannerEnabled',
-    toggleBranchClusters: 'branchClustersEnabled',
-    addBranchClusterGroup: 'branchClusters',
-    updateBranchClusterMeta: 'branchClusters',
-    addSubBranchToCluster: 'branchClusters',
-    removeSubBranchFromCluster: 'branchClusters',
-    deleteBranchCluster: 'branchClusters',
-    resetDefaultBranchClusters: 'branchClusters',
-    updateDirectoryItem: 'branchDirectory',
-    addBranchDirectoryItem: 'branchDirectory',
-    deleteDirectoryItem: 'branchDirectory',
-    resetDefaultDirectory: 'branchDirectory',
-    syncBranchesFromData: 'branchDirectory',
-    importDirectoryExcel: 'branchDirectory',
-    createManualLoadFromSelected: 'manualLoads',
-    deleteManualCompletedLoad: 'manualLoads',
-    saveIntlGroupNote: 'intlEdits'
-  };
-  Object.entries(settingStampMap).forEach(([fnName, fieldKey]) => {
-    const orig = window[fnName];
-    if (typeof orig === 'function') {
-      window[fnName] = async function () {
-        let beforeJson = '';
-        try { beforeJson = JSON.stringify(state[fieldKey]); } catch (e) {}
-        const res = await orig.apply(this, arguments);
-        let afterJson = '';
-        try { afterJson = JSON.stringify(state[fieldKey]); } catch (e) {}
-        if (fnName === 'saveSingleUserChanges' || beforeJson !== afterJson) {
-          bumpFieldStampV94([fieldKey]);
-        }
-        return res;
-      };
-    }
-  });
+  // تم نقل ختم cloudFieldStamps لجميع دوال المستخدمين والإعدادات (34 دالة) ليعمل مباشرةً قبل persistActiveDataset(true) لضمان تضمين الطابع الزمني في أول نشر سحابي.
 })();
 </script>
 <!-- منظومة تتبّع نشاط المستخدمين وآخر مشاركة سحابية وحماية المزامنة من النسخ القديمة (v96) -->
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v96-20261222';
+  const CURRENT_BUILD_V96 = 'v98-20261222';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -26130,7 +26845,19 @@ initV81SequentialWa();
   }
 
   function getSafeUserActivityKeyV96(username) {
-    return String(username || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+    const clean = String(username || '').trim().toLowerCase();
+    if (!clean) return '';
+    if (/^[a-z0-9_-]+$/.test(clean)) return clean;
+    try {
+      const bytes = new TextEncoder().encode(clean);
+      let hex = '';
+      for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+      return 'u_' + hex;
+    } catch (e) {
+      let hex = '';
+      for (let i = 0; i < clean.length; i++) hex += clean.charCodeAt(i).toString(16).padStart(4, '0');
+      return 'u_' + hex;
+    }
   }
   window.getSafeUserActivityKeyV96 = getSafeUserActivityKeyV96;
 
@@ -26212,6 +26939,20 @@ initV81SequentialWa();
   }
   window.renderUserActivityBadgesHtmlV96 = renderUserActivityBadgesHtmlV96;
 
+  function renderUserTableActivityCellV98(username) {
+    const e = getActivityEntry(username);
+    if (!e) return '<span class="text-slate-400 text-[10px] font-bold">⚪ لم يفتح بعد</span>';
+    const online = isEntryOnlineNow(e);
+    const actTxt = e.lastActiveAt
+      ? `${online ? '🟢 نشط الآن' : `⚪ ${formatRelativeTimeAr(e.lastActiveAt)}`}`
+      : 'غير مسجل';
+    const pubTxt = e.lastCloudPublishAt
+      ? `<div class="text-[9.5px] font-black text-indigo-800 mt-0.5">☁️ <span dir="ltr">${formatIsoDateTimeLtr(e.lastCloudPublishAt)}</span></div>`
+      : '';
+    return `<div class="font-bold ${online ? 'text-emerald-800' : 'text-slate-700'}">${actTxt}</div>${pubTxt}`;
+  }
+  window.renderUserTableActivityCellV98 = renderUserTableActivityCellV98;
+
   function renderCloudDiagUsersTableHtmlV96() {
     const sysUsers = Array.isArray(state.users) ? state.users : [];
     const seenKeys = new Set();
@@ -26219,7 +26960,7 @@ initV81SequentialWa();
     sysUsers.forEach(u => {
       const k = getSafeUserActivityKeyV96(u.username);
       seenKeys.add(k);
-      rowsData.push({ username: u.username, fullName: u.fullName || u.username, role: u.role || 'user', entry: getActivityEntry(u.username) });
+      rowsData.push({ username: u.username, fullName: u.fullName || u.username, role: u.role || 'user', isSuspended: (typeof window.isUserSuspendedV98 === 'function' && window.isUserSuspendedV98(u)), entry: getActivityEntry(u.username) });
     });
     Object.entries(window.__userActivityMapV96 || {}).forEach(([k, entry]) => {
       if (!seenKeys.has(k) && entry && entry.username) {
@@ -26243,7 +26984,7 @@ initV81SequentialWa();
         ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9.5px] font-black">⚠️ قديمة</span>'
         : (bId ? `<span dir="ltr" class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-[9.5px] font-black">${bId}</span>` : '<span class="text-slate-400">-</span>');
       return `<tr class="border-t border-slate-200">
-        <td class="py-1.5 px-2 font-black text-slate-900">${r.fullName} <span dir="ltr" class="text-[9.5px] text-slate-500 font-bold">@${r.username}</span></td>
+        <td class="py-1.5 px-2 font-black text-slate-900">${r.fullName} <span dir="ltr" class="text-[9.5px] text-slate-500 font-bold">@${r.username}</span>${r.isSuspended ? ' <span class="px-1.5 py-0.2 rounded bg-rose-600 text-white text-[9px] font-black">⛔ موقوف</span>' : ''}</td>
         <td class="py-1.5 px-2 text-center text-[10px] font-bold">${actTxt}</td>
         <td class="py-1.5 px-2 text-center text-[10px]">${pubTxt}</td>
         <td class="py-1.5 px-2 text-center">${bHtml}</td>
@@ -26278,6 +27019,25 @@ initV81SequentialWa();
       const matched = (state.users || []).find(u => getSafeUserActivityKeyV96(u.username) === k);
       el.innerHTML = renderUserActivityBadgesHtmlV96(matched ? matched.username : k, matched?.fullName || '');
     });
+    document.querySelectorAll('[data-user-table-activity-key]').forEach(el => {
+      const k = el.getAttribute('data-user-table-activity-key') || '';
+      const matched = (state.users || []).find(u => getSafeUserActivityKeyV96(u.username) === k);
+      el.innerHTML = renderUserTableActivityCellV98(matched ? matched.username : k);
+    });
+    const onlineBadge = document.getElementById('users-online-badge');
+    if (onlineBadge) {
+      const oc = (state.users || []).filter(u => isEntryOnlineNow(getActivityEntry(u?.username))).length;
+      onlineBadge.textContent = `🔵 متصل الآن: ${oc}`;
+    }
+    const obsPanel = document.getElementById('cloud-observed-users-panel');
+    if (obsPanel && typeof getCloudObservedMissingUsersV98 === 'function' && typeof window.escHtmlV98 === 'function') {
+      const missing = getCloudObservedMissingUsersV98(state.users || []);
+      if (missing.length > 0 && obsPanel.classList.contains('hidden') && typeof renderUsersSettings === 'function') {
+        const ae = document.activeElement;
+        const typingInUsersTab = ae && document.getElementById('data-tab-users')?.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT');
+        if (!typingInUsersTab) renderUsersSettings();
+      }
+    }
     const diagModal = document.getElementById('cloud-diag-modal');
     const diagUsersHost = document.getElementById('cloud-diag-users-list');
     if (diagModal && !diagModal.classList.contains('hidden') && diagUsersHost) {
@@ -26319,7 +27079,9 @@ initV81SequentialWa();
     saveSingleUserChanges: () => 'تحديث صلاحيات مستخدم',
     updateSystemUserField: () => 'تعديل بيانات مستخدم',
     addNewSystemUser: () => 'إضافة مستخدم جديد',
-    deleteSystemUser: () => 'حذف مستخدم'
+    deleteSystemUser: () => 'حذف مستخدم',
+    toggleUserSuspendedV98: () => 'إيقاف/تفعيل مستخدم',
+    importOrSuspendCloudUserV98: () => 'إدراج/إيقاف مستخدم مرصود'
   };
   Object.entries(labelHooks).forEach(([fnName, labelFn]) => {
     const orig = window[fnName];
