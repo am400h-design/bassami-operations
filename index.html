@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v108-20261223" />
+<meta name="albassami-build-id" content="v109-20261227" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -109,7 +109,7 @@ padding-left: 3.5rem;
 animation-play-state: paused;
 }
 body.read-only-mode :where(input:not([type="checkbox"]):not(.allow-user-edit):not(#ref-date-input):not(#intl-search-input):not(#intl-page-group-search):not(#intl-page-search-input):not(#ext-search-input):not(#ext-page-search-input):not(#maint-search-input):not(#maint-page-search-input):not(#modal-search):not(#login-username):not(#login-password):not(#delayed-matrix-search):not(#branches-table-search):not(#intl-registry-search):not(#manual-load-dest-label)),
-body.read-only-mode :where(select:not(.allow-user-edit):not(#modal-origin-filter):not(#modal-load-filter):not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location):not(#maint-filter-status):not(#intl-page-country-filter):not(#intl-page-type-filter):not(#ext-page-type-filter)),
+body.read-only-mode :where(select:not(.allow-user-edit):not(#modal-origin-filter):not(#modal-load-filter):not(#modal-intl-filter):not(#near-delayed-branch-filter):not(#manual-load-truck-type):not(#manual-load-dest-picker):not(#manual-load-remainder-mode):not(#delayed-cars-date-sort):not(#near-delayed-inline-date-sort):not(#near-delayed-page-date-sort):not(#maint-filter-workshop):not(#maint-filter-location):not(#maint-filter-status):not(#intl-page-country-filter):not(#intl-page-type-filter):not(#ext-page-type-filter)),
 body.read-only-mode:not(.can-upload-files) input[type="file"] {
 pointer-events: none !important;
 opacity: 0.65;
@@ -2287,6 +2287,11 @@ page-break-inside: avoid !important;
 <option value="LOADED">🟢 محمل</option>
 <option value="EMPTY">🔴 فارغ</option>
 </select>
+<select id="modal-intl-filter" onchange="filterModalRows()" title="فلتر حسب التصنيف (دولي أو محلي)" class="allow-user-edit bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-extrabold text-slate-900 focus:outline-none focus:border-rose-600 cursor-pointer">
+<option value="ALL">🌐 التصنيف: الكل</option>
+<option value="INTL">🔴 دولي فقط</option>
+<option value="LOCAL">⚪ محلي فقط</option>
+</select>
 <button type="button" id="modal-reset-filters-btn" onclick="resetModalTruckFilters()" class="allow-user-edit hidden px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[10.5px] font-black transition whitespace-nowrap" title="إلغاء الفلاتر وعرض جميع الشاحنات">↺ عرض الكل</button>
 </div>
 <input type="text" id="modal-search" oninput="filterModalRows()" placeholder="بحث سريع..." class="allow-user-edit bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] text-slate-900 focus:outline-none flex-1 sm:flex-initial min-w-[130px]" />
@@ -2424,7 +2429,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v108-20261223 — توحيد ألوان العناوين، تنسيق جدول الطلبات الخارجية، وأيقونة واتساب الموحّدة</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v109-20261227 — تفعيل فلتر التريلات/الشاحنات الدولية وإضافة عمود رقم اللوحة عند تصدير الإكسل</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -7839,6 +7844,10 @@ return { key: '__UNSPECIFIED__', label: 'غير محدد' };
 const key = normalizeBranchCanonicalKey(raw) || normalizeArabicText(raw);
 return { key, label: raw };
 }
+function isTruckClassifiedInternationalV109(t) {
+if (!t || typeof t !== 'object') return false;
+return Boolean(t.isIntlTagged) || (typeof window.isInternationalRegisteredTruck === 'function' && window.isInternationalRegisteredTruck(t));
+}
 function hideModalTruckFiltersUI() {
 state.isTruckDrilldownModal = false;
 const wrap = document.getElementById('modal-truck-filters-wrap');
@@ -7847,12 +7856,15 @@ const originSel = document.getElementById('modal-origin-filter');
 if (originSel) originSel.value = 'ALL';
 const loadSel = document.getElementById('modal-load-filter');
 if (loadSel) loadSel.value = 'ALL';
+const intlSel = document.getElementById('modal-intl-filter');
+if (intlSel) intlSel.value = 'ALL';
 const resetBtn = document.getElementById('modal-reset-filters-btn');
 if (resetBtn) resetBtn.classList.add('hidden');
 }
-function populateModalTruckFilterOptions(allRows, selectedOrigin = 'ALL', selectedLoad = 'ALL', searchQueryNorm = '', searchCompact = '') {
+function populateModalTruckFilterOptions(allRows, selectedOrigin = 'ALL', selectedLoad = 'ALL', searchQueryNorm = '', searchCompact = '', selectedIntl = 'ALL') {
 const originSel = document.getElementById('modal-origin-filter');
 const loadSel = document.getElementById('modal-load-filter');
+const intlSel = document.getElementById('modal-intl-filter');
 if (!originSel || !loadSel) return;
 const matchesSearchOnly = (r) => {
 if (!searchQueryNorm) return true;
@@ -7880,11 +7892,15 @@ originMap.set(info.key, { key: info.key, label: info.label, count: 0, totalCount
 }
 originMap.get(info.key).totalCount++;
 });
+const safeCurrIntl = ['ALL', 'INTL', 'LOCAL'].includes(selectedIntl) ? selectedIntl : 'ALL';
 let totalMatchingLoadAndSearch = 0;
 searchFilteredPool.forEach(r => {
 const isL = resolveTruckTripLoadInfo(r).isLoaded;
 if (selectedLoad === 'LOADED' && !isL) return;
 if (selectedLoad === 'EMPTY' && isL) return;
+const isIntlR = isTruckClassifiedInternationalV109(r);
+if (safeCurrIntl === 'INTL' && !isIntlR) return;
+if (safeCurrIntl === 'LOCAL' && isIntlR) return;
 totalMatchingLoadAndSearch++;
 const info = getModalTruckOriginInfo(r);
 if (originMap.has(info.key)) {
@@ -7907,6 +7923,9 @@ originSel.value = safeCurrOrigin;
 let cntLoaded = 0, cntEmpty = 0;
 searchFilteredPool.forEach(r => {
 if (safeCurrOrigin !== 'ALL' && getModalTruckOriginInfo(r).key !== safeCurrOrigin) return;
+const isIntlR = isTruckClassifiedInternationalV109(r);
+if (safeCurrIntl === 'INTL' && !isIntlR) return;
+if (safeCurrIntl === 'LOCAL' && isIntlR) return;
 if (resolveTruckTripLoadInfo(r).isLoaded) cntLoaded++;
 else cntEmpty++;
 });
@@ -7918,14 +7937,32 @@ loadSel.innerHTML = `
         <option value="EMPTY">🔴 فارغ (${cntEmpty})</option>
       `;
 loadSel.value = safeCurrLoad;
+if (intlSel) {
+let cntIntl = 0, cntLocal = 0;
+searchFilteredPool.forEach(r => {
+if (safeCurrOrigin !== 'ALL' && getModalTruckOriginInfo(r).key !== safeCurrOrigin) return;
+const isL = resolveTruckTripLoadInfo(r).isLoaded;
+if (safeCurrLoad === 'LOADED' && !isL) return;
+if (safeCurrLoad === 'EMPTY' && isL) return;
+if (isTruckClassifiedInternationalV109(r)) cntIntl++;
+else cntLocal++;
+});
+intlSel.innerHTML = `
+        <option value="ALL">🌐 التصنيف: الكل (${cntIntl + cntLocal})</option>
+        <option value="INTL">🔴 دولي فقط (${cntIntl})</option>
+        <option value="LOCAL">⚪ محلي فقط (${cntLocal})</option>
+      `;
+intlSel.value = safeCurrIntl;
+}
 }
 function updateModalTruckSubtitleAndResetBtn(filteredRows) {
 const subEl = document.getElementById('modal-subtitle');
 const resetBtn = document.getElementById('modal-reset-filters-btn');
 const originVal = document.getElementById('modal-origin-filter')?.value || 'ALL';
 const loadVal = document.getElementById('modal-load-filter')?.value || 'ALL';
+const intlVal = document.getElementById('modal-intl-filter')?.value || 'ALL';
 const rawQ = (document.getElementById('modal-search')?.value || '').trim();
-const hasAnyFilter = originVal !== 'ALL' || loadVal !== 'ALL' || rawQ !== '';
+const hasAnyFilter = originVal !== 'ALL' || loadVal !== 'ALL' || intlVal !== 'ALL' || rawQ !== '';
 if (resetBtn) {
 resetBtn.classList.toggle('hidden', !hasAnyFilter);
 }
@@ -7937,22 +7974,26 @@ subEl.textContent = hasAnyFilter
 return;
 }
 const list = filteredRows || [];
-let loadedCnt = 0, emptyCnt = 0;
+let loadedCnt = 0, emptyCnt = 0, intlCnt = 0;
 list.forEach(t => {
 if (resolveTruckTripLoadInfo(t).isLoaded) loadedCnt++;
 else emptyCnt++;
+if (isTruckClassifiedInternationalV109(t)) intlCnt++;
 });
 const totalAll = (state.modalRows || []).length;
 const countPart = hasAnyFilter
-? `المعروض: <strong class="text-slate-900">${list.length}</strong> من أصل <strong>${totalAll}</strong> شاحنة`
-: `إجمالي السجلات: <strong class="text-slate-900">${totalAll}</strong> شاحنة`;
-subEl.innerHTML = `${countPart} <span class="mx-1.5 text-slate-300">|</span> <span class="text-emerald-700 font-black">🟢 محمل: ${loadedCnt}</span> <span class="mx-1 text-slate-300">|</span> <span class="text-red-600 font-black">🔴 فارغ: ${emptyCnt}</span>`;
+? `المعروض: <strong class="text-white">${list.length}</strong> من أصل <strong>${totalAll}</strong> شاحنة`
+: `إجمالي السجلات: <strong class="text-white">${totalAll}</strong> شاحنة`;
+const intlPart = (intlCnt > 0 || intlVal !== 'ALL') ? ` <span class="mx-1 text-slate-300">|</span> <span class="text-rose-100 font-black">🌐 دولي: ${intlCnt}</span>` : '';
+subEl.innerHTML = `${countPart} <span class="mx-1.5 text-slate-300">|</span> <span class="text-emerald-100 font-black">🟢 محمل: ${loadedCnt}</span> <span class="mx-1 text-slate-300">|</span> <span class="text-rose-100 font-black">🔴 فارغ: ${emptyCnt}</span>${intlPart}`;
 }
 function resetModalTruckFilters() {
 const originSel = document.getElementById('modal-origin-filter');
 if (originSel) originSel.value = 'ALL';
 const loadSel = document.getElementById('modal-load-filter');
 if (loadSel) loadSel.value = 'ALL';
+const intlSel = document.getElementById('modal-intl-filter');
+if (intlSel) intlSel.value = 'ALL';
 const searchEl = document.getElementById('modal-search');
 if (searchEl) searchEl.value = '';
 filterModalRows();
@@ -7988,6 +8029,8 @@ originSel.innerHTML = `<option value="ALL">📍 فرع الانطلاق: الك�
 }
 if (originSel) originSel.value = initOrigin;
 if (loadSel) loadSel.value = initLoad;
+const intlSel = document.getElementById('modal-intl-filter');
+if (intlSel) intlSel.value = opts?.initialIntlFilter || 'ALL';
 } else {
 hideModalTruckFiltersUI();
 }
@@ -8004,11 +8047,13 @@ const q = normalizeArabicText(rawQ);
 const qCompact = normalizeCodeOrPlateKey(rawQ);
 const originVal = state.isTruckDrilldownModal ? (document.getElementById('modal-origin-filter')?.value || 'ALL') : 'ALL';
 const loadVal = state.isTruckDrilldownModal ? (document.getElementById('modal-load-filter')?.value || 'ALL') : 'ALL';
+const intlVal = state.isTruckDrilldownModal ? (document.getElementById('modal-intl-filter')?.value || 'ALL') : 'ALL';
 if (state.isTruckDrilldownModal && !state.isIndividualBuilderModal) {
-populateModalTruckFilterOptions(state.modalRows || [], originVal, loadVal, q, qCompact);
+populateModalTruckFilterOptions(state.modalRows || [], originVal, loadVal, q, qCompact, intlVal);
 }
 const activeOriginVal = state.isTruckDrilldownModal ? (document.getElementById('modal-origin-filter')?.value || 'ALL') : 'ALL';
 const activeLoadVal = state.isTruckDrilldownModal ? (document.getElementById('modal-load-filter')?.value || 'ALL') : 'ALL';
+const activeIntlVal = state.isTruckDrilldownModal ? (document.getElementById('modal-intl-filter')?.value || 'ALL') : 'ALL';
 const filtered = (state.modalRows || []).filter(r => {
 if (state.isTruckDrilldownModal && !state.isIndividualBuilderModal) {
 if (activeOriginVal !== 'ALL') {
@@ -8020,6 +8065,8 @@ const isLoaded = resolveTruckTripLoadInfo(r).isLoaded;
 if (activeLoadVal === 'LOADED' && !isLoaded) return false;
 if (activeLoadVal === 'EMPTY' && isLoaded) return false;
 }
+if (activeIntlVal === 'INTL' && !isTruckClassifiedInternationalV109(r)) return false;
+if (activeIntlVal === 'LOCAL' && isTruckClassifiedInternationalV109(r)) return false;
 }
 if (!q) return true;
 const plate = resolveTruckPlateNo(r);
@@ -15519,7 +15566,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v31.html / v108</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v32.html / v109</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -15583,7 +15630,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v108-20261223</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v109-20261227</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -15675,7 +15722,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v108-20261223';
+    const CURRENT_BUILD_ID = 'v109-20261227';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -20703,6 +20750,7 @@ state.modalActiveWaTplKey = 'road';
 } else {
 state.modalActiveWaTplKey = 'location';
 }
+state.modalDefaultWaTplKey = state.modalActiveWaTplKey;
 state.modalCustomWaTplText = '';
 state.modalShowWaTplEditor = false;
 return origOpenDrilldownWithData.apply(this, arguments);
@@ -20718,6 +20766,26 @@ return state.waTemplates?.[key] || DEFAULT_WA_TEMPLATES[key] || DEFAULT_WA_TEMPL
 }
 
 window.selectModalDrillWaPreset = function (tplKey) {
+const intlSel = document.getElementById('modal-intl-filter');
+if (tplKey === 'intl' && state.isTruckDrilldownModal && !state.isIndividualBuilderModal && intlSel && !state.modalOpts?.isIntlDetails) {
+if (intlSel.value === 'INTL') {
+intlSel.value = 'ALL';
+state.modalActiveWaTplKey = state.modalDefaultWaTplKey || 'location';
+state.modalCustomWaTplText = '';
+filterModalRows();
+return;
+}
+const intlCount = (state.modalRows || []).filter(isTruckClassifiedInternationalV109).length;
+if (intlCount === 0) {
+showToast('ℹ️ لا توجد تريلات أو شاحنات دولية في هذا العرض حالياً');
+} else {
+intlSel.value = 'INTL';
+state.modalActiveWaTplKey = 'intl';
+state.modalCustomWaTplText = '';
+filterModalRows();
+return;
+}
+}
 state.modalActiveWaTplKey = tplKey;
 state.modalCustomWaTplText = '';
 const box = document.getElementById('modal-drill-wa-tpl-box');
@@ -22128,6 +22196,8 @@ const curTplText = (state.modalCustomWaTplText && String(state.modalCustomWaTplT
 ? state.modalCustomWaTplText
 : (state.waTemplates?.[activeKey] || DEFAULT_WA_TEMPLATES[activeKey] || DEFAULT_WA_TEMPLATES.location);
 const validPhoneTotal = rows.filter(t => Boolean(formatSaPhone(t.driverPhone))).length;
+const intlFilterVal = document.getElementById('modal-intl-filter')?.value || 'ALL';
+const totalIntlInModal = (state.modalRows || []).filter(isTruckClassifiedInternationalV109).length;
 
 const bulkBar = canWa ? `
 <div class="mb-3 bg-emerald-50/95 border border-emerald-300 rounded-2xl p-3 space-y-2 text-xs shadow-2xs">
@@ -22142,7 +22212,7 @@ const bulkBar = canWa ? `
 <button type="button" data-tpl-key="location" onclick="selectModalDrillWaPreset('location')" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'location' ? 'is-active' : ''}">📍 طلب الموقع<\/button>
 <button type="button" data-tpl-key="branch" onclick="selectModalDrillWaPreset('branch')" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'branch' ? 'is-active' : ''}">🏢 توقف بالفرع<\/button>
 <button type="button" data-tpl-key="road" onclick="selectModalDrillWaPreset('road')" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'road' ? 'is-active' : ''}">🛣️ تأخير بالطريق<\/button>
-<button type="button" data-tpl-key="intl" onclick="selectModalDrillWaPreset('intl')" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'intl' ? 'is-active' : ''}">🌐 دولي<\/button>
+<button type="button" data-tpl-key="intl" onclick="selectModalDrillWaPreset('intl')" title="اضغط لعرض التريلات/الشاحنات الدولية فقط (واضغط مرة أخرى لإلغاء الفلتر)" class="v73-wa-tpl-chip allow-user-edit px-2 py-1 rounded-lg border border-emerald-300 bg-white text-slate-800 text-[10.5px] font-black ${activeKey === 'intl' ? 'is-active' : ''} ${intlFilterVal === 'INTL' ? 'ring-2 ring-rose-500' : ''}">🌐 دولي${totalIntlInModal > 0 ? ` (${totalIntlInModal})` : ''}<\/button>
 <button type="button" onclick="toggleModalDrillWaTplEditor()" class="allow-user-edit px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-[10.5px] font-black">✏️ نص الرسالة<\/button>
 <\/div>
 <\/div>
@@ -22655,7 +22725,7 @@ const formattedRows = isCarList
 const tf = resolveTripOnlyFields(t);
 const isIntl = Boolean(t.isIntlTagged) || isInternationalRegisteredTruck(t);
 const rowObj = { '#': i + 1, 'رقم الرحلة': t.tripNo || '-', 'كود الشاحنة': t.truckCode || '-' };
-if (isIntlView) rowObj['رقم اللوحة'] = resolveTruckPlateNo(t);
+rowObj['رقم اللوحة'] = resolveTruckPlateNo(t);
 rowObj['التصنيف (دولي)'] = isIntl ? 'دولي' : '-';
 rowObj['نوع الشاحنة'] = t.truckCategory || '-';
 rowObj['اسم السائق'] = formatDriverNameWithCode(t);
@@ -22769,6 +22839,7 @@ return {
 '#': i + 1,
 'رقم الرحلة': t.tripNo || '-',
 'كود الشاحنة': t.truckCode || '-',
+'رقم اللوحة': resolveTruckPlateNo(t),
 'نوع الشاحنة': t.truckCategory || '-',
 'اسم السائق': formatDriverNameWithCode(t),
 'رقم الجوال': t.driverPhone || '-',
@@ -25138,6 +25209,7 @@ initV81SequentialWa();
       return {
         '#': i + 1,
         'رقم الشاحنة': m.truckCode || '-',
+        'رقم اللوحة': resolveTruckPlateNo(m),
         'التصنيف (دولي)': isIntl ? 'دولي' : '-',
         'نوع الشاحنة': m.truckType || '-',
         'اسم السائق': m.driverName || '-',
@@ -28142,7 +28214,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v108-20261223';
+  const CURRENT_BUILD_V96 = 'v109-20261227';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
