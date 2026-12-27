@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v111-20261227" />
+<meta name="albassami-build-id" content="v113-20261227" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -1346,7 +1346,6 @@ page-break-inside: avoid !important;
 <th class="py-3 px-4 text-right">اسم السائق (والكود)</th>
 <th class="py-3 px-4 text-center">رقم جوال السائق</th>
 <th class="py-3 px-4 text-right">فرع الانطلاق</th>
-<th class="py-3 px-4 text-right">آخر محطة</th>
 <th class="py-3 px-4 text-center">وقت الوصول</th>
 <th class="py-3 px-4 text-center bg-purple-50 text-purple-950">مدة التوقف</th>
 <th class="py-3 px-4 text-center">الحالة</th>
@@ -2429,7 +2428,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v111-20261227 — إضافة محرر ملاحظات الصيانة الثابتة مقابل كل شاحنة/تريلا (متاح لليوزر والأدمن مع حفظ سحابي حتى الحذف)</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v113-20261227 — إخفاء حقل الملاحظة المكرر للشاحنات الدولية ودمج حالة الصيانة داخل نفس حقل الملاحظات</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -7477,12 +7476,14 @@ return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-slate-50 text-[10
               <td class="py-1.5 px-2 text-center font-bold whitespace-nowrap">${formatDateYMD(t.entryDate)}</td>
               <td class="py-1.5 px-2 text-center font-black whitespace-nowrap ${daysOut >= 6 ? 'text-rose-700 bg-rose-50/70' : 'text-[#345773] bg-slate-50'}">${daysOut} يوم</td>
               <td class="py-1 px-1.5">
-                ${maintRedHtml ? `<div class="mb-0.5">${maintRedHtml}</div>` : ''}
+                ${typeof window.renderUnifiedIntlNoteEditorHtmlV113 === 'function'
+                  ? window.renderUnifiedIntlNoteEditorHtmlV113(t, { showSavedMeta: true, intlNoteFallback: intlNoteVal, modalHasCustom: hasCustomNote })
+                  : `${maintRedHtml ? `<div class="mb-0.5">${maintRedHtml}</div>` : ''}
                 <div class="flex items-center gap-1">
                   <input type="text" value="${String(intlNoteVal || '').replace(/"/g, '&quot;')}" oninput="updateIntlTruckNoteLive('${safeTruckKey}', '${safeTruckCodeLabel}', this.value)" onchange="saveIntlTruckNoteByCode('${safeTruckKey}', '${safeTruckCodeLabel}', this.value)" placeholder="تسجيل ملاحظة للشاحنة (${cleanTrkDisplay})..." class="allow-user-edit w-full min-w-[155px] px-2 py-0.5 h-7 rounded-md border ${hasCustomNote ? 'border-emerald-400 bg-emerald-50/50 text-emerald-950' : 'border-slate-200 bg-white text-slate-900'} text-[10.5px] font-bold focus:outline-none focus:border-[#345773]" />
                   <button type="button" onclick="saveIntlTruckNoteFromBtn('${safeTruckKey}', '${safeTruckCodeLabel}', this)" title="تسجيل وحفظ الملاحظة وربطها بكود الشاحنة (${cleanTrkDisplay})" class="allow-user-edit shrink-0 px-1.5 h-7 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black shadow-2xs transition">💾</button>
                 </div>
-                ${hasCustomNote ? `<div class="text-[9px] font-extrabold text-emerald-700 mt-0.5 leading-none">📌 مرتبطة بالكود (${cleanTrkDisplay})${savedEntry?.updatedBy ? ` • ${savedEntry.updatedBy}` : ''}</div>` : ''}
+                ${hasCustomNote ? `<div class="text-[9px] font-extrabold text-emerald-700 mt-0.5 leading-none">📌 مرتبطة بالكود (${cleanTrkDisplay})${savedEntry?.updatedBy ? ` • ${savedEntry.updatedBy}` : ''}</div>` : ''}`}
               </td>
               ${renderTruckLoadTinyTdHtml(t)}
             </tr>`;
@@ -15612,7 +15613,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v34.html / v111</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v36.html / v113</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -15676,7 +15677,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v111-20261227</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v113-20261227</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -15768,7 +15769,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v111-20261227';
+    const CURRENT_BUILD_ID = 'v113-20261227';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -22350,17 +22351,16 @@ const modalTruckLbl = escapeJsAttrStr(cleanCellStr(t.truckCode) || '-');
 const modalSavedEntry = (isIntlDetailsView || t?.isIntlTagged) ? getSavedIntlTruckNoteEntry(t) : null;
 const modalHasCustom = Boolean(modalSavedEntry && modalSavedEntry.hasCustomNote && cleanCellStr(modalSavedEntry.note));
 const isIntlNoteRowV111 = Boolean(isIntlDetailsView || t?.isIntlTagged);
-const maintNoteEditorHtmlV111 = typeof window.renderMaintTruckNoteEditorHtmlV111 === 'function'
-? window.renderMaintTruckNoteEditorHtmlV111(t, { compact: true, showLabel: isIntlNoteRowV111 })
-: '';
 const combinedNoteHtml = isIntlNoteRowV111
-? `${maintRedHtml ? `<div class="mb-0.5">${maintRedHtml}<\/div>` : ''}
-<div class="text-[9px] font-extrabold text-amber-800 mb-0.5">🌐 ملاحظة دولي:<\/div>
-<div class="flex items-center gap-1 min-w-[170px] mb-1">
+? (typeof window.renderUnifiedIntlNoteEditorHtmlV113 === 'function'
+? window.renderUnifiedIntlNoteEditorHtmlV113(t, { showSavedMeta: false, intlNoteFallback: intlNote, modalHasCustom })
+: `<div class="flex items-center gap-1 min-w-[170px]">
 <input type="text" value="${String(intlNote || '').replace(/"/g, '&quot;')}" oninput="updateIntlTruckNoteLive('${modalTruckKey}', '${modalTruckLbl}', this.value)" onchange="saveIntlTruckNoteByCode('${modalTruckKey}', '${modalTruckLbl}', this.value)" placeholder="تسجيل ملاحظة (${cleanCellStr(t.truckCode) || '-'})..." class="allow-user-edit w-full px-2 py-0.5 h-7 rounded-md border ${modalHasCustom ? 'border-emerald-400 bg-emerald-50/50 text-emerald-950' : 'border-slate-200 bg-white text-slate-900'} text-[11px] font-bold focus:outline-none focus:border-amber-600" />
 <button type="button" onclick="saveIntlTruckNoteFromBtn('${modalTruckKey}', '${modalTruckLbl}', this)" title="تسجيل الملاحظة برقم الشاحنة" class="allow-user-edit shrink-0 px-1.5 h-7 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black">💾<\/button>
-<\/div>${maintNoteEditorHtmlV111}`
-: `${maintRedHtml ? `<div class="mb-1">${maintRedHtml}<\/div>` : ''}${maintNoteEditorHtmlV111 || (!maintRedHtml ? '<span class="text-slate-300">-<\/span>' : '')}`;
+<\/div>`)
+: ((typeof window.renderMaintTruckNoteEditorHtmlV111 === 'function'
+? window.renderMaintTruckNoteEditorHtmlV111(t, { compact: true, includeMaintAuto: true })
+: '') || maintRedHtml || '<span class="text-slate-300">-<\/span>');
 const rowDelScope = (isIntlDetailsView || (t?.isIntlTagged && !tf.hasTrip)) ? 'intl' : delScope;
 
 return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-slate-50">
@@ -22504,7 +22504,6 @@ branchTr.innerHTML = `
 <th class="py-3 px-3 text-center whitespace-nowrap">رقم جوال السائق<\/th>
 <th class="py-3 px-3 text-right whitespace-nowrap bg-slate-100 text-slate-900">فرع الانطلاق<\/th>
 <th class="py-3 px-3 text-right whitespace-nowrap bg-blue-50/70 text-blue-950">فرع الوصول<\/th>
-<th class="py-3 px-3 text-right whitespace-nowrap">آخر محطة<\/th>
 <th class="py-3 px-3 text-center whitespace-nowrap bg-indigo-50/70 text-indigo-950">تاريخ بدء الجدولة<\/th>
 <th class="py-3 px-3 text-center whitespace-nowrap bg-emerald-50/70 text-emerald-950">تاريخ الوصول المتوقع<\/th>
 <th class="py-3 px-3 text-center whitespace-nowrap">وقت الوصول<\/th>
@@ -22580,9 +22579,8 @@ const metricVal = metricField === 'delayHours' && chkClass === 'intl-wa-chk'
 ? `${t.delayDays || 0} يوم (${(t.delayDays || 0) * 24} ساعة)`
 : `${t[metricField] || 0} ساعة`;
 const maintInfo = getTruckMaintenanceInfo(t);
-const maintRedBadgeV111 = renderTruckMaintenanceRedNoteHtml(t);
-const maintEditorDelayedV111 = typeof window.renderMaintTruckNoteEditorHtmlV111 === 'function' ? window.renderMaintTruckNoteEditorHtmlV111(t, { compact: true }) : '';
-const maintRedCell = `${maintRedBadgeV111 ? `<div class="mb-1">${maintRedBadgeV111}<\/div>` : ''}${maintEditorDelayedV111 || (!maintRedBadgeV111 ? '<span class="text-slate-300">-<\/span>' : '')}`;
+const maintEditorDelayedV111 = typeof window.renderMaintTruckNoteEditorHtmlV111 === 'function' ? window.renderMaintTruckNoteEditorHtmlV111(t, { compact: true, includeMaintAuto: true }) : '';
+const maintRedCell = maintEditorDelayedV111 || renderTruckMaintenanceRedNoteHtml(t) || '<span class="text-slate-300">-<\/span>';
 const truckCodeCls = maintInfo ? 'text-red-700' : 'text-blue-800';
 const truckCodeDisplay = `${t.truckCode || '-'}${maintInfo ? ' <span title="في الصيانة">🔧<\/span>' : ''}`;
 const stopCellHtml = renderBranchStopHoursCellHtml(t);
@@ -22625,7 +22623,6 @@ return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-purple-50/40">
 <td class="py-2 px-3 text-center whitespace-nowrap" dir="ltr"><div class="inline-flex items-center gap-1.5"><span class="font-bold">${t.driverPhone || '-'}<\/span>${phone ? `<button type="button" onclick="sendSingleDelayedRowWa('${chkClass}', ${i})" class="allow-user-edit px-2 py-0.5 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black shadow-2xs inline-flex items-center gap-1 transition"><svg class="wa-logo-svg" viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" style="display:inline-block;vertical-align:middle;flex-shrink:0;"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.82 14.01c-.24.68-1.41 1.3-1.95 1.38-.5.07-1.13.1-1.82-.12-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.93-4.37-.14-.19-1.18-1.57-1.18-2.99 0-1.42.75-2.12 1.01-2.41.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2 .89 2.15.07.15.12.32.02.51-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.13.59.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.3 1.41.29.14.46.12.63-.07.17-.19.72-.84.91-1.13.19-.29.39-.24.65-.14.27.1 1.69.8 1.98.94.29.14.48.22.56.34.07.12.07.7-.17 1.38z"/></svg><span>واتساب</span><\/button>` : ''}<\/div><\/td>
 <td class="py-2 px-3 font-bold whitespace-nowrap">${tf.originBranch}<\/td>
 <td class="py-2 px-3 font-black text-blue-900 whitespace-nowrap">${tf.destBranch}<\/td>
-<td class="py-2 px-3 font-bold whitespace-nowrap">${t.lastStop || '-'}<\/td>
 <td class="py-2 px-3 text-center font-bold text-indigo-900 whitespace-nowrap" title="${schedTitle}">${schedStr}<\/td>
 <td class="py-2 px-3 text-center font-bold text-emerald-900 whitespace-nowrap" title="${expTitle}">${expStr}<\/td>
 <td class="py-2 px-3 text-center whitespace-nowrap">${formatDateTimeStr(t.actualDate)}<\/td>
@@ -28280,7 +28277,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v111-20261227';
+  const CURRENT_BUILD_V96 = 'v113-20261227';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -28595,6 +28592,26 @@ initV81SequentialWa();
     background-color: #ecfdf5;
     color: #064e3b;
   }
+  .v111-maint-note-wrap.v112-merged-wrap {
+    min-width: 218px;
+  }
+  .v111-maint-note-input.v112-has-maint-auto {
+    border-color: #fca5a5;
+    background-color: #fef2f2;
+    color: #b91c1c;
+    font-weight: 800;
+  }
+  .v111-maint-note-input.v112-has-maint-auto:focus {
+    border-color: #dc2626;
+    background-color: #fff5f5;
+    color: #991b1b;
+  }
+  .v111-maint-note-input.v112-has-maint-auto.v111-is-saved {
+    border-color: #dc2626;
+    background-color: #fef2f2;
+    color: #7f1d1d;
+    font-weight: 800;
+  }
   .v111-maint-note-save-btn,
   .v111-maint-note-del-btn {
     flex-shrink: 0;
@@ -28754,16 +28771,60 @@ initV81SequentialWa();
   }
   window.getCombinedMaintNoteTextV111 = getCombinedMaintNoteTextV111;
 
-  function buildNoteTooltipV111(label, entry) {
+  function getMaintAutoDisplayLabelV112(truckOrCode) {
+    if (typeof window.getTruckMaintenanceInfo !== 'function') return '';
+    const m = window.getTruckMaintenanceInfo(truckOrCode);
+    if (!m) return '';
+    const ws = cleanCellStr(m.workshop) || 'صيانة البسامي';
+    const loc = cleanCellStr(m.location) || 'الرياض';
+    return `🔧 ${ws} — ${loc}`;
+  }
+  window.getMaintAutoDisplayLabelV112 = getMaintAutoDisplayLabelV112;
+
+  function escapeRegExpV112(str) {
+    return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  function stripAutoMaintLabelV112(rawVal, autoLabel = '') {
+    let s = String(rawVal ?? '').trim();
+    if (!s) return '';
+    const cleanAuto = cleanCellStr(String(autoLabel || '').replace(/^🔧\s*/, ''));
+    if (cleanAuto) {
+      const wsLocParts = cleanAuto.split(/\s*[—–-]\s*/).map(p => cleanCellStr(p)).filter(Boolean);
+      const bodyRe = wsLocParts.length >= 2
+        ? wsLocParts.map(p => escapeRegExpV112(p)).join('\\s*[—–-]\\s*')
+        : escapeRegExpV112(cleanAuto);
+      const autoFullRe = new RegExp(`(?:🔧\\s*)?${bodyRe}`, 'g');
+      s = s.replace(autoFullRe, ' ');
+    }
+    s = s.replace(/^[\s|،,;:—–-]+/, '').replace(/[\s|،,;:—–-]+$/, '').replace(/\s{2,}/g, ' ').trim();
+    return s;
+  }
+  window.stripAutoMaintLabelV112 = stripAutoMaintLabelV112;
+
+  function buildMergedNoteDisplayValueV112(autoLabel, customNote) {
+    const cleanAuto = cleanCellStr(autoLabel);
+    const cleanCustom = stripAutoMaintLabelV112(customNote, cleanAuto);
+    if (cleanAuto && cleanCustom) return `${cleanAuto} | ${cleanCustom}`;
+    if (cleanAuto) return cleanAuto;
+    return cleanCustom;
+  }
+
+  function buildNoteTooltipV111(label, entry, autoLabel = '') {
     const safeLbl = (label && label !== '-') ? label : 'الشاحنة';
-    if (entry && entry.hasCustomNote && !entry.explicitClear && cleanCellStr(entry.note)) {
+    const cleanAuto = cleanCellStr(autoLabel);
+    const hasCustom = Boolean(entry && entry.hasCustomNote && !entry.explicitClear && cleanCellStr(entry.note));
+    const parts = [];
+    if (cleanAuto) parts.push(`في الصيانة: ${cleanAuto.replace(/^🔧\s*/, '')}`);
+    if (hasCustom) {
       const who = cleanCellStr(entry.updatedBy) || '-';
       const whenDt = entry.updatedAt ? new Date(Number(entry.updatedAt)) : null;
       const whenStr = (whenDt && !isNaN(whenDt.getTime()) && typeof formatDateTimeStr === 'function')
         ? formatDateTimeStr(whenDt)
         : '';
-      return `ملاحظة صيانة ثابتة (${safeLbl}): ${cleanCellStr(entry.note)}${whenStr ? ` — آخر تعديل: ${who} (${whenStr})` : (who !== '-' ? ` — بواسطة: ${who}` : '')}`;
+      parts.push(`ملاحظة (${safeLbl}): ${cleanCellStr(entry.note)}${whenStr ? ` — آخر تعديل: ${who} (${whenStr})` : (who !== '-' ? ` — بواسطة: ${who}` : '')}`);
     }
+    if (parts.length) return parts.join(' | ');
     return `إضافة ملاحظة صيانة ثابتة للشاحنة (${safeLbl}) — متاحة لليوزر والأدمن وتبقى محفوظة حتى يتم حذفها`;
   }
 
@@ -28777,73 +28838,321 @@ initV81SequentialWa();
       ? rawCode
       : (cleanCellStr(truckOrCode?.tripNo) || key);
     const entry = getMaintTruckNoteEntryV111(truckOrCode);
-    const noteText = (entry && entry.explicitClear !== true && entry.hasCustomNote)
+    const shouldMergeMaint = Boolean(opts.includeMaintAuto !== false && !opts.inMaintTable);
+    const autoLabel = shouldMergeMaint ? getMaintAutoDisplayLabelV112(truckOrCode) : '';
+    const rawCustom = (entry && entry.explicitClear !== true && entry.hasCustomNote)
       ? cleanCellStr(entry.note || '')
       : '';
-    const hasSaved = Boolean(noteText);
+    const customNote = autoLabel ? stripAutoMaintLabelV112(rawCustom, autoLabel) : rawCustom;
+    const hasCustomSaved = Boolean(customNote);
+    const hasMaintAuto = Boolean(autoLabel);
+    const displayVal = shouldMergeMaint ? buildMergedNoteDisplayValueV112(autoLabel, customNote) : customNote;
     const jsKey = escapeJsAttrStr(key);
     const jsLbl = escapeJsAttrStr(displayLabel);
     const escKey = escMaintNoteHtmlV111(key);
-    const escVal = escMaintNoteHtmlV111(noteText);
+    const escVal = escMaintNoteHtmlV111(displayVal);
     const escLbl = escMaintNoteHtmlV111(displayLabel);
-    const escTip = escMaintNoteHtmlV111(buildNoteTooltipV111(displayLabel, entry));
+    const escAuto = escMaintNoteHtmlV111(autoLabel);
+    const escTip = escMaintNoteHtmlV111(buildNoteTooltipV111(displayLabel, entry, autoLabel));
     const placeholder = opts.inMaintTable
       ? 'اكتب ملاحظة صيانة...'
       : `ملاحظة صيانة (${displayLabel})...`;
     const labelHtml = opts.showLabel
       ? `<div class="text-[9px] font-extrabold text-rose-800 mb-0.5">🔧 ملاحظة صيانة ثابتة:</div>`
       : '';
-    return `${labelHtml}<div class="v111-maint-note-wrap">
-      <input type="text" data-maint-note-input="${escKey}" value="${escVal}" placeholder="${escMaintNoteHtmlV111(placeholder)}" title="${escTip}" oninput="updateMaintTruckNoteLiveV111('${jsKey}', '${jsLbl}', this.value, this)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this.value, this, true);}" onchange="saveMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this.value, this, false)" class="allow-user-edit v111-maint-note-input ${hasSaved ? 'v111-is-saved' : ''}" />
+    const wrapCls = hasMaintAuto ? 'v111-maint-note-wrap v112-merged-wrap' : 'v111-maint-note-wrap';
+    const inpCls = `allow-user-edit v111-maint-note-input${hasMaintAuto ? ' v112-has-maint-auto' : ''}${hasCustomSaved ? ' v111-is-saved' : ''}`;
+    const mergeAttr = shouldMergeMaint ? ' data-maint-merge="1"' : '';
+    return `${labelHtml}<div class="${wrapCls}">
+      <input type="text" data-maint-note-input="${escKey}" data-maint-auto-label="${escAuto}"${mergeAttr} value="${escVal}" placeholder="${escMaintNoteHtmlV111(placeholder)}" title="${escTip}" oninput="updateMaintTruckNoteLiveV111('${jsKey}', '${jsLbl}', this.value, this)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this.value, this, true);}" onchange="saveMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this.value, this, false)" class="${inpCls}" />
       <button type="button" onclick="saveMaintTruckNoteFromBtnV111('${jsKey}', '${jsLbl}', this)" title="حفظ ملاحظة الصيانة للشاحنة (${escLbl})" class="allow-user-edit v111-maint-note-save-btn">💾</button>
-      <button type="button" data-maint-note-del="${escKey}" onclick="deleteMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this)" title="حذف ملاحظة الصيانة للشاحنة (${escLbl})" class="allow-user-edit v111-maint-note-del-btn ${hasSaved ? '' : 'hidden'}">🗑️</button>
+      <button type="button" data-maint-note-del="${escKey}" onclick="deleteMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this)" title="حذف الملاحظة الإضافية للشاحنة (${escLbl})" class="allow-user-edit v111-maint-note-del-btn ${hasCustomSaved ? '' : 'hidden'}">🗑️</button>
     </div>`;
   }
   window.renderMaintTruckNoteEditorHtmlV111 = renderMaintTruckNoteEditorHtmlV111;
 
-  function syncMaintTruckNoteInputsInDomV111(onlyKey = '') {
+  function syncMaintTruckNoteInputsInDomV111(onlyKey = '', forceFormatKey = '') {
     const activeEl = document.activeElement;
     document.querySelectorAll('input[data-maint-note-input]').forEach(inp => {
       const k = inp.getAttribute('data-maint-note-input') || '';
       if (!k || (onlyKey && k !== onlyKey)) return;
       const entry = state.maintTruckNotes?.[k] || null;
-      const noteText = (entry && entry.explicitClear !== true && entry.hasCustomNote)
+      const shouldMerge = inp.getAttribute('data-maint-merge') === '1';
+      const autoLabel = shouldMerge ? getMaintAutoDisplayLabelV112(k) : '';
+      inp.setAttribute('data-maint-auto-label', autoLabel);
+      const rawCustom = (entry && entry.explicitClear !== true && entry.hasCustomNote)
         ? cleanCellStr(entry.note || '')
         : '';
-      const hasSaved = Boolean(noteText);
-      if (inp !== activeEl && inp.value !== noteText) {
-        inp.value = noteText;
+      const customNote = autoLabel ? stripAutoMaintLabelV112(rawCustom, autoLabel) : rawCustom;
+      const hasCustomSaved = Boolean(customNote);
+      const hasMaintAuto = Boolean(autoLabel);
+      const displayVal = shouldMerge ? buildMergedNoteDisplayValueV112(autoLabel, customNote) : customNote;
+      const allowOverwrite = (inp !== activeEl) || Boolean(forceFormatKey && k === forceFormatKey);
+      if (allowOverwrite && inp.value !== displayVal) {
+        inp.value = displayVal;
       }
-      inp.classList.toggle('v111-is-saved', hasSaved);
-      inp.title = buildNoteTooltipV111(entry?.truckCode || k, entry);
+      inp.classList.toggle('v112-has-maint-auto', hasMaintAuto);
+      inp.classList.toggle('v111-is-saved', hasCustomSaved);
+      if (inp.parentElement) inp.parentElement.classList.toggle('v112-merged-wrap', hasMaintAuto);
+      inp.title = buildNoteTooltipV111(entry?.truckCode || k, entry, autoLabel);
       const delBtn = inp.parentElement?.querySelector('button[data-maint-note-del]');
-      if (delBtn) delBtn.classList.toggle('hidden', !hasSaved);
+      if (delBtn) delBtn.classList.toggle('hidden', !hasCustomSaved);
     });
+    if (typeof window.syncUnifiedIntlNoteInputsInDomV113 === 'function') {
+      window.syncUnifiedIntlNoteInputsInDomV113(onlyKey);
+    }
   }
   window.syncMaintTruckNoteInputsInDomV111 = syncMaintTruckNoteInputsInDomV111;
+
+  // === v113: محرر ملاحظات موحّد للشاحنات الدولية (ملاحظة واحدة فقط مع دمج حالة الصيانة داخل نفس الحقل عند التواجد بالصيانة) ===
+  let __lastUnifiedIntlSaveSigV113 = { key: '', val: '', ms: 0 };
+
+  function resolveUnifiedIntlCustomNoteV113(truckOrObj, intlFallback = '') {
+    const intlEntry = typeof getSavedIntlTruckNoteEntry === 'function' ? getSavedIntlTruckNoteEntry(truckOrObj) : null;
+    const intlCustom = (intlEntry && intlEntry.explicitClear !== true && intlEntry.hasCustomNote)
+      ? cleanCellStr(intlEntry.note || '')
+      : '';
+    const maintCustom = getMaintTruckCustomNoteTextV111(truckOrObj);
+    let resolved = '';
+    if (intlCustom) resolved = intlCustom;
+    else if (intlFallback && cleanCellStr(intlFallback) !== '-') resolved = cleanCellStr(intlFallback);
+    if (maintCustom) {
+      if (!resolved) resolved = maintCustom;
+      else if (normalizeArabicText(resolved) !== normalizeArabicText(maintCustom) && !normalizeArabicText(resolved).includes(normalizeArabicText(maintCustom))) {
+        resolved = `${resolved} | ${maintCustom}`;
+      }
+    }
+    return {
+      intlEntry,
+      intlCustom,
+      maintCustom,
+      mergedCustom: resolved,
+      hasSavedCustom: Boolean(intlCustom || maintCustom)
+    };
+  }
+
+  function renderUnifiedIntlNoteEditorHtmlV113(truckObj, opts = {}) {
+    if (!truckObj || typeof truckObj !== 'object') return '';
+    const rawCode = cleanCellStr(truckObj.truckCode || '');
+    const displayLabel = (rawCode && rawCode !== '-' && rawCode !== '--')
+      ? rawCode
+      : (cleanCellStr(truckObj.tripNo) || '-');
+    const intlKey = (typeof getIntlTruckNoteStorageKey === 'function' ? getIntlTruckNoteStorageKey(truckObj) : '') || getMaintTruckNoteKeyV111(truckObj);
+    const maintKey = getMaintTruckNoteKeyV111(truckObj);
+    if (!intlKey && !maintKey) return '';
+    const effectiveKey = intlKey || maintKey;
+    const autoLabel = getMaintAutoDisplayLabelV112(truckObj);
+    const resolved = resolveUnifiedIntlCustomNoteV113(truckObj, opts.intlNoteFallback || '');
+    const cleanCustom = autoLabel ? stripAutoMaintLabelV112(resolved.mergedCustom, autoLabel) : resolved.mergedCustom;
+    const hasMaintAuto = Boolean(autoLabel);
+    const hasSavedCustom = Boolean(cleanCustom && (resolved.hasSavedCustom || opts.modalHasCustom));
+    const displayVal = buildMergedNoteDisplayValueV112(autoLabel, cleanCustom);
+    const jsKey = escapeJsAttrStr(effectiveKey);
+    const jsMaintKey = escapeJsAttrStr(maintKey || effectiveKey);
+    const jsLbl = escapeJsAttrStr(displayLabel);
+    const escKey = escMaintNoteHtmlV111(effectiveKey);
+    const escMaintKey = escMaintNoteHtmlV111(maintKey || effectiveKey);
+    const escVal = escMaintNoteHtmlV111(displayVal);
+    const escLbl = escMaintNoteHtmlV111(displayLabel);
+    const escAuto = escMaintNoteHtmlV111(autoLabel);
+    const tipParts = [];
+    if (autoLabel) tipParts.push(`في الصيانة: ${autoLabel.replace(/^🔧\s*/, '')}`);
+    if (cleanCustom) tipParts.push(`ملاحظة (${displayLabel}): ${cleanCustom}${resolved.intlEntry?.updatedBy ? ` — بواسطة: ${resolved.intlEntry.updatedBy}` : ''}`);
+    const escTip = escMaintNoteHtmlV111(tipParts.length
+      ? tipParts.join(' | ')
+      : `تسجيل ملاحظة للشاحنة (${displayLabel}) — وتظهر حالة الصيانة تلقائياً داخل نفس الحقل إذا كانت في الصيانة`);
+    const wrapCls = hasMaintAuto ? 'v111-maint-note-wrap v112-merged-wrap' : 'v111-maint-note-wrap';
+    const inpCls = `allow-user-edit v111-maint-note-input${hasMaintAuto ? ' v112-has-maint-auto' : ''}${hasSavedCustom ? ' v111-is-saved' : ''}`;
+    const metaHtml = (opts.showSavedMeta && hasSavedCustom)
+      ? `<div class="text-[9px] font-extrabold text-emerald-700 mt-0.5 leading-none" data-intl-maint-meta="${escKey}">📌 مرتبطة بالكود (${escLbl})${resolved.intlEntry?.updatedBy ? ` • ${escMaintNoteHtmlV111(resolved.intlEntry.updatedBy)}` : ''}</div>`
+      : '';
+    return `<div class="${wrapCls}">
+      <input type="text" data-intl-maint-note-input="${escKey}" data-intl-maint-mkey="${escMaintKey}" data-intl-maint-auto-label="${escAuto}" value="${escVal}" placeholder="تسجيل ملاحظة (${escLbl})..." title="${escTip}" oninput="updateUnifiedIntlNoteLiveV113('${jsKey}', '${jsMaintKey}', '${jsLbl}', this.value, this)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveUnifiedIntlNoteV113('${jsKey}', '${jsMaintKey}', '${jsLbl}', this.value, this, true, false);}" onchange="saveUnifiedIntlNoteV113('${jsKey}', '${jsMaintKey}', '${jsLbl}', this.value, this, false, false)" class="${inpCls}" />
+      <button type="button" onclick="saveUnifiedIntlNoteFromBtnV113('${jsKey}', '${jsMaintKey}', '${jsLbl}', this)" title="حفظ الملاحظة وربطها بكود الشاحنة (${escLbl})" class="allow-user-edit v111-maint-note-save-btn">💾</button>
+      <button type="button" data-intl-maint-note-del="${escKey}" onclick="deleteUnifiedIntlNoteV113('${jsKey}', '${jsMaintKey}', '${jsLbl}', this)" title="حذف الملاحظة للشاحنة (${escLbl})" class="allow-user-edit v111-maint-note-del-btn ${hasSavedCustom ? '' : 'hidden'}">🗑️</button>
+    </div>${metaHtml}`;
+  }
+  window.renderUnifiedIntlNoteEditorHtmlV113 = renderUnifiedIntlNoteEditorHtmlV113;
+
+  function syncUnifiedIntlNoteInputsInDomV113(onlyKey = '', forceFormatKey = '') {
+    const activeEl = document.activeElement;
+    document.querySelectorAll('input[data-intl-maint-note-input]').forEach(inp => {
+      const k = inp.getAttribute('data-intl-maint-note-input') || '';
+      const mk = inp.getAttribute('data-intl-maint-mkey') || k;
+      if (!k || (onlyKey && k !== onlyKey && mk !== onlyKey)) return;
+      const autoLabel = getMaintAutoDisplayLabelV112(mk || k);
+      inp.setAttribute('data-intl-maint-auto-label', autoLabel);
+      const intlEntry = state.intlTruckNotes?.[k] || null;
+      const maintEntry = state.maintTruckNotes?.[mk] || null;
+      const intlCustom = (intlEntry && intlEntry.explicitClear !== true && intlEntry.hasCustomNote) ? cleanCellStr(intlEntry.note || '') : '';
+      const maintCustom = (maintEntry && maintEntry.explicitClear !== true && maintEntry.hasCustomNote) ? cleanCellStr(maintEntry.note || '') : '';
+      let mergedCustom = intlCustom;
+      if (maintCustom) {
+        if (!mergedCustom) mergedCustom = maintCustom;
+        else if (normalizeArabicText(mergedCustom) !== normalizeArabicText(maintCustom) && !normalizeArabicText(mergedCustom).includes(normalizeArabicText(maintCustom))) {
+          mergedCustom = `${mergedCustom} | ${maintCustom}`;
+        }
+      }
+      const cleanCustom = autoLabel ? stripAutoMaintLabelV112(mergedCustom, autoLabel) : mergedCustom;
+      const hasMaintAuto = Boolean(autoLabel);
+      const hasSavedCustom = Boolean(cleanCustom);
+      const displayVal = buildMergedNoteDisplayValueV112(autoLabel, cleanCustom);
+      const allowOverwrite = (inp !== activeEl) || Boolean(forceFormatKey && (k === forceFormatKey || mk === forceFormatKey));
+      if (allowOverwrite && inp.value !== displayVal) {
+        inp.value = displayVal;
+      }
+      inp.classList.toggle('v112-has-maint-auto', hasMaintAuto);
+      inp.classList.toggle('v111-is-saved', hasSavedCustom);
+      if (inp.parentElement) inp.parentElement.classList.toggle('v112-merged-wrap', hasMaintAuto);
+      const tipParts = [];
+      if (autoLabel) tipParts.push(`في الصيانة: ${autoLabel.replace(/^🔧\s*/, '')}`);
+      const lbl = cleanCellStr(intlEntry?.truckCode || maintEntry?.truckCode || k);
+      if (cleanCustom) tipParts.push(`ملاحظة (${lbl}): ${cleanCustom}`);
+      inp.title = tipParts.length
+        ? tipParts.join(' | ')
+        : `تسجيل ملاحظة للشاحنة (${lbl}) — وتظهر حالة الصيانة تلقائياً داخل نفس الحقل إذا كانت في الصيانة`;
+      const delBtn = inp.parentElement?.querySelector('button[data-intl-maint-note-del]');
+      if (delBtn) delBtn.classList.toggle('hidden', !hasSavedCustom);
+    });
+  }
+  window.syncUnifiedIntlNoteInputsInDomV113 = syncUnifiedIntlNoteInputsInDomV113;
+
+  window.updateUnifiedIntlNoteLiveV113 = function (intlKey, maintKey, truckCodeLabel, val, inputEl = null) {
+    const k = cleanCellStr(intlKey) || getIntlTruckNoteStorageKey(truckCodeLabel);
+    if (!k) return;
+    window.__lastTypingActivityMs = Date.now();
+    const autoLabel = (inputEl && inputEl.getAttribute('data-intl-maint-auto-label')) || getMaintAutoDisplayLabelV112(maintKey || k);
+    const customVal = autoLabel ? stripAutoMaintLabelV112(val, autoLabel) : String(val ?? '').trim();
+    const prevIntl = state.intlTruckNotes?.[k] || null;
+    const hadStored = Boolean(prevIntl && prevIntl.hasCustomNote && !prevIntl.explicitClear && cleanCellStr(prevIntl.note));
+    if (autoLabel && customVal === '' && !hadStored) {
+      if (inputEl) {
+        inputEl.classList.remove('v111-is-saved');
+        const delBtn = inputEl.parentElement?.querySelector('button[data-intl-maint-note-del]');
+        if (delBtn) delBtn.classList.add('hidden');
+      }
+      return;
+    }
+    if (typeof window.updateIntlTruckNoteLive === 'function') {
+      window.updateIntlTruckNoteLive(k, truckCodeLabel, customVal);
+    }
+    if (inputEl) {
+      inputEl.classList.toggle('v111-is-saved', customVal !== '');
+      const delBtn = inputEl.parentElement?.querySelector('button[data-intl-maint-note-del]');
+      if (delBtn) delBtn.classList.toggle('hidden', customVal === '');
+    }
+  };
+
+  window.saveUnifiedIntlNoteV113 = async function (intlKey, maintKey, truckCodeLabel, val, triggerEl = null, forceToast = false, isExplicitDelete = false) {
+    const k = cleanCellStr(intlKey) || getIntlTruckNoteStorageKey(truckCodeLabel);
+    const mk = cleanCellStr(maintKey) || getMaintTruckNoteKeyV111(truckCodeLabel) || k;
+    if (!k) return;
+    const inpEl = triggerEl?.tagName === 'INPUT'
+      ? triggerEl
+      : triggerEl?.parentElement?.querySelector('input[data-intl-maint-note-input]');
+    const autoLabel = (inpEl && inpEl.getAttribute('data-intl-maint-auto-label')) || getMaintAutoDisplayLabelV112(mk || k);
+    const cleanVal = autoLabel ? stripAutoMaintLabelV112(val, autoLabel) : String(val ?? '').trim();
+    const lbl = (truckCodeLabel && truckCodeLabel !== '-') ? truckCodeLabel : k;
+    const prevIntl = state.intlTruckNotes?.[k] || null;
+    const prevMaint = state.maintTruckNotes?.[mk] || null;
+    const hadStoredAny = Boolean(
+      (prevIntl && prevIntl.hasCustomNote && !prevIntl.explicitClear && cleanCellStr(prevIntl.note)) ||
+      (prevMaint && prevMaint.hasCustomNote && !prevMaint.explicitClear && cleanCellStr(prevMaint.note))
+    );
+
+    if (autoLabel && cleanVal === '' && !isExplicitDelete && !hadStoredAny) {
+      syncUnifiedIntlNoteInputsInDomV113(k, forceToast ? k : '');
+      if (forceToast) {
+        showToast(`ℹ️ الشاحنة (${lbl}) مسجلة تلقائياً في (${autoLabel.replace(/^🔧\s*/, '')}) — اكتب ملاحظة إضافية لحفظها معها`);
+      }
+      return;
+    }
+
+    const now = Date.now();
+    if (!forceToast && !isExplicitDelete && __lastUnifiedIntlSaveSigV113.key === k && __lastUnifiedIntlSaveSigV113.val === cleanVal && (now - __lastUnifiedIntlSaveSigV113.ms) < 500) {
+      return;
+    }
+    __lastUnifiedIntlSaveSigV113 = { key: k, val: cleanVal, ms: now };
+
+    if (isExplicitDelete && mk && state.maintTruckNotes?.[mk]?.hasCustomNote) {
+      state.maintTruckNotes[mk] = {
+        ...state.maintTruckNotes[mk],
+        note: '',
+        hasCustomNote: false,
+        explicitClear: true,
+        updatedAt: now,
+        updatedBy: state.currentUser?.fullName || state.currentUser?.username || 'user'
+      };
+      if (typeof window.bumpCloudFieldStampV94 === 'function') {
+        window.bumpCloudFieldStampV94(['maintTruckNotes']);
+      }
+      await dbSet(STORAGE_KEYS.MAINT_TRUCK_NOTES, state.maintTruckNotes);
+    }
+
+    if (typeof window.saveIntlTruckNoteByCode === 'function') {
+      await window.saveIntlTruckNoteByCode(k, truckCodeLabel, cleanVal);
+    }
+    syncUnifiedIntlNoteInputsInDomV113(k, (forceToast || isExplicitDelete) ? k : '');
+    if (isExplicitDelete && autoLabel) {
+      showToast(`🗑️ تم حذف الملاحظة الإضافية للشاحنة (${lbl}) مع بقاء حالة الصيانة (${autoLabel.replace(/^🔧\s*/, '')})`);
+    }
+  };
+
+  window.saveUnifiedIntlNoteFromBtnV113 = function (intlKey, maintKey, truckCodeLabel, btnEl) {
+    const inp = btnEl?.parentElement?.querySelector('input[data-intl-maint-note-input]');
+    const val = inp ? inp.value : '';
+    window.saveUnifiedIntlNoteV113(intlKey, maintKey, truckCodeLabel, val, inp || btnEl, true, false);
+  };
+
+  window.deleteUnifiedIntlNoteV113 = function (intlKey, maintKey, truckCodeLabel, btnEl) {
+    const k = cleanCellStr(intlKey) || getIntlTruckNoteStorageKey(truckCodeLabel);
+    const mk = cleanCellStr(maintKey) || getMaintTruckNoteKeyV111(truckCodeLabel) || k;
+    if (!k) return;
+    const inp = btnEl?.parentElement?.querySelector('input[data-intl-maint-note-input]');
+    const autoLabel = (inp && inp.getAttribute('data-intl-maint-auto-label')) || getMaintAutoDisplayLabelV112(mk || k);
+    const hadStored = Boolean(
+      (state.intlTruckNotes?.[k]?.hasCustomNote && !state.intlTruckNotes?.[k]?.explicitClear) ||
+      (state.maintTruckNotes?.[mk]?.hasCustomNote && !state.maintTruckNotes?.[mk]?.explicitClear)
+    );
+    const typedCustom = inp ? (autoLabel ? stripAutoMaintLabelV112(inp.value, autoLabel) : inp.value.trim()) : '';
+    if (inp) inp.value = autoLabel || '';
+    if (!hadStored && !typedCustom) return;
+    window.saveUnifiedIntlNoteV113(k, mk, truckCodeLabel, '', inp || btnEl, true, true);
+  };
 
   window.updateMaintTruckNoteLiveV111 = function (noteKey, truckCodeLabel, val, inputEl = null) {
     const k = cleanCellStr(noteKey) || getMaintTruckNoteKeyV111(truckCodeLabel);
     if (!k) return;
     if (!state.maintTruckNotes || typeof state.maintTruckNotes !== 'object') state.maintTruckNotes = {};
     window.__lastTypingActivityMs = Date.now();
-    const cleanVal = String(val ?? '').trim();
+    const shouldMerge = Boolean(inputEl && inputEl.getAttribute('data-maint-merge') === '1');
+    const autoLabel = (inputEl && inputEl.getAttribute('data-maint-auto-label')) || (shouldMerge ? getMaintAutoDisplayLabelV112(k) : '');
+    const customVal = autoLabel ? stripAutoMaintLabelV112(val, autoLabel) : String(val ?? '').trim();
+    const prev = state.maintTruckNotes[k] || {};
+    const hadStoredCustom = Boolean(prev.hasCustomNote && !prev.explicitClear && cleanCellStr(prev.note));
+    if (autoLabel && customVal === '' && !hadStoredCustom) {
+      if (inputEl) {
+        inputEl.classList.remove('v111-is-saved');
+        const delBtn = inputEl.parentElement?.querySelector('button[data-maint-note-del]');
+        if (delBtn) delBtn.classList.add('hidden');
+      }
+      return;
+    }
     const nowMs = Date.now();
     const author = state.currentUser?.fullName || state.currentUser?.username || 'user';
-    const prev = state.maintTruckNotes[k] || {};
     state.maintTruckNotes[k] = {
       ...prev,
       truckCode: (truckCodeLabel && truckCodeLabel !== '-') ? cleanCellStr(truckCodeLabel) : (prev.truckCode || k),
-      note: cleanVal,
-      hasCustomNote: cleanVal !== '',
-      explicitClear: cleanVal === '',
+      note: customVal,
+      hasCustomNote: customVal !== '',
+      explicitClear: customVal === '',
       updatedBy: author,
       updatedAt: nowMs
     };
     if (inputEl) {
-      inputEl.classList.toggle('v111-is-saved', cleanVal !== '');
+      inputEl.classList.toggle('v111-is-saved', customVal !== '');
       const delBtn = inputEl.parentElement?.querySelector('button[data-maint-note-del]');
-      if (delBtn) delBtn.classList.toggle('hidden', cleanVal === '');
+      if (delBtn) delBtn.classList.toggle('hidden', customVal === '');
     }
     try {
       localStorage.setItem(STORAGE_KEYS.MAINT_TRUCK_NOTES, JSON.stringify(state.maintTruckNotes));
@@ -28853,14 +29162,31 @@ initV81SequentialWa();
   window.saveMaintTruckNoteByCodeV111 = async function (noteKey, truckCodeLabel, val, triggerEl = null, forceToast = false, isExplicitDelete = false) {
     const k = cleanCellStr(noteKey) || getMaintTruckNoteKeyV111(truckCodeLabel);
     if (!k) return;
-    const cleanVal = String(val ?? '').trim();
+    const inpEl = triggerEl?.tagName === 'INPUT'
+      ? triggerEl
+      : triggerEl?.parentElement?.querySelector('input[data-maint-note-input]');
+    const shouldMerge = Boolean(inpEl && inpEl.getAttribute('data-maint-merge') === '1');
+    const autoLabel = (inpEl && inpEl.getAttribute('data-maint-auto-label')) || (shouldMerge ? getMaintAutoDisplayLabelV112(k) : '');
+    const cleanVal = autoLabel ? stripAutoMaintLabelV112(val, autoLabel) : String(val ?? '').trim();
+    const prev = state.maintTruckNotes?.[k] || null;
+    const hadStoredCustom = Boolean(prev && prev.hasCustomNote && !prev.explicitClear && cleanCellStr(prev.note));
+    const lbl = (truckCodeLabel && truckCodeLabel !== '-') ? truckCodeLabel : k;
+
+    if (autoLabel && cleanVal === '' && !isExplicitDelete && !hadStoredCustom) {
+      syncMaintTruckNoteInputsInDomV111(k, forceToast ? k : '');
+      if (forceToast) {
+        showToast(`ℹ️ الشاحنة (${lbl}) مسجلة تلقائياً في (${autoLabel.replace(/^🔧\s*/, '')}) — اكتب ملاحظة إضافية لحفظها معها`);
+      }
+      return;
+    }
+
     const now = Date.now();
     if (!forceToast && !isExplicitDelete && __lastMaintNoteSaveSigV111.key === k && __lastMaintNoteSaveSigV111.val === cleanVal && (now - __lastMaintNoteSaveSigV111.ms) < 500) {
       return;
     }
     __lastMaintNoteSaveSigV111 = { key: k, val: cleanVal, ms: now };
 
-    window.updateMaintTruckNoteLiveV111(k, truckCodeLabel, cleanVal, triggerEl?.tagName === 'INPUT' ? triggerEl : null);
+    window.updateMaintTruckNoteLiveV111(k, truckCodeLabel, cleanVal, inpEl || null);
     const isCleared = cleanVal === '';
     if (state.maintTruckNotes[k]) {
       state.maintTruckNotes[k].explicitClear = isCleared;
@@ -28873,16 +29199,17 @@ initV81SequentialWa();
     }
     window.__userNotePendingSync = true;
     await dbSet(STORAGE_KEYS.MAINT_TRUCK_NOTES, state.maintTruckNotes);
-    syncMaintTruckNoteInputsInDomV111(k);
+    syncMaintTruckNoteInputsInDomV111(k, (forceToast || isExplicitDelete) ? k : '');
     if (typeof persistActiveDataset === 'function') {
       await persistActiveDataset(true);
     }
     const toastNow = Date.now();
     if (forceToast || isExplicitDelete || (toastNow - __lastMaintNoteToastMsV111) > 400) {
       __lastMaintNoteToastMsV111 = toastNow;
-      const lbl = (truckCodeLabel && truckCodeLabel !== '-') ? truckCodeLabel : k;
       if (isCleared) {
-        showToast(`🗑️ تم حذف ملاحظة الصيانة للشاحنة (${lbl})`);
+        showToast(autoLabel
+          ? `🗑️ تم حذف الملاحظة الإضافية للشاحنة (${lbl}) مع بقاء حالة الصيانة (${autoLabel.replace(/^🔧\s*/, '')})`
+          : `🗑️ تم حذف ملاحظة الصيانة للشاحنة (${lbl})`);
       } else {
         showToast(`✅ تم حفظ ملاحظة الصيانة للشاحنة (${lbl}) وتثبيتها للجميع`);
       }
@@ -28899,10 +29226,12 @@ initV81SequentialWa();
     const k = cleanCellStr(noteKey) || getMaintTruckNoteKeyV111(truckCodeLabel);
     if (!k) return;
     const inp = btnEl?.parentElement?.querySelector('input[data-maint-note-input]');
+    const shouldMerge = Boolean(inp && inp.getAttribute('data-maint-merge') === '1');
+    const autoLabel = (inp && inp.getAttribute('data-maint-auto-label')) || (shouldMerge ? getMaintAutoDisplayLabelV112(k) : '');
     const hadStored = Boolean(state.maintTruckNotes?.[k]?.hasCustomNote && !state.maintTruckNotes?.[k]?.explicitClear);
-    const hadTyped = Boolean(inp && inp.value.trim() !== '');
-    if (inp) inp.value = '';
-    if (!hadStored && !hadTyped) return;
+    const typedCustom = inp ? (autoLabel ? stripAutoMaintLabelV112(inp.value, autoLabel) : inp.value.trim()) : '';
+    if (inp) inp.value = autoLabel || '';
+    if (!hadStored && !typedCustom) return;
     window.saveMaintTruckNoteByCodeV111(k, truckCodeLabel, '', inp || btnEl, true, true);
   };
 
@@ -28991,6 +29320,7 @@ initV81SequentialWa();
     window.renderMaintenanceSection = function () {
       const res = prevRenderMaintV111.apply(this, arguments);
       injectMaintNoteColIntoMaintenanceTablesV111();
+      syncMaintTruckNoteInputsInDomV111();
       return res;
     };
   }
