@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v113-20261227" />
+<meta name="albassami-build-id" content="v118-20261227" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2428,7 +2428,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v113-20261227 — إخفاء حقل الملاحظة المكرر للشاحنات الدولية ودمج حالة الصيانة داخل نفس حقل الملاحظات</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v118-20261227 — إخفاء تاريخ آخر وصول من العرض في عمود ساعة التوقف بالفرع مع المحافظة على جميع الأكواد والبيانات</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -15613,7 +15613,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v36.html / v113</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v41.html / v118</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -15677,7 +15677,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v113-20261227</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v118-20261227</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -15769,7 +15769,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v113-20261227';
+    const CURRENT_BUILD_ID = 'v118-20261227';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -17827,7 +17827,9 @@ return `<tr style="background-color:${rowBg};">
             <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:center;font-weight:700;color:#0f172a;white-space:nowrap;">${escapeEmailHtml(c.destBranch || '-')}<\/td>
             <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:center;font-weight:800;color:${subtitleColor};white-space:nowrap;" dir="ltr">${escapeEmailHtml(expStr)}<\/td>
             <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:right;font-weight:700;color:#1e293b;">${escapeEmailHtml(c.model || '-')}<\/td>
+            <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:center;font-weight:700;color:#334155;white-space:nowrap;">${escapeEmailHtml(c.sizeRaw || '-')}<\/td>
             <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:center;font-weight:800;color:#0f172a;white-space:nowrap;">${escapeEmailHtml(c.plateNo || '-')}<\/td>
+            <td style="border:1px solid #cbd5e1;padding:7px 10px;text-align:center;font-weight:800;color:#0f172a;white-space:nowrap;font-family:Consolas,'Courier New',monospace;font-size:11.5px;letter-spacing:0.3px;" dir="ltr">${escapeEmailHtml(c.chassisNo || '-')}<\/td>
           <\/tr>`;
 }).join('');
 return `
@@ -17845,7 +17847,9 @@ return `
                   <th style="border:1px solid #64748b;padding:8px 10px;text-align:center;">فرع الوصول<\/th>
                   <th style="border:1px solid #64748b;padding:8px 10px;text-align:center;">تاريخ الوصول المتوقع للعميل<\/th>
                   <th style="border:1px solid #64748b;padding:8px 10px;text-align:right;">موديل السيارة<\/th>
+                  <th style="border:1px solid #64748b;padding:8px 10px;text-align:center;white-space:nowrap;">حجم السيارة<\/th>
                   <th style="border:1px solid #64748b;padding:8px 10px;text-align:center;">رقم اللوحة<\/th>
+                  <th style="border:1px solid #64748b;padding:8px 10px;text-align:center;white-space:nowrap;">رقم الهيكل<\/th>
                 <\/tr>
               <\/thead>
               <tbody>
@@ -17858,12 +17862,12 @@ function buildPlainCarsTableLines(sectionTitle, carsArr) {
 if (!carsArr || !carsArr.length) return [];
 const lines = [
 `■ ${sectionTitle} (${carsArr.length} سيارة):`,
-`م | رقم السجل | اسم العميل | فرع التحميل | فرع الوصول | تاريخ الوصول المتوقع للعميل | موديل السيارة | رقم اللوحة`,
-`---------------------------------------------------------------------------------------------------------`
+`م | رقم السجل | اسم العميل | فرع التحميل | فرع الوصول | تاريخ الوصول المتوقع للعميل | موديل السيارة | حجم السيارة | رقم اللوحة | رقم الهيكل`,
+`---------------------------------------------------------------------------------------------------------------------------------------`
 ];
 carsArr.forEach((c, idx) => {
 lines.push(
-`${idx + 1} | ${c.recordNo || '-'} | ${c.customerName || '-'} | ${c.loadBranch || '-'} | ${c.destBranch || '-'} | ${formatDateYMD(c.expectedDate)} | ${c.model || '-'} | ${c.plateNo || '-'}`
+`${idx + 1} | ${c.recordNo || '-'} | ${c.customerName || '-'} | ${c.loadBranch || '-'} | ${c.destBranch || '-'} | ${formatDateYMD(c.expectedDate)} | ${c.model || '-'} | ${c.sizeRaw || '-'} | ${c.plateNo || '-'} | ${c.chassisNo || '-'}`
 );
 });
 lines.push('');
@@ -17913,15 +17917,27 @@ const combinedCars = [...delayedList, ...nearList];
 const targetInfo = resolveBranchEmailTargets(branchName, combinedCars);
 const brTitle = targetInfo.branchLabel;
 const regText = targetInfo.regionLabel ? ` (${targetInfo.regionLabel})` : '';
-const refDateStr = state.refDate || '';
-let subject = '';
-if (includeDelayed && includeNear) {
-subject = `متابعة السيارات المتأخرة والتي شارفت على التأخير — فرع ${brTitle} (${refDateStr})`;
-} else if (includeDelayed) {
-subject = `متابعة السيارات المتأخرة بالفرع — فرع ${brTitle} (${refDateStr})`;
-} else {
-subject = `متابعة السيارات التي شارفت على التأخير (48 ساعة) — فرع ${brTitle} (${refDateStr})`;
+const carsMetaV114 = state.fileMeta?.cars;
+let uploadDateStr = '';
+if (carsMetaV114 && !carsMetaV114.cleared && Number(carsMetaV114.uploadedAtMs) > 0) {
+const dtU = new Date(Number(carsMetaV114.uploadedAtMs));
+if (!isNaN(dtU.getTime())) uploadDateStr = formatDateYMD(dtU);
 }
+if (!uploadDateStr && carsMetaV114 && !carsMetaV114.cleared && carsMetaV114.uploadedAt) {
+const mU = String(carsMetaV114.uploadedAt).match(/(\d{4}-\d{2}-\d{2})/);
+if (mU) uploadDateStr = mU[1];
+}
+if (!uploadDateStr && Number(state.fileMeta?.lastUploadMs) > 0) {
+const dtL = new Date(Number(state.fileMeta.lastUploadMs));
+if (!isNaN(dtL.getTime())) uploadDateStr = formatDateYMD(dtL);
+}
+if (!uploadDateStr && typeof getLatestExcelUploadStamp === 'function') {
+const latestSt = getLatestExcelUploadStamp();
+const mL = String(latestSt || '').match(/(\d{4}-\d{2}-\d{2})/);
+if (mL) uploadDateStr = mL[1];
+}
+if (!uploadDateStr) uploadDateStr = state.refDate || '';
+const subject = `متابعة وإنهاء السجلات المعلقة للسيارات - فرع ${brTitle} (${uploadDateStr})`;
 const delayedHtmlTable = includeDelayed
 ? buildHtmlCarsTableSection(
 includeNear && nearList.length ? `أولاً: جدول السيارات المتأخرة — فرع ${brTitle}` : `جدول السيارات المتأخرة — فرع ${brTitle}`,
@@ -17953,34 +17969,53 @@ const summaryBadgesHtml = `
 const openDocTag = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><\/head><body dir="rtl" style="margin:0;padding:16px;background-color:#ffffff;color:#0f172a;font-family:\'Cairo\',\'Segoe UI\',Tahoma,Arial,sans-serif;direction:rtl;text-align:right;">';
 const closeDocTag = '<\/body><\/html>';
 const htmlInnerBody = `
-  <div dir="rtl" style="max-width:980px;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;text-align:right;">
+  <div dir="rtl" style="max-width:1140px;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;text-align:right;">
     <div style="border-bottom:3px solid #009e49;padding-bottom:10px;margin-bottom:14px;">
       <div style="font-size:16px;font-weight:900;color:#0f172a;">مجموعة أعمال البسامي الدولية — قطاع نقل السيارات (إدارة التشغيل)<\/div>
-      <div style="font-size:12px;font-weight:700;color:#009e49;margin-top:2px;">بيان متابعة فرع (${escapeEmailHtml(brTitle)}) للسيارات المتأخرة والتي شارفت على التأخير | التاريخ: ${escapeEmailHtml(refDateStr)}<\/div>
+      <div style="font-size:12px;font-weight:700;color:#009e49;margin-top:2px;">متابعة وإنهاء السجلات المعلقة للسيارات - فرع ${escapeEmailHtml(brTitle)} (<span dir="ltr">${escapeEmailHtml(uploadDateStr)}<\/span>)<\/div>
     <\/div>
-    <p style="margin:0 0 6px 0;font-size:13.5px;font-weight:800;color:#0f172a;">السلام عليكم ورحمة الله وبركاته،<\/p>
-    <p style="margin:0 0 10px 0;font-size:13.5px;font-weight:800;color:#0f172a;">السادة / مشرفي وإدارة فرع <span style="color:#009e49;">${escapeEmailHtml(brTitle)}${escapeEmailHtml(regText)}<\/span> المحترمين،<\/p>
-    <p style="margin:0 0 8px 0;font-size:12.5px;color:#334155;font-weight:700;">نرفق لكم جدول المتابعة الخاص بالسيارات المسجلة لدى فرعكم (${escapeEmailHtml(brTitle)}) فقط حتى تاريخ (${escapeEmailHtml(refDateStr)}) لسرعة التحميل والشحن:<\/p>
+    <p style="margin:0 0 10px 0;font-size:13.5px;font-weight:800;color:#0f172a;">السلام عليكم ورحمة الله وبركاته،<\/p>
+    <table dir="rtl" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;max-width:620px;margin:0 0 10px 0;font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;font-size:13.5px;font-weight:800;color:#0f172a;">
+      <tr>
+        <td style="padding:3px 0;text-align:right;">الأستاذة/ أحلام الشهري — مديرة إدارة الفروع<\/td>
+        <td style="padding:3px 16px 3px 0;text-align:left;white-space:nowrap;">المحترمة<\/td>
+      <\/tr>
+      <tr>
+        <td style="padding:3px 0;text-align:right;">السيد/ مشرف فرع <span style="color:#009e49;">${escapeEmailHtml(brTitle)}${escapeEmailHtml(regText)}<\/span><\/td>
+        <td style="padding:3px 16px 3px 0;text-align:left;white-space:nowrap;">المحترم<\/td>
+      <\/tr>
+    <\/table>
+    <p style="margin:4px 0 10px 0;font-size:13.5px;font-weight:800;color:#0f172a;">تحية طيبة وبعد،<\/p>
+    <p style="margin:0 0 8px 0;font-size:12.5px;color:#334155;font-weight:700;line-height:1.7;">نرفق لكم جدول المتابعة الخاص بالسيارات المسجلة لدى فرعكم (${escapeEmailHtml(brTitle)}) فقط، حتى تاريخ (<span dir="ltr">${escapeEmailHtml(uploadDateStr)}<\/span>)، وذلك لسرعة المتابعة وإنهاء السجلات المعلقة على النظام (إما بالترحيل أو الحذف):<\/p>
     ${summaryBadgesHtml}
     ${delayedHtmlTable}
     ${nearHtmlTable}
     ${(!delayedList.length && !nearList.length) ? `<div style="padding:12px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12.5px;font-weight:700;">لا توجد سيارات متأخرة أو شارفت على التأخير مسجلة حالياً على هذا الفرع.<\/div>` : ''}
-    <p style="margin:16px 0 6px 0;font-size:13px;font-weight:800;color:#0f172a;">نأمل التكرم بسرعة شحن السيارات الخاصة بفرعكم والموضحة أعلاه وإفادتنا بما تم.<\/p>
-    <p style="margin:0;font-size:12px;font-weight:800;color:#475569;">مع تحيات إدارة التشغيل — قطاع نقل السيارات | مجموعة أعمال البسامي الدولية<\/p>
+    <p style="margin:16px 0 6px 0;font-size:13px;font-weight:800;color:#0f172a;">نأمل التكرم بسرعة معالجة وضع السجلات الخاصة بفرعكم والموضحة أعلاه وإفادتنا بما تم.<\/p>
+    <p style="margin:0 0 12px 0;font-size:13px;font-weight:800;color:#0f172a;">شاكرين ومقدرين حسن تعاونكم واهتمامكم الدائم.<\/p>
+    <p style="margin:0;font-size:12px;font-weight:800;color:#475569;line-height:1.7;">مع تحيات إدارة التشغيل — قطاع نقل السيارات<br /> | مجموعة أعمال البسامي الدولية<\/p>
   <\/div>`;
 const htmlContent = openDocTag + htmlInnerBody + closeDocTag;
 const introLines = [
 `السلام عليكم ورحمة الله وبركاته،`,
-`السادة / مشرفي وإدارة فرع ${brTitle}${regText} المحترمين،`,
 ``,
-`نرفق لكم بيان متابعة السيارات الخاصة بفرعكم (${brTitle}) حتى تاريخ (${refDateStr}):`
+`الأستاذة/ أحلام الشهري — مديرة إدارة الفروع               المحترمة`,
+``,
+`السيد/ مشرف فرع ${brTitle}${regText}          المحترم`,
+``,
+`تحية طيبة وبعد،`,
+``,
+`نرفق لكم جدول المتابعة الخاص بالسيارات المسجلة لدى فرعكم (${brTitle}) فقط، حتى تاريخ (${uploadDateStr})، وذلك لسرعة المتابعة وإنهاء السجلات المعلقة على النظام (إما بالترحيل أو الحذف):`
 ];
 if (includeDelayed) introLines.push(`• السيارات المتأخرة بفرع ${brTitle}: ${delayedList.length} سيارة`);
 if (includeNear) introLines.push(`• السيارات التي شارفت على التأخير (48 ساعة) بفرع ${brTitle}: ${nearList.length} سيارة`);
 introLines.push('');
 const outroLines = [
-`نأمل التكرم بسرعة الشحن والمتابعة والإفادة.`,
-`مع تحيات إدارة التشغيل — قطاع نقل السيارات (مجموعة أعمال البسامي الدولية)`
+`نأمل التكرم بسرعة معالجة وضع السجلات الخاصة بفرعكم والموضحة أعلاه وإفادتنا بما تم.`,
+`شاكرين ومقدرين حسن تعاونكم واهتمامكم الدائم.`,
+``,
+`مع تحيات إدارة التشغيل — قطاع نقل السيارات`,
+` | مجموعة أعمال البسامي الدولية`
 ];
 const fullPlainLines = [
 ...introLines,
@@ -17992,24 +18027,24 @@ const fullPlainText = fullPlainLines.join('\r\n');
 const allRowsWithSection = [];
 if (includeDelayed && delayedList.length) {
 allRowsWithSection.push({ isHeader: true, text: `■ جدول السيارات المتأخرة — فرع ${brTitle} (${delayedList.length} سيارة):` });
-allRowsWithSection.push({ isHeader: true, text: `م | رقم السجل | اسم العميل | فرع التحميل | فرع الوصول | تاريخ الوصول المتوقع للعميل | موديل السيارة | رقم اللوحة` });
-allRowsWithSection.push({ isHeader: true, text: `---------------------------------------------------------------------------------------------------------` });
+allRowsWithSection.push({ isHeader: true, text: `م | رقم السجل | اسم العميل | فرع التحميل | فرع الوصول | تاريخ الوصول المتوقع للعميل | موديل السيارة | حجم السيارة | رقم اللوحة | رقم الهيكل` });
+allRowsWithSection.push({ isHeader: true, text: `---------------------------------------------------------------------------------------------------------------------------------------` });
 delayedList.forEach((c, idx) => {
 allRowsWithSection.push({
 isHeader: false,
-text: `${idx + 1} | ${c.recordNo || '-'} | ${c.customerName || '-'} | ${c.loadBranch || '-'} | ${c.destBranch || '-'} | ${formatDateYMD(c.expectedDate)} | ${c.model || '-'} | ${c.plateNo || '-'}`
+text: `${idx + 1} | ${c.recordNo || '-'} | ${c.customerName || '-'} | ${c.loadBranch || '-'} | ${c.destBranch || '-'} | ${formatDateYMD(c.expectedDate)} | ${c.model || '-'} | ${c.sizeRaw || '-'} | ${c.plateNo || '-'} | ${c.chassisNo || '-'}`
 });
 });
 allRowsWithSection.push({ isHeader: true, text: `` });
 }
 if (includeNear && nearList.length) {
 allRowsWithSection.push({ isHeader: true, text: `■ جدول السيارات التي شارفت على التأخير — فرع ${brTitle} (${nearList.length} سيارة):` });
-allRowsWithSection.push({ isHeader: true, text: `م | رقم السجل | اسم العميل | فرع التحميل | فرع الوصول | تاريخ الوصول المتوقع للعميل | موديل السيارة | رقم اللوحة` });
-allRowsWithSection.push({ isHeader: true, text: `---------------------------------------------------------------------------------------------------------` });
+allRowsWithSection.push({ isHeader: true, text: `م | رقم السجل | اسم العميل | فرع التحميل | فرع الوصول | تاريخ الوصول المتوقع للعميل | موديل السيارة | حجم السيارة | رقم اللوحة | رقم الهيكل` });
+allRowsWithSection.push({ isHeader: true, text: `---------------------------------------------------------------------------------------------------------------------------------------` });
 nearList.forEach((c, idx) => {
 allRowsWithSection.push({
 isHeader: false,
-text: `${idx + 1} | ${c.recordNo || '-'} | ${c.customerName || '-'} | ${c.loadBranch || '-'} | ${c.destBranch || '-'} | ${formatDateYMD(c.expectedDate)} | ${c.model || '-'} | ${c.plateNo || '-'}`
+text: `${idx + 1} | ${c.recordNo || '-'} | ${c.customerName || '-'} | ${c.loadBranch || '-'} | ${c.destBranch || '-'} | ${formatDateYMD(c.expectedDate)} | ${c.model || '-'} | ${c.sizeRaw || '-'} | ${c.plateNo || '-'} | ${c.chassisNo || '-'}`
 });
 });
 }
@@ -18035,7 +18070,7 @@ fullPlainText,
 gmailUrl: buildFittedBodyForMaxUrlLength(gmailPrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200, brTitle),
 outlook365Url: buildFittedBodyForMaxUrlLength(outlook365Prefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200, brTitle),
 outlookLiveUrl: buildFittedBodyForMaxUrlLength(outlookLivePrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 6200, brTitle),
-mailtoUrl: buildFittedBodyForMaxUrlLength(mailtoPrefix, introLines, outroLines, allRowsWithSection, combinedCars.length, 1900, brTitle)
+mailtoUrl: buildFittedBodyForMaxUrlLength(mailtoPrefix, [`السلام عليكم،`, `متابعة فرع ${brTitle} (${uploadDateStr}).`, ``], [], [], combinedCars.length, 1900, brTitle)
 };
 }
 
@@ -28277,7 +28312,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v113-20261227';
+  const CURRENT_BUILD_V96 = 'v118-20261227';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -29354,5 +29389,417 @@ initV81SequentialWa();
   }
 })();
 </script>
+<style id="albassami-v116-compact-single-line-tables-styles">
+@media screen {
+  /* =====================================================================
+     (1) نافذة تفاصيل الشاحنات الدولية (#intl-page-detail-section):
+         تصغير متوازن وعرض جميع بيانات كل صف في سطر واحد مرتب وواضح
+     ===================================================================== */
+  #intl-page-detail-section.albassami-floating-window:not(.hidden):not(.is-win-minimized) {
+    width: min(1920px, calc(100vw - 10px)) !important;
+  }
+  #intl-page-detail-section > div:nth-child(3) {
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+  }
+  #intl-page-detail-section table {
+    width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+    font-size: 8.1px !important;
+    line-height: 1.15 !important;
+  }
+  #intl-page-detail-section table thead th {
+    font-size: 7.7px !important;
+    font-weight: 800 !important;
+    line-height: 1.18 !important;
+    padding: 4px 2.5px !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+    min-width: 0 !important;
+    letter-spacing: -0.1px !important;
+  }
+  #intl-page-detail-section table tbody td {
+    font-size: 8.0px !important;
+    line-height: 1.15 !important;
+    padding: 2.5px 2.5px !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+    min-width: 0 !important;
+  }
+  #intl-page-detail-section table tbody tr {
+    height: 26px !important;
+  }
+  #intl-page-detail-section table .intl-page-wa-chk,
+  #intl-page-detail-section table #intl-page-master-wa-chk {
+    width: 12px !important;
+    height: 12px !important;
+    vertical-align: middle !important;
+  }
+  #intl-page-detail-section table .v86-intl-badge-td span {
+    font-size: 7.5px !important;
+    padding: 1px 4px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+  #intl-page-detail-section table select {
+    min-width: 58px !important;
+    max-width: 72px !important;
+    width: auto !important;
+    height: 20px !important;
+    padding: 0 2px !important;
+    font-size: 7.8px !important;
+    line-height: 1.1 !important;
+    border-radius: 4px !important;
+  }
+  #intl-page-detail-section table td[dir="ltr"] > div.inline-flex {
+    gap: 2.5px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+  #intl-page-detail-section table tbody button {
+    height: 19px !important;
+    padding: 0 4px !important;
+    font-size: 7.6px !important;
+    line-height: 1 !important;
+    border-radius: 4px !important;
+    white-space: nowrap !important;
+  }
+  #intl-page-detail-section table tbody button .wa-logo-svg {
+    width: 9px !important;
+    height: 9px !important;
+  }
+  /* خلية ساعة التوقف بالفرع: تحويلها إلى سطر واحد أفقي مرتب */
+  #intl-page-detail-section table td.v73-intl-stop-td > div.inline-flex {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+  }
+  #intl-page-detail-section table td.v73-intl-stop-td span:first-child {
+    font-size: 7.6px !important;
+    padding: 1px 4px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+  #intl-page-detail-section table td.v73-intl-stop-td span:nth-child(2) {
+    font-size: 7.2px !important;
+    margin-top: 0 !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+  /* خلية ملاحظات الشاحنة الموحّدة (v113): سطر واحد مضغوط وواضح */
+  #intl-page-detail-section table .v111-maint-note-wrap {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    vertical-align: middle !important;
+    min-width: 118px !important;
+    gap: 2px !important;
+  }
+  #intl-page-detail-section table .v111-maint-note-wrap.v112-merged-wrap {
+    min-width: 158px !important;
+  }
+  #intl-page-detail-section table input[type="text"],
+  #intl-page-detail-section table .v111-maint-note-wrap input.v111-maint-note-input {
+    min-width: 82px !important;
+    max-width: 165px !important;
+    height: 20px !important;
+    padding: 0 4px !important;
+    font-size: 7.9px !important;
+    line-height: 1.1 !important;
+    border-radius: 4px !important;
+  }
+  #intl-page-detail-section table .v111-maint-note-wrap button.v111-maint-note-save-btn,
+  #intl-page-detail-section table .v111-maint-note-wrap button.v111-maint-note-del-btn {
+    height: 20px !important;
+    min-width: 19px !important;
+    padding: 0 2.5px !important;
+    font-size: 8px !important;
+    border-radius: 4px !important;
+  }
+  #intl-page-detail-section table td > [data-intl-maint-meta] {
+    display: inline-flex !important;
+    align-items: center !important;
+    vertical-align: middle !important;
+    margin-top: 0 !important;
+    margin-right: 3px !important;
+    font-size: 7.2px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+  #intl-page-detail-section table td.v77-intl-del-td button {
+    height: 19px !important;
+    min-width: 19px !important;
+    width: 19px !important;
+    padding: 0 !important;
+    font-size: 8.5px !important;
+  }
+  #intl-page-detail-section table td:last-child span {
+    font-size: 7.8px !important;
+  }
+
+  /* =====================================================================
+     (2) جدول متابعة الطلبات الخارجية (#view-external):
+         تصغير متوازن ودمج العناصر الفرعية (الأصل / الوقت / التنفيذ الجزئي) في سطر واحد مرتب
+     ===================================================================== */
+  #view-external {
+    max-width: 100% !important;
+  }
+  #view-external table {
+    width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
+    font-size: 8.8px !important;
+    line-height: 1.15 !important;
+  }
+  #view-external table thead th {
+    font-size: 8.4px !important;
+    font-weight: 800 !important;
+    line-height: 1.18 !important;
+    padding: 4.5px 3px !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+    min-width: 0 !important;
+    width: auto !important;
+  }
+  #view-external table tbody td {
+    font-size: 8.7px !important;
+    line-height: 1.15 !important;
+    padding: 2.5px 2.5px !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+    min-width: 0 !important;
+  }
+  #view-external table tbody tr {
+    height: 29px !important;
+  }
+  #view-external table tfoot td {
+    font-size: 8.9px !important;
+    padding: 4.5px 5px !important;
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+  }
+  /* حقول الإدخال والقوائم والأزرار داخل جدول الطلبات الخارجية */
+  #view-external table tbody input[type="text"],
+  #view-external table tbody input[type="number"],
+  #view-external table tbody select {
+    height: 22px !important;
+    padding: 0 4px !important;
+    font-size: 8.7px !important;
+    line-height: 1.1 !important;
+    border-radius: 5px !important;
+  }
+  #view-external table tbody input[onchange*="'clientName'"] {
+    min-width: 112px !important;
+    max-width: 175px !important;
+    width: 100% !important;
+  }
+  #view-external table tbody input[onchange*="'notes'"] {
+    min-width: 104px !important;
+    max-width: 175px !important;
+    width: 100% !important;
+  }
+  #view-external table tbody input[onchange*="'truckCount'"] {
+    width: 40px !important;
+    padding: 0 2px !important;
+  }
+  #view-external table tbody input[id^="ext-partial-deduct-"] {
+    width: 40px !important;
+    padding: 0 2px !important;
+    font-size: 8.3px !important;
+  }
+  #view-external table tbody input[onchange*="setExternalRemainingCountDirect"] {
+    width: 38px !important;
+    padding: 0 2px !important;
+  }
+  #view-external table tbody select[onchange*="'truckType'"] {
+    min-width: 72px !important;
+    max-width: 92px !important;
+    padding: 0 2px !important;
+    font-size: 8.4px !important;
+  }
+  #view-external table tbody select[onchange*="'branchName'"] {
+    min-width: 84px !important;
+    max-width: 112px !important;
+    padding: 0 2px !important;
+    font-size: 8.4px !important;
+  }
+  /* خلية عدد الشاحنات: إظهار (الأصل: X) بجانب الرقم في نفس السطر */
+  #view-external table tbody td > div.inline-flex.flex-col {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 3px !important;
+  }
+  #view-external table tbody td > div.inline-flex.flex-col > div {
+    margin-top: 0 !important;
+    font-size: 7.7px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+  }
+  /* خلية تاريخ الطلب: التاريخ والوقت في سطر واحد أفقي */
+  #view-external table tbody td > div.inline-flex.flex-col.bg-slate-100 {
+    padding: 2px 5px !important;
+    gap: 4px !important;
+  }
+  #view-external table tbody td > div.inline-flex.flex-col.bg-slate-100 > span {
+    font-size: 8.2px !important;
+    line-height: 1.1 !important;
+    white-space: nowrap !important;
+  }
+  #view-external table tbody td > div.inline-flex.flex-col.bg-slate-100 > span:nth-child(2) {
+    font-size: 7.6px !important;
+  }
+  /* خلية تم التنفيذ */
+  #view-external table tbody label {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 5px !important;
+  }
+  #view-external table tbody input[type="checkbox"] {
+    width: 13.5px !important;
+    height: 13.5px !important;
+    margin: 0 !important;
+  }
+  /* خلية تنفيذ جزئي / المتبقي: جميع العناصر والبيانات في سطر واحد أفقي مرتب */
+  #view-external table tbody td > div.flex.flex-col {
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+  }
+  #view-external table tbody td > div.flex.flex-col > div.inline-flex {
+    gap: 3px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+  #view-external table tbody td > div.flex.flex-col > div.inline-flex > span {
+    font-size: 8.0px !important;
+    margin-right: 0 !important;
+    white-space: nowrap !important;
+  }
+  #view-external table tbody button[onclick*="applyExternalPartialFromBtn"] {
+    height: 22px !important;
+    padding: 0 5px !important;
+    font-size: 8.1px !important;
+    line-height: 1 !important;
+    border-radius: 5px !important;
+    white-space: nowrap !important;
+  }
+  #view-external table tbody button[onclick*="resetExternalPartialExecution"] {
+    height: 19px !important;
+    padding: 0 4px !important;
+    font-size: 7.6px !important;
+    line-height: 1 !important;
+    border-radius: 4px !important;
+    white-space: nowrap !important;
+  }
+  /* حالة الطلب المكتمل */
+  #view-external table tbody td > div.inline-flex.flex-col > span.bg-emerald-100 {
+    font-size: 8.0px !important;
+    padding: 1.5px 5px !important;
+    white-space: nowrap !important;
+  }
+  #view-external table tbody td > div.inline-flex.flex-col > span.text-emerald-700 {
+    font-size: 7.4px !important;
+    margin-top: 0 !important;
+    white-space: nowrap !important;
+  }
+  /* زر الحذف */
+  #view-external table tbody button[onclick*="deleteExternalRequestById"] {
+    width: 22px !important;
+    height: 22px !important;
+    font-size: 9.5px !important;
+    border-radius: 5px !important;
+  }
+}
+</style>
+<style id="albassami-v117-hide-dup-intl-cols-and-ext-icons-styles">
+@media screen {
+  /* =====================================================================
+     (1) نافذة تفاصيل الشاحنات الدولية (#intl-page-detail-section):
+         إخفاء عمودي (الدولة) و(البيان / الوجهة) بصرياً مع إبقائهما في DOM
+         للمحافظة التامة على فهارس الأعمدة في الأكواد والتصدير والرسائل
+     ===================================================================== */
+  #intl-page-detail-section table thead tr > th:nth-child(10),
+  #intl-page-detail-section table thead tr > th:nth-child(11),
+  #intl-page-detail-section table tbody tr > td:nth-child(10),
+  #intl-page-detail-section table tbody tr > td:nth-child(11) {
+    display: none !important;
+  }
+
+  /* =====================================================================
+     (2) جدول الطلبات الخارجية (#view-external):
+         - إخفاء نص التوضيح (الأصل: X | نُفّذ: Y | متبقي: Z) داخل خلية التنفيذ الجزئي
+         - استبدال كلمة (تنقيص) برمز الناقص (−)
+         - استبدال كلمة (استعادة) برمز الاستعادة (↺)
+     ===================================================================== */
+  #view-external table tbody td > div.flex.flex-col > div.inline-flex.text-amber-800 > span {
+    display: none !important;
+  }
+
+  #view-external table tbody button[onclick*="applyExternalPartialFromBtn"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 24px !important;
+    min-width: 24px !important;
+    height: 22px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    color: transparent !important;
+    overflow: hidden !important;
+  }
+  #view-external table tbody button[onclick*="applyExternalPartialFromBtn"]::after {
+    content: "" !important;
+    display: block !important;
+    width: 12px !important;
+    height: 12px !important;
+    pointer-events: none !important;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E") no-repeat center / contain !important;
+  }
+
+  #view-external table tbody button[onclick*="resetExternalPartialExecution"] {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 22px !important;
+    min-width: 22px !important;
+    height: 22px !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    line-height: 0 !important;
+    color: transparent !important;
+    overflow: hidden !important;
+  }
+  #view-external table tbody button[onclick*="resetExternalPartialExecution"]::after {
+    content: "" !important;
+    display: block !important;
+    width: 12px !important;
+    height: 12px !important;
+    pointer-events: none !important;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378350f' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E") no-repeat center / contain !important;
+  }
+}
+</style>
+<style id="albassami-v118-hide-last-arrival-date-styles">
+@media screen {
+  /* =====================================================================
+     إخفاء تاريخ (آخر وصول: YYYY-MM-DD HH:MM) من العرض في عمود (ساعة التوقف بالفرع)
+     بصرياً فقط في نوافذ العرض مع المحافظة الكاملة على الأكواد والبيانات والتصدير
+     ===================================================================== */
+  #intl-page-detail-section table td.v73-intl-stop-td span[dir="ltr"][title^="احتساب ساعات التوقف من تاريخ آخر تسجيل وصول"],
+  #drilldown-modal table span[dir="ltr"][title^="احتساب ساعات التوقف من تاريخ آخر تسجيل وصول"],
+  section[id^="sec-del-"] table span[dir="ltr"][title^="احتساب ساعات التوقف من تاريخ آخر تسجيل وصول"],
+  span[dir="ltr"][title^="احتساب ساعات التوقف من تاريخ آخر تسجيل وصول"] {
+    display: none !important;
+  }
+}
+</style>
 </body>
 </html>
