@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v109-20261227" />
+<meta name="albassami-build-id" content="v111-20261227" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2429,7 +2429,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v109-20261227 — تفعيل فلتر التريلات/الشاحنات الدولية وإضافة عمود رقم اللوحة عند تصدير الإكسل</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v111-20261227 — إضافة محرر ملاحظات الصيانة الثابتة مقابل كل شاحنة/تريلا (متاح لليوزر والأدمن مع حفظ سحابي حتى الحذف)</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -2479,6 +2479,7 @@ BRANCH_CLUSTERS: 'bassami_branch_clusters_v1',
 CLUSTERS_ENABLED: 'bassami_clusters_enabled_v1',
 INTL_TRUCK_REGISTRY: 'bassami_intl_truck_registry_v1',
 MAINTENANCE_TRUCKS: 'bassami_maintenance_trucks_v1',
+MAINT_TRUCK_NOTES: 'bassami_maint_truck_notes_v111',
 DISMISSED_TRIP_MAINT: 'bassami_dismissed_trip_maint_v1',
 PROTECT_EXT_MAINT: 'bassami_protect_ext_maint_v1',
 WA_TEMPLATES: 'bassami_wa_templates_v1'
@@ -2754,6 +2755,7 @@ carsRaw: [],
 extRaw: [],
 extManualRows: [],
 maintenanceTrucks: [],
+maintTruckNotes: {},
 dismissedTripMaintCodes: [],
 protectExternalMaint: true,
 fileMeta: { trips: null, intl: null, cars: null, ext: null, maint: null },
@@ -4027,19 +4029,23 @@ function chooseExcelSheetInteractive(candidates, fileName = '', kind = '') {
 if (!Array.isArray(candidates) || !candidates.length) return Promise.resolve([]);
 const scored = candidates.filter(c => c.bestScore > 0 || c.inheritedHeaders);
 const effectiveList = (kind === 'intl' ? candidates : (scored.length > 0 ? scored : candidates));
-// فحص حالة الورقة الواحدة في الملف الدولي عندما يكون هناك صفوف مخفية بفلتر الإكسل
+const kindLabelMapV110 = { trips: 'بيان الرحلات / الأسطول', intl: 'الدولي', cars: 'سجل السيارات', ext: 'الطلبات الخارجية', maint: 'شاحنات الصيانة' };
+const kindUnitMapV110 = { trips: 'شاحنة', intl: 'شاحنة', cars: 'سيارة', ext: 'طلب', maint: 'مركبة' };
+const kindLabelV110 = kindLabelMapV110[kind] || 'البيانات';
+const kindUnitV110 = kindUnitMapV110[kind] || 'سجل';
+// فحص حالة الورقة الواحدة لجميع أنواع الملفات (شاملاً تقرير بيان الرحلات / الأسطول) عند وجود صفوف مخفية أو مفلترة في الإكسل
 if (effectiveList.length === 1) {
 const only = effectiveList[0];
-if (kind === 'intl' && Array.isArray(only.allRowsIncludingHidden) && only.allRowsIncludingHidden.length > only.rows.length) {
-const visCnt = countPreviewRowsForKind(only.rows, 'intl');
-const allCnt = countPreviewRowsForKind(only.allRowsIncludingHidden, 'intl');
+if (Array.isArray(only.allRowsIncludingHidden) && only.allRowsIncludingHidden.length > only.rows.length) {
+const visCnt = countPreviewRowsForKind(only.rows, kind);
+const allCnt = countPreviewRowsForKind(only.allRowsIncludingHidden, kind);
 if (allCnt > visCnt) {
 const modal = document.getElementById('excel-sheet-picker-modal');
 const body = document.getElementById('excel-sheet-picker-body');
 const sub = document.getElementById('excel-sheet-picker-subtitle');
 if (modal && body) {
 if (sub) {
-sub.textContent = `تنبيه: الملف (${fileName || 'الدولي'}) يحتوي على فلتر إكسل يخفي (${allCnt - visCnt}) شاحنة — اختر طريقة القراءة:`;
+sub.textContent = `تنبيه: ملف (${fileName || kindLabelV110}) يحتوي على فلتر إكسل أو صفوف مخفية تُخفي (${allCnt - visCnt}) ${kindUnitV110} — اختر طريقة القراءة:`;
 }
 window.__currentSheetPickerCandidates = [
 { sName: `${only.sName} (كامل الملف بدون فلتر)`, rows: only.allRowsIncludingHidden },
@@ -4049,24 +4055,24 @@ body.innerHTML = `
   <button type="button" onclick="confirmExcelSheetSelection(0)" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/90 hover:bg-emerald-100/80 transition flex items-center justify-between gap-3 shadow-xs">
     <div class="min-w-0 flex-1">
       <div class="flex flex-wrap items-center gap-1.5">
-        <span class="text-xs sm:text-sm font-black text-emerald-950">🌐 قراءة كامل الملف الدولي بالكامل (شاملاً المخفي بالفلتر)</span>
+        <span class="text-xs sm:text-sm font-black text-emerald-950">📚 قراءة كامل ملف ${kindLabelV110} بالكامل (شاملاً المخفي بالفلتر)</span>
         <span class="px-2 py-0.5 rounded-full bg-[#009e49] text-white text-[10px] font-black">موصى به — كامل البيانات</span>
       </div>
-      <div class="text-[10.5px] font-bold text-emerald-800 mt-1">قراءة جميع الشاحنات المسجلة في الورقة (${only.sName}) دون إسقاط الصفوف المفلترة</div>
+      <div class="text-[10.5px] font-bold text-emerald-800 mt-1">قراءة جميع السجلات المسجلة في الورقة (${only.sName}) دون إسقاط الصفوف المفلترة أو المخفية</div>
     </div>
     <div class="shrink-0 text-center px-3.5 py-1.5 rounded-xl bg-[#009e49] text-white">
       <div class="text-sm font-black leading-none">${allCnt}</div>
-      <div class="text-[9.5px] font-bold mt-0.5">شاحنة</div>
+      <div class="text-[9.5px] font-bold mt-0.5">${kindUnitV110}</div>
     </div>
   </button>
   <button type="button" onclick="confirmExcelSheetSelection(1)" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-amber-500 hover:bg-amber-50/40 transition flex items-center justify-between gap-3">
     <div class="min-w-0 flex-1">
       <div class="text-xs sm:text-sm font-black text-slate-900">🔍 قراءة الصفوف الظاهرة بفلتر الإكسل فقط</div>
-      <div class="text-[10px] font-bold text-slate-500 mt-1">استبعاد (${allCnt - visCnt}) صف مخفي داخل ملف الإكسل</div>
+      <div class="text-[10px] font-bold text-slate-500 mt-1">استبعاد (${allCnt - visCnt}) ${kindUnitV110} مخفية داخل ملف الإكسل</div>
     </div>
     <div class="shrink-0 text-center px-3.5 py-1.5 rounded-xl bg-slate-800 text-white">
       <div class="text-sm font-black leading-none">${visCnt}</div>
-      <div class="text-[9.5px] font-bold mt-0.5">شاحنة</div>
+      <div class="text-[9.5px] font-bold mt-0.5">${kindUnitV110}</div>
     </div>
   </button>`;
 modal.classList.remove('hidden');
@@ -4111,28 +4117,45 @@ topButtonsHtml += `
     </div>
   </button>`;
 }
-if (kind === 'intl' && combinedAllCount > combinedVisCount) {
+if (combinedAllCount > combinedVisCount) {
 const mergeUnfilteredIdx = pickerOptions.length;
 pickerOptions.push({ sName: 'دمج جميع الأوراق شاملاً المفلتر', rows: combinedAllRows });
 topButtonsHtml += `
   <button type="button" onclick="confirmExcelSheetSelection(${mergeUnfilteredIdx})" class="allow-user-edit w-full text-right p-3 rounded-xl border-2 border-teal-500 bg-teal-50/90 hover:bg-teal-100/80 transition flex items-center justify-between gap-3">
     <div class="min-w-0 flex-1">
-      <div class="text-xs font-black text-teal-950">🌐 دمج جميع الأوراق شاملاً الصفوف المخفية بالفلتر</div>
-      <div class="text-[10px] font-bold text-teal-800 mt-0.5">يتضمن (+${combinedAllCount - combinedVisCount}) شاحنة مخفية بفلتر الإكسل</div>
+      <div class="text-xs font-black text-teal-950">📚 دمج جميع الأوراق شاملاً الصفوف المخفية بالفلتر</div>
+      <div class="text-[10px] font-bold text-teal-800 mt-0.5">يتضمن (+${combinedAllCount - combinedVisCount}) ${kindUnitV110} مخفية بفلتر الإكسل</div>
     </div>
     <div class="shrink-0 text-center px-3.5 py-1.5 rounded-xl bg-teal-700 text-white">
       <div class="text-sm font-black leading-none">${combinedAllCount}</div>
-      <div class="text-[9.5px] font-bold mt-0.5">شاحنة</div>
+      <div class="text-[9.5px] font-bold mt-0.5">${kindUnitV110}</div>
     </div>
   </button>`;
 }
 const individualHtml = ordered.map((c) => {
-const optIdx = pickerOptions.length;
-const useRows = (kind === 'intl' && c.rows.length === 0 && (c.allRowsIncludingHidden?.length || 0) > 0)
+const hasHiddenRowsInSheet = Array.isArray(c.allRowsIncludingHidden) && c.allRowsIncludingHidden.length > c.rows.length;
+const useRows = (c.rows.length === 0 && hasHiddenRowsInSheet)
 ? c.allRowsIncludingHidden
 : c.rows;
+const optIdx = pickerOptions.length;
 pickerOptions.push({ sName: c.sName, rows: useRows });
 const previewCount = countPreviewRowsForKind(useRows, kind);
+const fullSheetCnt = hasHiddenRowsInSheet ? countPreviewRowsForKind(c.allRowsIncludingHidden, kind) : previewCount;
+let extraUnfilteredBtn = '';
+if (c.rows.length > 0 && hasHiddenRowsInSheet && fullSheetCnt > previewCount) {
+const fullIdx = pickerOptions.length;
+pickerOptions.push({ sName: `${c.sName} (بدون فلتر)`, rows: c.allRowsIncludingHidden });
+extraUnfilteredBtn = `
+          <button type="button" onclick="confirmExcelSheetSelection(${fullIdx})" class="allow-user-edit w-full text-right p-2.5 rounded-xl border-2 border-emerald-400 bg-emerald-50/80 hover:bg-emerald-100/80 transition flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="text-[11px] font-black text-emerald-950">🔓 ${c.sName} — قراءة الورقة كاملة شاملاً المخفي بالفلتر (+${fullSheetCnt - previewCount})</div>
+            </div>
+            <div class="shrink-0 text-center px-3 py-1 rounded-xl bg-[#009e49] text-white">
+              <div class="text-xs font-black leading-none">${fullSheetCnt}</div>
+              <div class="text-[9px] font-bold mt-0.5">${kindUnitV110}</div>
+            </div>
+          </button>`;
+}
 const colsPreview = (c.headers || []).slice(0, 5).join(' ، ');
 return `
           <button type="button" onclick="confirmExcelSheetSelection(${optIdx})" class="allow-user-edit w-full text-right p-3.5 rounded-xl border-2 transition flex items-center justify-between gap-3 ${c.isActiveTab ? 'bg-amber-50/90 border-amber-500 hover:bg-amber-100/80 shadow-xs' : 'bg-white border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40'}">
@@ -4147,7 +4170,7 @@ return `
               <div class="text-sm font-black leading-none">${previewCount}</div>
               <div class="text-[9.5px] font-bold mt-0.5">سجل فعلي</div>
             </div>
-          </button>
+          </button>${extraUnfilteredBtn}
         `;
 }).join('');
 window.__currentSheetPickerCandidates = pickerOptions;
@@ -4210,7 +4233,7 @@ const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellStyles: true })
 if (wb && wb.SheetNames && wb.SheetNames.length) {
 const { candidates, defaultSheet } = parseExcelAllCandidateSheets(wb, xlsxMeta);
 if (candidates.length >= 1 && kind) {
-if (candidates.length > 1 || (kind === 'intl' && (candidates[0]?.allRowsIncludingHidden?.length || 0) > (candidates[0]?.rows?.length || 0))) {
+if (candidates.length > 1 || (candidates[0] && (candidates[0].allRowsIncludingHidden?.length || 0) > (candidates[0].rows?.length || 0))) {
 return await chooseExcelSheetInteractive(candidates, file.name, kind);
 }
 }
@@ -4992,6 +5015,7 @@ fileMeta: state.fileMeta,
 intlEdits: state.intlEdits || {},
 intlEditsResetMs: Number(state.intlEditsResetMs) || 0,
 intlTruckNotes: state.intlTruckNotes || {},
+maintTruckNotes: state.maintTruckNotes || {},
 branchDirectory: state.branchDirectory,
 capacityRules: state.capacityRules,
 routeRules: state.routeRules,
@@ -5014,6 +5038,7 @@ await dbSet(STORAGE_KEYS.INTL_TRUCK_REGISTRY, state.intlTruckRegistry || []);
 await dbSet(STORAGE_KEYS.INTL_EDITS, state.intlEdits || {});
 await dbSet(STORAGE_KEYS.INTL_TRUCK_NOTES, state.intlTruckNotes || {});
 await dbSet(STORAGE_KEYS.MAINTENANCE_TRUCKS, state.maintenanceTrucks || []);
+await dbSet(STORAGE_KEYS.MAINT_TRUCK_NOTES, state.maintTruckNotes || {});
 await dbSet(STORAGE_KEYS.DISMISSED_TRIP_MAINT, state.dismissedTripMaintCodes || []);
 await dbSet(STORAGE_KEYS.PROTECT_EXT_MAINT, state.protectExternalMaint !== false);
 await dbSet(STORAGE_KEYS.USERS_LIST, Array.isArray(state.users) ? state.users : []);
@@ -5056,6 +5081,7 @@ localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_REGISTRY, JSON.stringify(state.intl
 localStorage.setItem(STORAGE_KEYS.INTL_EDITS, JSON.stringify(state.intlEdits || {}));
 localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_NOTES, JSON.stringify(state.intlTruckNotes || {}));
 localStorage.setItem(STORAGE_KEYS.MAINTENANCE_TRUCKS, JSON.stringify(state.maintenanceTrucks || []));
+localStorage.setItem(STORAGE_KEYS.MAINT_TRUCK_NOTES, JSON.stringify(state.maintTruckNotes || {}));
 localStorage.setItem(STORAGE_KEYS.DISMISSED_TRIP_MAINT, JSON.stringify(state.dismissedTripMaintCodes || []));
 localStorage.setItem(STORAGE_KEYS.PROTECT_EXT_MAINT, JSON.stringify(state.protectExternalMaint !== false));
 if (Array.isArray(state.users) && state.users.length) localStorage.setItem(STORAGE_KEYS.USERS_LIST, JSON.stringify(state.users));
@@ -5213,6 +5239,21 @@ pruneIntlNotesForUploadedRows(state.intlRaw);
 state.intlEdits = {};
 state.intlTruckNotes = {};
 }
+const dedicatedMaintTruckNotes = await dbGet(STORAGE_KEYS.MAINT_TRUCK_NOTES);
+const mergedMaintTruckNotes = {};
+[dedicatedMaintTruckNotes, state.maintTruckNotes, data.maintTruckNotes].forEach(srcObj => {
+if (!srcObj || typeof srcObj !== 'object') return;
+Object.entries(srcObj).forEach(([k, v]) => {
+if (!v || typeof v !== 'object') return;
+const prev = mergedMaintTruckNotes[k];
+const vTs = Number(v.updatedAt) || 0;
+const pTs = Number(prev?.updatedAt) || 0;
+if (!prev || vTs > pTs || (vTs === pTs && v.explicitClear)) {
+mergedMaintTruckNotes[k] = { ...(prev || {}), ...v };
+}
+});
+});
+state.maintTruckNotes = mergedMaintTruckNotes;
 if (Array.isArray(data.branchDirectory) && data.branchDirectory.length) state.branchDirectory = data.branchDirectory;
 if (Array.isArray(data.capacityRules) && data.capacityRules.length) state.capacityRules = data.capacityRules;
 if (Array.isArray(data.routeRules)) state.routeRules = data.routeRules;
@@ -7870,7 +7911,7 @@ const matchesSearchOnly = (r) => {
 if (!searchQueryNorm) return true;
 const plate = resolveTruckPlateNo(r);
 const noteTxt = resolveIntlTruckNote(r);
-const maintTxt = getTruckMaintenanceRedNoteText(r);
+const maintTxt = typeof window.getCombinedMaintNoteTextV111 === 'function' ? window.getCombinedMaintNoteTextV111(r) : getTruckMaintenanceRedNoteText(r);
 const loadLbl = (r && (r.truckCode || r.tripNo)) ? resolveTruckTripLoadInfo(r).label : '';
 const drvLbl = (r && (r.driverName || r.driverCode)) ? formatDriverNameWithCode(r) : '';
 const combined = `${formatDateYMD(r.scheduleStartDate)} ${formatDateYMD(r.expectedDate)} ${r.tripNo || ''} ${r.truckCode || ''} ${r.recordNo || ''} ${r.customerName || ''} ${r.model || ''} ${r.sizeRaw || ''} ${r.shippingType || ''} ${r.plateNo || ''} ${r.chassisNo || ''} ${r.loadBranch || ''} ${r.originBranch || ''} ${r.destBranch || ''} ${r.lastStop || ''} ${r.country || ''} ${r.statement || ''} ${r.status || ''} ${r.truckCategory || ''} ${r.driverName || ''} ${r.driverCode || ''} ${r.driverPhone || ''} ${r.workshop || ''} ${r.location || ''} ${r.notes || ''} ${plate} ${noteTxt} ${maintTxt} ${loadLbl} ${drvLbl}`;
@@ -8071,7 +8112,7 @@ if (activeIntlVal === 'LOCAL' && isTruckClassifiedInternationalV109(r)) return f
 if (!q) return true;
 const plate = resolveTruckPlateNo(r);
 const noteTxt = resolveIntlTruckNote(r);
-const maintTxt = getTruckMaintenanceRedNoteText(r);
+const maintTxt = typeof window.getCombinedMaintNoteTextV111 === 'function' ? window.getCombinedMaintNoteTextV111(r) : getTruckMaintenanceRedNoteText(r);
 const loadLbl = (r && (r.truckCode || r.tripNo)) ? resolveTruckTripLoadInfo(r).label : '';
 const drvLbl = (r && (r.driverName || r.driverCode)) ? formatDriverNameWithCode(r) : '';
 const combined = `${formatDateYMD(r.scheduleStartDate)} ${formatDateYMD(r.expectedDate)} ${r.tripNo || ''} ${r.truckCode || ''} ${r.recordNo || ''} ${r.customerName || ''} ${r.model || ''} ${r.sizeRaw || ''} ${r.shippingType || ''} ${r.plateNo || ''} ${r.chassisNo || ''} ${r.loadBranch || ''} ${r.originBranch || ''} ${r.destBranch || ''} ${r.lastStop || ''} ${r.country || ''} ${r.statement || ''} ${r.status || ''} ${r.truckCategory || ''} ${r.driverName || ''} ${r.driverCode || ''} ${r.driverPhone || ''} ${r.workshop || ''} ${r.location || ''} ${r.notes || ''} ${plate} ${noteTxt} ${maintTxt} ${loadLbl} ${drvLbl}`;
@@ -11890,6 +11931,7 @@ function buildExecutiveMaintenancePdfSectionV100() {
                       <td class="py-1.5 px-1.5 font-bold">${esc(m.location || '-')}</td>
                       <td class="py-1.5 px-1.5 font-bold" dir="ltr">${esc(m.expectedDateStr || '-')}${m.isCustomDate ? ' <span class="text-amber-700 font-black text-[8.5px]">(معدّل)</span>' : ''}</td>
                       <td class="py-1.5 px-1.5 font-black text-rose-700">${esc(m.downtimeLabel || '-')}</td>
+                      <td class="py-1.5 px-1.5 text-right font-bold text-emerald-900">${esc((typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(m) : '') || '-')}</td>
                       ${loadTd}
                     </tr>`;
     }).join('');
@@ -11917,13 +11959,14 @@ function buildExecutiveMaintenancePdfSectionV100() {
                       <th class="py-1.5 px-1.5">الموقع</th>
                       <th class="py-1.5 px-1.5">تاريخ الدخول للورشة</th>
                       <th class="py-1.5 px-1.5">ساعات التوقف</th>
+                      <th class="py-1.5 px-1.5 text-right">ملاحظات الصيانة</th>
                       ${typeof renderTruckLoadTinyPrintThHtml === 'function' ? renderTruckLoadTinyPrintThHtml() : '<th>الحمولة</th>'}
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">${rowsHtml}</tbody>
                   <tfoot>
                     <tr class="${g.style.subBg} font-black border-t-2 pdf-keep-together">
-                      <td colspan="12" class="py-1.5 px-3 text-right text-[10px]">إجمالي ${esc(g.style.title)}: <strong>${g.count}</strong> شاحنة (نقل سيارات: ${g.trailers} | سطحات كبيرة: ${g.flatbeds})</td>
+                      <td colspan="13" class="py-1.5 px-3 text-right text-[10px]">إجمالي ${esc(g.style.title)}: <strong>${g.count}</strong> شاحنة (نقل سيارات: ${g.trailers} | سطحات كبيرة: ${g.flatbeds})</td>
                     </tr>
                   </tfoot>
                 </table>
@@ -14224,7 +14267,8 @@ normalizeArabicText(m.driverPhone).includes(qPage) ||
 normalizeArabicText(m.destBranch).includes(qPage) ||
 normalizeArabicText(m.maintStatus).includes(qPage) ||
 normalizeArabicText(m.workshop).includes(qPage) ||
-normalizeArabicText(m.location).includes(qPage)
+normalizeArabicText(m.location).includes(qPage) ||
+normalizeArabicText(typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(m) : '').includes(qPage)
 );
 }
 return true;
@@ -15308,6 +15352,8 @@ const dedicatedIntlEditsInit = await dbGet(STORAGE_KEYS.INTL_EDITS);
 if (dedicatedIntlEditsInit && typeof dedicatedIntlEditsInit === 'object') state.intlEdits = dedicatedIntlEditsInit;
 const dedicatedIntlTruckNotesInit = await dbGet(STORAGE_KEYS.INTL_TRUCK_NOTES);
 if (dedicatedIntlTruckNotesInit && typeof dedicatedIntlTruckNotesInit === 'object') state.intlTruckNotes = dedicatedIntlTruckNotesInit;
+const dedicatedMaintTruckNotesInit = await dbGet(STORAGE_KEYS.MAINT_TRUCK_NOTES);
+if (dedicatedMaintTruckNotesInit && typeof dedicatedMaintTruckNotesInit === 'object') state.maintTruckNotes = dedicatedMaintTruckNotesInit;
 const dedicatedIntlRegInit = await dbGet(STORAGE_KEYS.INTL_TRUCK_REGISTRY);
 if (Array.isArray(dedicatedIntlRegInit) && dedicatedIntlRegInit.length) state.intlTruckRegistry = dedicatedIntlRegInit;
 updateUrgentInstructionBar();
@@ -15566,7 +15612,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v32.html / v109</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v34.html / v111</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -15630,7 +15676,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v109-20261227</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v111-20261227</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -15722,7 +15768,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v109-20261227';
+    const CURRENT_BUILD_ID = 'v111-20261227';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -15767,6 +15813,7 @@ async function setupCloudSyncConnection() {
       pe: p.protectExternalMaint !== false,
       ie: p.intlEdits || {},
       itn: p.intlTruckNotes || {},
+      mtn: p.maintTruckNotes || {},
       ier: p.intlEditsResetMs || 0,
       u: p.users || [],
       du: p.deletedUserKeys || {},
@@ -16103,6 +16150,7 @@ async function setupCloudSyncConnection() {
           (mergedPayload.maintenanceTrucks?.length || 0) > 0 ||
           Object.keys(mergedPayload.intlEdits || {}).length > 0 ||
           Object.keys(mergedPayload.intlTruckNotes || {}).length > 0 ||
+          Object.keys(mergedPayload.maintTruckNotes || {}).length > 0 ||
           Object.keys(mergedPayload.surplusNotes || {}).length > 0;
         if (!incomingHasData && localHasData && !forceOverwriteLocalExcel) return false;
 
@@ -16521,7 +16569,7 @@ async function setupCloudSyncConnection() {
           payloadJson: mainJsonStr
         };
         if (remoteMainPayload && !needPostPublishPullExcel) {
-          const fastCmpFields = ['users', 'deletedUserKeys', 'maintenanceTrucks', 'extRaw', 'extManualRows', 'intlEdits', 'intlTruckNotes', 'surplusNotes', 'branchDirectory', 'capacityRules', 'routeRules', 'branchClusters', 'intlTruckRegistry', 'urgentInstruction', 'waTemplates', 'manualLoads'];
+          const fastCmpFields = ['users', 'deletedUserKeys', 'maintenanceTrucks', 'extRaw', 'extManualRows', 'intlEdits', 'intlTruckNotes', 'maintTruckNotes', 'surplusNotes', 'branchDirectory', 'capacityRules', 'routeRules', 'branchClusters', 'intlTruckRegistry', 'urgentInstruction', 'waTemplates', 'manualLoads'];
           const remoteBroughtDiff = fastCmpFields.some(k => {
             try { return JSON.stringify(mergedPayload[k]) !== JSON.stringify(payload[k]); } catch (e) { return true; }
           });
@@ -19505,6 +19553,7 @@ fileMeta: state.fileMeta,
 intlEdits: state.intlEdits || {},
 intlEditsResetMs: Number(state.intlEditsResetMs) || 0,
 intlTruckNotes: state.intlTruckNotes || {},
+maintTruckNotes: state.maintTruckNotes || {},
 branchDirectory: state.branchDirectory,
 capacityRules: state.capacityRules,
 routeRules: state.routeRules,
@@ -22300,13 +22349,18 @@ const modalTruckKey = (isIntlDetailsView || t?.isIntlTagged) ? escapeJsAttrStr(g
 const modalTruckLbl = escapeJsAttrStr(cleanCellStr(t.truckCode) || '-');
 const modalSavedEntry = (isIntlDetailsView || t?.isIntlTagged) ? getSavedIntlTruckNoteEntry(t) : null;
 const modalHasCustom = Boolean(modalSavedEntry && modalSavedEntry.hasCustomNote && cleanCellStr(modalSavedEntry.note));
-const combinedNoteHtml = (isIntlDetailsView || t?.isIntlTagged)
+const isIntlNoteRowV111 = Boolean(isIntlDetailsView || t?.isIntlTagged);
+const maintNoteEditorHtmlV111 = typeof window.renderMaintTruckNoteEditorHtmlV111 === 'function'
+? window.renderMaintTruckNoteEditorHtmlV111(t, { compact: true, showLabel: isIntlNoteRowV111 })
+: '';
+const combinedNoteHtml = isIntlNoteRowV111
 ? `${maintRedHtml ? `<div class="mb-0.5">${maintRedHtml}<\/div>` : ''}
-<div class="flex items-center gap-1 min-w-[170px]">
+<div class="text-[9px] font-extrabold text-amber-800 mb-0.5">🌐 ملاحظة دولي:<\/div>
+<div class="flex items-center gap-1 min-w-[170px] mb-1">
 <input type="text" value="${String(intlNote || '').replace(/"/g, '&quot;')}" oninput="updateIntlTruckNoteLive('${modalTruckKey}', '${modalTruckLbl}', this.value)" onchange="saveIntlTruckNoteByCode('${modalTruckKey}', '${modalTruckLbl}', this.value)" placeholder="تسجيل ملاحظة (${cleanCellStr(t.truckCode) || '-'})..." class="allow-user-edit w-full px-2 py-0.5 h-7 rounded-md border ${modalHasCustom ? 'border-emerald-400 bg-emerald-50/50 text-emerald-950' : 'border-slate-200 bg-white text-slate-900'} text-[11px] font-bold focus:outline-none focus:border-amber-600" />
 <button type="button" onclick="saveIntlTruckNoteFromBtn('${modalTruckKey}', '${modalTruckLbl}', this)" title="تسجيل الملاحظة برقم الشاحنة" class="allow-user-edit shrink-0 px-1.5 h-7 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black">💾<\/button>
-<\/div>`
-: (maintRedHtml || '<span class="text-slate-300">-<\/span>');
+<\/div>${maintNoteEditorHtmlV111}`
+: `${maintRedHtml ? `<div class="mb-1">${maintRedHtml}<\/div>` : ''}${maintNoteEditorHtmlV111 || (!maintRedHtml ? '<span class="text-slate-300">-<\/span>' : '')}`;
 const rowDelScope = (isIntlDetailsView || (t?.isIntlTagged && !tf.hasTrip)) ? 'intl' : delScope;
 
 return `<tr class="${maintInfo ? 'bg-red-50/35 ' : ''}hover:bg-slate-50">
@@ -22526,7 +22580,9 @@ const metricVal = metricField === 'delayHours' && chkClass === 'intl-wa-chk'
 ? `${t.delayDays || 0} يوم (${(t.delayDays || 0) * 24} ساعة)`
 : `${t[metricField] || 0} ساعة`;
 const maintInfo = getTruckMaintenanceInfo(t);
-const maintRedCell = renderTruckMaintenanceRedNoteHtml(t) || '<span class="text-slate-300">-<\/span>';
+const maintRedBadgeV111 = renderTruckMaintenanceRedNoteHtml(t);
+const maintEditorDelayedV111 = typeof window.renderMaintTruckNoteEditorHtmlV111 === 'function' ? window.renderMaintTruckNoteEditorHtmlV111(t, { compact: true }) : '';
+const maintRedCell = `${maintRedBadgeV111 ? `<div class="mb-1">${maintRedBadgeV111}<\/div>` : ''}${maintEditorDelayedV111 || (!maintRedBadgeV111 ? '<span class="text-slate-300">-<\/span>' : '')}`;
 const truckCodeCls = maintInfo ? 'text-red-700' : 'text-blue-800';
 const truckCodeDisplay = `${t.truckCode || '-'}${maintInfo ? ' <span title="في الصيانة">🔧<\/span>' : ''}`;
 const stopCellHtml = renderBranchStopHoursCellHtml(t);
@@ -22736,7 +22792,7 @@ rowObj['تاريخ بدء الجدولة'] = formatDateYMD(tf.scheduleStartDate)
 rowObj['تاريخ الوصول المتوقع'] = formatDateYMD(tf.expectedDate);
 rowObj['ساعة التوقف بالفرع'] = resolveTruckBranchStopInfo(t).excelLabel;
 rowObj['الحالة'] = t.status || '-';
-const mTxt = getTruckMaintenanceRedNoteText(t);
+const mTxt = typeof window.getCombinedMaintNoteTextV111 === 'function' ? window.getCombinedMaintNoteTextV111(t) : getTruckMaintenanceRedNoteText(t);
 const iTxt = isIntlView ? cleanCellStr(resolveIntlTruckNote(t)) : '';
 rowObj['ملاحظات'] = [mTxt, iTxt].filter(Boolean).join(' | ') || '-';
 rowObj['الحمولة'] = resolveTruckTripLoadInfo(t).label;
@@ -22780,7 +22836,7 @@ ${isIntlView ? `<td><strong>${resolveTruckPlateNo(t)}<\/strong><\/td>` : ''}
 <td>${formatDateYMD(tf.expectedDate)}<\/td>
 <td style="font-weight:900;color:${stopInfo.isStopped ? '#6b21a8' : '#64748b'};">${stopInfo.excelLabel}<\/td>
 <td>${t.status || '-'}<\/td>
-<td>${getTruckMaintenanceRedNoteText(t) ? `<strong style="color:#dc2626;">🔧 ${getTruckMaintenanceRedNoteText(t)}<\/strong> ` : ''}${isIntlView ? (resolveIntlTruckNote(t) || '') : (!getTruckMaintenanceRedNoteText(t) ? '-' : '')}<\/td>
+<td>${(() => { const _r = getTruckMaintenanceRedNoteText(t); const _c = typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(t) : ''; const _i = isIntlView ? (resolveIntlTruckNote(t) || '') : ''; const _esc = (typeof window.escMaintNoteHtmlV111 === 'function') ? window.escMaintNoteHtmlV111 : (v => String(v ?? '')); const _p = []; if (_r) _p.push(`<strong style="color:#dc2626;">🔧 ${_esc(_r)}<\/strong>`); if (_c) _p.push(`<span style="color:#065f46;font-weight:800;">${_esc(_c)}<\/span>`); if (_i) _p.push(_esc(_i)); return _p.length ? _p.join(' | ') : '-'; })()}<\/td>
 ${renderTruckLoadTinyPrintTdHtml(t)}
 <\/tr>`;
 }).join('');
@@ -22850,7 +22906,7 @@ return {
 'التأخير (ساعة)': t.delayHours || 0,
 'ساعة التوقف بالفرع': resolveTruckBranchStopInfo(t).excelLabel,
 'الحالة': t.status || '-',
-'ملاحظات الصيانة': getTruckMaintenanceRedNoteText(t) || '-',
+'ملاحظات الصيانة': (typeof window.getCombinedMaintNoteTextV111 === 'function' ? window.getCombinedMaintNoteTextV111(t) : getTruckMaintenanceRedNoteText(t)) || '-',
 'الحمولة': resolveTruckTripLoadInfo(t).label
 };
 });
@@ -22901,7 +22957,7 @@ if (!printWin) return window.print();
 const mList = getEnrichedMaintenanceTrucks();
 const wsGroups = groupMaintenanceByWorkshopV100(mList);
 const escP = (typeof window.escHtmlV98 === 'function') ? window.escHtmlV98 : (v => String(v ?? ''));
-const theadHtml = `<thead><tr><th>#<\/th><th>رقم الشاحنة<\/th><th>نوع الشاحنة<\/th><th>اسم السائق<\/th><th>رقم الجوال<\/th><th>فرع الانطلاق<\/th><th>فرع الوصول<\/th><th>تاريخ بدء الجدولة<\/th><th>تاريخ الوصول المتوقع<\/th><th>الحالة<\/th><th>ورشة الصيانة<\/th><th>الموقع<\/th><th>تاريخ الدخول للورشة<\/th><th>ساعات التوقف<\/th>${renderTruckLoadTinyPrintThHtml()}<\/tr><\/thead>`;
+const theadHtml = `<thead><tr><th>#<\/th><th>رقم الشاحنة<\/th><th>نوع الشاحنة<\/th><th>اسم السائق<\/th><th>رقم الجوال<\/th><th>فرع الانطلاق<\/th><th>فرع الوصول<\/th><th>تاريخ بدء الجدولة<\/th><th>تاريخ الوصول المتوقع<\/th><th>الحالة<\/th><th>ورشة الصيانة<\/th><th>الموقع<\/th><th>تاريخ الدخول للورشة<\/th><th>ساعات التوقف<\/th><th>ملاحظات الصيانة<\/th>${renderTruckLoadTinyPrintThHtml()}<\/tr><\/thead>`;
 const tablesHtml = wsGroups.length ? wsGroups.map(g => {
 const rowsHtml = g.items.map((m, i) => {
 const tf = resolveTripOnlyFields(m);
@@ -22920,11 +22976,12 @@ return `<tr>
 <td style="font-weight:800;">${escP(m.location || '-')}<\/td>
 <td>${escP(m.expectedDateStr)}${m.isCustomDate ? ' <span style="color:#b45309;font-weight:800;font-size:9px;">(معدّل)<\/span>' : ''}<\/td>
 <td style="font-weight:900;color:#be123c;">${escP(m.downtimeLabel)}<\/td>
+<td style="text-align:right;font-weight:800;color:#065f46;">${escP((typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(m) : '') || '-')}<\/td>
 ${renderTruckLoadTinyPrintTdHtml(m)}
 <\/tr>`;
 }).join('');
-return `<div style="margin-bottom:12px;"><div style="background:${g.style.printHdrBg};color:#fff;font-weight:900;font-size:11.5px;padding:5px 10px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between;"><span>🏭 ${escP(g.style.title)}<\/span><span>الإجمالي: ${g.count} شاحنة (نقل سيارات: ${g.trailers} | سطحات كبيرة: ${g.flatbeds})<\/span><\/div><table>${theadHtml}<tbody>${rowsHtml}<\/tbody><tfoot><tr style="background:${g.style.printSubBg};color:${g.style.printText};font-weight:900;"><td colspan="15" style="text-align:right;padding:5px 8px;">إجمالي ${escP(g.style.title)}: ${g.count} شاحنة (في الصيانة: ${g.inMaint} | Maintenance Check: ${g.maintCheck})<\/td><\/tr><\/tfoot><\/table><\/div>`;
-}).join('') + `<div style="background:#0f172a;color:#fff;font-weight:900;font-size:11px;padding:6px 10px;border-radius:6px;display:flex;justify-content:space-between;"><span>الإجمالي العام لجميع شاحنات الصيانة: ${mList.length} شاحنة<\/span><span>${escP(wsGroups.map(g => `${g.key}: ${g.count}`).join(' | '))}<\/span><\/div>` : `<table>${theadHtml}<tbody><tr><td colspan="15">لا توجد شاحنات مسجلة في الصيانة حالياً<\/td><\/tr><\/tbody><\/table>`;
+return `<div style="margin-bottom:12px;"><div style="background:${g.style.printHdrBg};color:#fff;font-weight:900;font-size:11.5px;padding:5px 10px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between;"><span>🏭 ${escP(g.style.title)}<\/span><span>الإجمالي: ${g.count} شاحنة (نقل سيارات: ${g.trailers} | سطحات كبيرة: ${g.flatbeds})<\/span><\/div><table>${theadHtml}<tbody>${rowsHtml}<\/tbody><tfoot><tr style="background:${g.style.printSubBg};color:${g.style.printText};font-weight:900;"><td colspan="16" style="text-align:right;padding:5px 8px;">إجمالي ${escP(g.style.title)}: ${g.count} شاحنة (في الصيانة: ${g.inMaint} | Maintenance Check: ${g.maintCheck})<\/td><\/tr><\/tfoot><\/table><\/div>`;
+}).join('') + `<div style="background:#0f172a;color:#fff;font-weight:900;font-size:11px;padding:6px 10px;border-radius:6px;display:flex;justify-content:space-between;"><span>الإجمالي العام لجميع شاحنات الصيانة: ${mList.length} شاحنة<\/span><span>${escP(wsGroups.map(g => `${g.key}: ${g.count}`).join(' | '))}<\/span><\/div>` : `<table>${theadHtml}<tbody><tr><td colspan="16">لا توجد شاحنات مسجلة في الصيانة حالياً<\/td><\/tr><\/tbody><\/table>`;
 printWin.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>شاحنات متواجدة بالصيانة<\/title><style>@page { size: A4 landscape; margin: 6mm; } body { font-family: 'Cairo', Tahoma, Arial, sans-serif; direction: rtl; color: #0f172a; margin: 0; padding: 10px; } .hdr { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(270deg, #28544a 0%, #345773 52%, #426b8d 100%); color: #ffffff; border-bottom: 3px solid #009e49; border-radius: 8px; padding: 9px 14px; margin-bottom: 10px; } .hdr h2 { margin: 0; font-size: 14.5px; color: #ffffff; } .hdr span { font-size: 11px; font-weight: bold; color: #e2e8f0; } table { width: 100%; border-collapse: collapse; font-size: 10px; text-align: center; } th, td { border: 1px solid #cbd5e1; padding: 5px 4px; } th { background-color: #f1f5f9; font-weight: 900; } tr:nth-child(even) { background-color: #f8fafc; }<\/style><\/head><body><div class="hdr"><h2>شاحنات متواجدة بالصيانة — مجموعة أعمال البسامي الدولية<\/h2><span>تاريخ التحديث: ${updateStamp}<\/span><\/div>${tablesHtml}<script>window.onload = function(){ window.print(); setTimeout(function(){ window.close(); }, 400); };<\/script><\/body><\/html>`);
 printWin.document.close();
 };
@@ -25223,6 +25280,7 @@ initV81SequentialWa();
         'الموقع': m.location || '-',
         'تاريخ الدخول للورشة': m.isCustomDate ? `${m.expectedDateStr} (معدّل)` : m.expectedDateStr,
         'ساعات التوقف': m.downtimeLabel,
+        'ملاحظات الصيانة': (typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(m) : '') || '-',
         'الحمولة': resolveTruckTripLoadInfo(m).label
       };
     });
@@ -27737,6 +27795,7 @@ initV81SequentialWa();
     // 2) ملاحظات الدولي (بما فيها المفرَّغة عمداً)
     merged.intlEdits = mergeKeyedByUpdatedAt(cloudP.intlEdits, localP.intlEdits, true);
     merged.intlTruckNotes = mergeKeyedByUpdatedAt(cloudP.intlTruckNotes, localP.intlTruckNotes, true);
+    merged.maintTruckNotes = mergeKeyedByUpdatedAt(cloudP.maintTruckNotes, localP.maintTruckNotes, true);
     merged.intlEditsResetMs = Math.max(Number(localP.intlEditsResetMs) || 0, Number(cloudP.intlEditsResetMs) || 0);
 
     // 3) الطلبات الخارجية + علامات الحذف
@@ -27859,6 +27918,7 @@ initV81SequentialWa();
       const _prevMaintSig = _fh(state.maintenanceTrucks) + '|' + _fh(state.dismissedTripMaintCodes) + '|' + String(state.protectExternalMaint !== false);
       const _prevExtSig = _fh(state.extRaw) + '|' + _fh(state.extManualRows);
       const _prevIntlNotesSig = _fh(state.intlEdits) + '|' + _fh(state.intlTruckNotes);
+      const _prevMaintNotesSig = _fh(state.maintTruckNotes);
       const _prevRulesSig = _fh(state.branchDirectory) + '|' + _fh(state.capacityRules) + '|' + _fh(state.routeRules) + '|' + String(state.smartPlannerEnabled) + '|' + _fh(state.branchClusters) + '|' + String(state.branchClustersEnabled);
       const _prevSurplusSig = _fh(state.surplusNotes);
       const _prevRegSig = _fh(state.intlTruckRegistry);
@@ -27873,6 +27933,7 @@ initV81SequentialWa();
       const _maintChanged = (Array.isArray(data?.maintenanceTrucks) || Array.isArray(data?.dismissedTripMaintCodes) || typeof data?.protectExternalMaint === 'boolean') && ((_fh(data?.maintenanceTrucks ?? state.maintenanceTrucks) + '|' + _fh(data?.dismissedTripMaintCodes ?? state.dismissedTripMaintCodes) + '|' + String((data?.protectExternalMaint ?? state.protectExternalMaint) !== false)) !== _prevMaintSig);
       const _extChanged = (Array.isArray(data?.extRaw) || Array.isArray(data?.extManualRows)) && ((_fh(data?.extRaw ?? state.extRaw) + '|' + _fh(data?.extManualRows ?? state.extManualRows)) !== _prevExtSig);
       const _intlNotesChanged = (data?.intlEdits !== undefined || data?.intlTruckNotes !== undefined) && ((_fh(data?.intlEdits ?? state.intlEdits) + '|' + _fh(data?.intlTruckNotes ?? state.intlTruckNotes)) !== _prevIntlNotesSig);
+      const _maintNotesChanged = (data?.maintTruckNotes !== undefined) && (_fh(data.maintTruckNotes) !== _prevMaintNotesSig);
       const _rulesChanged = (data?.branchDirectory !== undefined || data?.capacityRules !== undefined || data?.routeRules !== undefined || typeof data?.smartPlannerEnabled === 'boolean' || data?.branchClusters !== undefined || typeof data?.branchClustersEnabled === 'boolean') && ((_fh(data?.branchDirectory ?? state.branchDirectory) + '|' + _fh(data?.capacityRules ?? state.capacityRules) + '|' + _fh(data?.routeRules ?? state.routeRules) + '|' + String(data?.smartPlannerEnabled ?? state.smartPlannerEnabled) + '|' + _fh(data?.branchClusters ?? state.branchClusters) + '|' + String(data?.branchClustersEnabled ?? state.branchClustersEnabled)) !== _prevRulesSig);
       const _surplusChanged = (data?.surplusNotes !== undefined) && (_fh(data.surplusNotes) !== _prevSurplusSig);
       const _registryChanged = Array.isArray(data?.intlTruckRegistry) && (_fh(data.intlTruckRegistry) !== _prevRegSig);
@@ -27888,6 +27949,7 @@ initV81SequentialWa();
           maintChanged: _maintChanged,
           extChanged: _extChanged,
           intlNotesChanged: _intlNotesChanged,
+          maintNotesChanged: _maintNotesChanged,
           rulesChanged: _rulesChanged,
           surplusChanged: _surplusChanged,
           registryChanged: _registryChanged,
@@ -27905,6 +27967,10 @@ initV81SequentialWa();
       if (data?.deletedMaintKeys) state.deletedMaintKeys = { ...data.deletedMaintKeys };
       if (data?.deletedUserKeys) state.deletedUserKeys = { ...data.deletedUserKeys };
       if (Number(data?.usersUpdatedMs) > 0) state.usersUpdatedMs = Math.max(Number(state.usersUpdatedMs) || 0, Number(data.usersUpdatedMs) || 0);
+      if (_maintNotesChanged) {
+        if (typeof dbSet === 'function') await dbSet(STORAGE_KEYS.MAINT_TRUCK_NOTES, state.maintTruckNotes || {});
+        if (typeof window.syncMaintTruckNoteInputsInDomV111 === 'function') window.syncMaintTruckNoteInputsInDomV111();
+      }
       if (_usersChanged && typeof dbSet === 'function') {
         await dbSet(STORAGE_KEYS.USERS_LIST, Array.isArray(state.users) ? state.users : []);
         await dbSet(STORAGE_KEYS.DELETED_USERS, state.deletedUserKeys || {});
@@ -28214,7 +28280,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v109-20261227';
+  const CURRENT_BUILD_V96 = 'v111-20261227';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -28488,6 +28554,474 @@ initV81SequentialWa();
       };
     }
   });
+})();
+</script>
+<!-- محرر ملاحظات الصيانة الثابتة مقابل كل شاحنة/تريلا — متاح لليوزر والأدمن مع حفظ محلي وسحابي حتى الحذف (v111) -->
+<style id="albassami-v111-maint-note-editor-styles">
+  .v111-maint-note-wrap {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 3px;
+    min-width: 168px;
+  }
+  .v111-maint-note-wrap input.v111-maint-note-input,
+  .v111-maint-note-wrap button {
+    pointer-events: auto !important;
+    opacity: 1 !important;
+  }
+  .v111-maint-note-input {
+    flex: 1 1 auto;
+    min-width: 112px;
+    width: 100%;
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background-color: #ffffff;
+    color: #0f172a;
+    font-size: 10.5px;
+    font-weight: 700;
+    line-height: 1.2;
+    outline: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .v111-maint-note-input:focus {
+    border-color: #dc2626;
+    background-color: #fffafa;
+  }
+  .v111-maint-note-input.v111-is-saved {
+    border-color: #10b981;
+    background-color: #ecfdf5;
+    color: #064e3b;
+  }
+  .v111-maint-note-save-btn,
+  .v111-maint-note-del-btn {
+    flex-shrink: 0;
+    height: 26px;
+    min-width: 24px;
+    padding: 0 5px;
+    border-radius: 6px;
+    font-size: 10px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: filter 0.12s ease, background-color 0.12s ease;
+  }
+  .v111-maint-note-save-btn {
+    background-color: #009e49;
+    color: #ffffff;
+    border: 1px solid #047857;
+  }
+  .v111-maint-note-save-btn:hover { background-color: #047857; }
+  .v111-maint-note-del-btn {
+    background-color: #fee2e2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+  }
+  .v111-maint-note-del-btn:hover {
+    background-color: #dc2626;
+    color: #ffffff;
+  }
+  /* ضبط مدمج داخل جدول صفحة شاحنات في الصيانة (#view-maintenance) متناسق مع v102 */
+  @media screen {
+    #view-maintenance table td.v111-maint-note-td {
+      min-width: 142px !important;
+      max-width: 205px !important;
+      padding: 2px 3px !important;
+    }
+    #view-maintenance .v111-maint-note-wrap {
+      min-width: 132px !important;
+      gap: 2px !important;
+    }
+    #view-maintenance .v111-maint-note-wrap input.v111-maint-note-input {
+      min-width: 82px !important;
+      max-width: 150px !important;
+      height: 21px !important;
+      padding: 0 4px !important;
+      font-size: 8.6px !important;
+    }
+    #view-maintenance .v111-maint-note-wrap button.v111-maint-note-save-btn,
+    #view-maintenance .v111-maint-note-wrap button.v111-maint-note-del-btn {
+      height: 21px !important;
+      min-width: 19px !important;
+      padding: 0 2.5px !important;
+      font-size: 8.5px !important;
+    }
+  }
+</style>
+<script id="albassami-v111-maint-note-editor-controller">
+(function () {
+  if (!state.maintTruckNotes || typeof state.maintTruckNotes !== 'object') {
+    state.maintTruckNotes = {};
+  }
+
+  let __lastMaintNoteToastMsV111 = 0;
+  let __lastMaintNoteSaveSigV111 = { key: '', val: '', ms: 0 };
+
+  function escMaintNoteHtmlV111(val) {
+    return String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+  window.escMaintNoteHtmlV111 = escMaintNoteHtmlV111;
+
+  function getMaintTruckNoteKeyV111(truckOrCode) {
+    if (!truckOrCode) return '';
+    if (typeof truckOrCode === 'string') {
+      const clean = cleanCellStr(truckOrCode);
+      if (!clean || clean === '-' || clean === '--') return '';
+      if (clean.startsWith('PLATE_') || clean.startsWith('ROWKEY_')) return clean;
+      const parsed = typeof extractCleanTruckCodeAndPlate === 'function'
+        ? extractCleanTruckCodeAndPlate(clean)
+        : { code: clean, plate: '' };
+      if (parsed.code && typeof isGenericPlaceholderTruckCode === 'function' && !isGenericPlaceholderTruckCode(parsed.code)) {
+        return normalizeCodeOrPlateKey(parsed.code);
+      }
+      if (parsed.plate) {
+        const pk = normalizeCodeOrPlateKey(parsed.plate);
+        if (pk && pk !== '-') return `PLATE_${pk}`;
+      }
+      const ck = normalizeCodeOrPlateKey(clean);
+      return (ck && ck !== '-') ? ck : '';
+    }
+    const rawCode = cleanCellStr(truckOrCode.truckCode || '');
+    const parsed = typeof extractCleanTruckCodeAndPlate === 'function'
+      ? extractCleanTruckCodeAndPlate(rawCode)
+      : { code: rawCode, plate: '' };
+    const cleanCode = cleanCellStr(parsed.code || rawCode);
+    if (
+      cleanCode && cleanCode !== '-' && cleanCode !== '--' &&
+      !(typeof isGenericPlaceholderTruckCode === 'function' && isGenericPlaceholderTruckCode(cleanCode)) &&
+      !(typeof isSaudiPlatePattern === 'function' && isSaudiPlatePattern(cleanCode))
+    ) {
+      const ck = normalizeCodeOrPlateKey(cleanCode);
+      if (ck && ck !== '-') return ck;
+    }
+    const plateVal = cleanCellStr(truckOrCode.plateNo || truckOrCode.plateNoSnapshot || parsed.plate || '');
+    if (plateVal && plateVal !== '-' && plateVal !== '--') {
+      const pk = normalizeCodeOrPlateKey(plateVal);
+      if (pk && pk !== '-') return `PLATE_${pk}`;
+    }
+    const rowId = cleanCellStr(truckOrCode.id || '');
+    if (rowId) return `ROWKEY_${normalizeCodeOrPlateKey(rowId)}`;
+    const tripNo = cleanCellStr(truckOrCode.tripNo || truckOrCode.tripNoSnapshot || '');
+    if (tripNo && tripNo !== '-' && !tripNo.startsWith('TR-')) {
+      return `ROWKEY_${normalizeCodeOrPlateKey(tripNo)}`;
+    }
+    return '';
+  }
+  window.getMaintTruckNoteKeyV111 = getMaintTruckNoteKeyV111;
+
+  function getMaintTruckNoteEntryV111(truckOrCode) {
+    const map = state.maintTruckNotes;
+    if (!map || typeof map !== 'object') return null;
+    const primaryKey = getMaintTruckNoteKeyV111(truckOrCode);
+    if (primaryKey && map[primaryKey]) return map[primaryKey];
+    if (truckOrCode && typeof truckOrCode === 'object') {
+      const plateVal = cleanCellStr(truckOrCode.plateNo || truckOrCode.plateNoSnapshot || '');
+      if (plateVal && plateVal !== '-' && plateVal !== '--') {
+        const pk = `PLATE_${normalizeCodeOrPlateKey(plateVal)}`;
+        if (map[pk]) return map[pk];
+      }
+      const rowId = cleanCellStr(truckOrCode.id || '');
+      if (rowId && map[`ROWKEY_${normalizeCodeOrPlateKey(rowId)}`]) {
+        return map[`ROWKEY_${normalizeCodeOrPlateKey(rowId)}`];
+      }
+    }
+    return null;
+  }
+  window.getMaintTruckNoteEntryV111 = getMaintTruckNoteEntryV111;
+
+  function getMaintTruckCustomNoteTextV111(truckOrCode) {
+    const entry = getMaintTruckNoteEntryV111(truckOrCode);
+    if (!entry || entry.explicitClear === true || !entry.hasCustomNote) return '';
+    return cleanCellStr(entry.note || '');
+  }
+  window.getMaintTruckCustomNoteTextV111 = getMaintTruckCustomNoteTextV111;
+
+  function getCombinedMaintNoteTextV111(truckOrCode) {
+    const redTxt = typeof window.getTruckMaintenanceRedNoteText === 'function'
+      ? cleanCellStr(window.getTruckMaintenanceRedNoteText(truckOrCode))
+      : '';
+    const customTxt = getMaintTruckCustomNoteTextV111(truckOrCode);
+    return [redTxt, customTxt].filter(Boolean).join(' | ');
+  }
+  window.getCombinedMaintNoteTextV111 = getCombinedMaintNoteTextV111;
+
+  function buildNoteTooltipV111(label, entry) {
+    const safeLbl = (label && label !== '-') ? label : 'الشاحنة';
+    if (entry && entry.hasCustomNote && !entry.explicitClear && cleanCellStr(entry.note)) {
+      const who = cleanCellStr(entry.updatedBy) || '-';
+      const whenDt = entry.updatedAt ? new Date(Number(entry.updatedAt)) : null;
+      const whenStr = (whenDt && !isNaN(whenDt.getTime()) && typeof formatDateTimeStr === 'function')
+        ? formatDateTimeStr(whenDt)
+        : '';
+      return `ملاحظة صيانة ثابتة (${safeLbl}): ${cleanCellStr(entry.note)}${whenStr ? ` — آخر تعديل: ${who} (${whenStr})` : (who !== '-' ? ` — بواسطة: ${who}` : '')}`;
+    }
+    return `إضافة ملاحظة صيانة ثابتة للشاحنة (${safeLbl}) — متاحة لليوزر والأدمن وتبقى محفوظة حتى يتم حذفها`;
+  }
+
+  function renderMaintTruckNoteEditorHtmlV111(truckOrCode, opts = {}) {
+    const key = getMaintTruckNoteKeyV111(truckOrCode);
+    if (!key) return '';
+    const rawCode = typeof truckOrCode === 'string'
+      ? cleanCellStr(truckOrCode)
+      : cleanCellStr(truckOrCode?.truckCode || '');
+    const displayLabel = (rawCode && rawCode !== '-' && rawCode !== '--')
+      ? rawCode
+      : (cleanCellStr(truckOrCode?.tripNo) || key);
+    const entry = getMaintTruckNoteEntryV111(truckOrCode);
+    const noteText = (entry && entry.explicitClear !== true && entry.hasCustomNote)
+      ? cleanCellStr(entry.note || '')
+      : '';
+    const hasSaved = Boolean(noteText);
+    const jsKey = escapeJsAttrStr(key);
+    const jsLbl = escapeJsAttrStr(displayLabel);
+    const escKey = escMaintNoteHtmlV111(key);
+    const escVal = escMaintNoteHtmlV111(noteText);
+    const escLbl = escMaintNoteHtmlV111(displayLabel);
+    const escTip = escMaintNoteHtmlV111(buildNoteTooltipV111(displayLabel, entry));
+    const placeholder = opts.inMaintTable
+      ? 'اكتب ملاحظة صيانة...'
+      : `ملاحظة صيانة (${displayLabel})...`;
+    const labelHtml = opts.showLabel
+      ? `<div class="text-[9px] font-extrabold text-rose-800 mb-0.5">🔧 ملاحظة صيانة ثابتة:</div>`
+      : '';
+    return `${labelHtml}<div class="v111-maint-note-wrap">
+      <input type="text" data-maint-note-input="${escKey}" value="${escVal}" placeholder="${escMaintNoteHtmlV111(placeholder)}" title="${escTip}" oninput="updateMaintTruckNoteLiveV111('${jsKey}', '${jsLbl}', this.value, this)" onkeydown="if(event.key==='Enter'){event.preventDefault();saveMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this.value, this, true);}" onchange="saveMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this.value, this, false)" class="allow-user-edit v111-maint-note-input ${hasSaved ? 'v111-is-saved' : ''}" />
+      <button type="button" onclick="saveMaintTruckNoteFromBtnV111('${jsKey}', '${jsLbl}', this)" title="حفظ ملاحظة الصيانة للشاحنة (${escLbl})" class="allow-user-edit v111-maint-note-save-btn">💾</button>
+      <button type="button" data-maint-note-del="${escKey}" onclick="deleteMaintTruckNoteByCodeV111('${jsKey}', '${jsLbl}', this)" title="حذف ملاحظة الصيانة للشاحنة (${escLbl})" class="allow-user-edit v111-maint-note-del-btn ${hasSaved ? '' : 'hidden'}">🗑️</button>
+    </div>`;
+  }
+  window.renderMaintTruckNoteEditorHtmlV111 = renderMaintTruckNoteEditorHtmlV111;
+
+  function syncMaintTruckNoteInputsInDomV111(onlyKey = '') {
+    const activeEl = document.activeElement;
+    document.querySelectorAll('input[data-maint-note-input]').forEach(inp => {
+      const k = inp.getAttribute('data-maint-note-input') || '';
+      if (!k || (onlyKey && k !== onlyKey)) return;
+      const entry = state.maintTruckNotes?.[k] || null;
+      const noteText = (entry && entry.explicitClear !== true && entry.hasCustomNote)
+        ? cleanCellStr(entry.note || '')
+        : '';
+      const hasSaved = Boolean(noteText);
+      if (inp !== activeEl && inp.value !== noteText) {
+        inp.value = noteText;
+      }
+      inp.classList.toggle('v111-is-saved', hasSaved);
+      inp.title = buildNoteTooltipV111(entry?.truckCode || k, entry);
+      const delBtn = inp.parentElement?.querySelector('button[data-maint-note-del]');
+      if (delBtn) delBtn.classList.toggle('hidden', !hasSaved);
+    });
+  }
+  window.syncMaintTruckNoteInputsInDomV111 = syncMaintTruckNoteInputsInDomV111;
+
+  window.updateMaintTruckNoteLiveV111 = function (noteKey, truckCodeLabel, val, inputEl = null) {
+    const k = cleanCellStr(noteKey) || getMaintTruckNoteKeyV111(truckCodeLabel);
+    if (!k) return;
+    if (!state.maintTruckNotes || typeof state.maintTruckNotes !== 'object') state.maintTruckNotes = {};
+    window.__lastTypingActivityMs = Date.now();
+    const cleanVal = String(val ?? '').trim();
+    const nowMs = Date.now();
+    const author = state.currentUser?.fullName || state.currentUser?.username || 'user';
+    const prev = state.maintTruckNotes[k] || {};
+    state.maintTruckNotes[k] = {
+      ...prev,
+      truckCode: (truckCodeLabel && truckCodeLabel !== '-') ? cleanCellStr(truckCodeLabel) : (prev.truckCode || k),
+      note: cleanVal,
+      hasCustomNote: cleanVal !== '',
+      explicitClear: cleanVal === '',
+      updatedBy: author,
+      updatedAt: nowMs
+    };
+    if (inputEl) {
+      inputEl.classList.toggle('v111-is-saved', cleanVal !== '');
+      const delBtn = inputEl.parentElement?.querySelector('button[data-maint-note-del]');
+      if (delBtn) delBtn.classList.toggle('hidden', cleanVal === '');
+    }
+    try {
+      localStorage.setItem(STORAGE_KEYS.MAINT_TRUCK_NOTES, JSON.stringify(state.maintTruckNotes));
+    } catch (e) {}
+  };
+
+  window.saveMaintTruckNoteByCodeV111 = async function (noteKey, truckCodeLabel, val, triggerEl = null, forceToast = false, isExplicitDelete = false) {
+    const k = cleanCellStr(noteKey) || getMaintTruckNoteKeyV111(truckCodeLabel);
+    if (!k) return;
+    const cleanVal = String(val ?? '').trim();
+    const now = Date.now();
+    if (!forceToast && !isExplicitDelete && __lastMaintNoteSaveSigV111.key === k && __lastMaintNoteSaveSigV111.val === cleanVal && (now - __lastMaintNoteSaveSigV111.ms) < 500) {
+      return;
+    }
+    __lastMaintNoteSaveSigV111 = { key: k, val: cleanVal, ms: now };
+
+    window.updateMaintTruckNoteLiveV111(k, truckCodeLabel, cleanVal, triggerEl?.tagName === 'INPUT' ? triggerEl : null);
+    const isCleared = cleanVal === '';
+    if (state.maintTruckNotes[k]) {
+      state.maintTruckNotes[k].explicitClear = isCleared;
+      state.maintTruckNotes[k].hasCustomNote = !isCleared;
+      state.maintTruckNotes[k].updatedAt = now;
+    }
+    try { window.__lastPublishActionV96 = isCleared ? 'حذف ملاحظة صيانة شاحنة' : 'تعديل ملاحظة صيانة شاحنة'; } catch (e) {}
+    if (typeof window.bumpCloudFieldStampV94 === 'function') {
+      window.bumpCloudFieldStampV94(['maintTruckNotes']);
+    }
+    window.__userNotePendingSync = true;
+    await dbSet(STORAGE_KEYS.MAINT_TRUCK_NOTES, state.maintTruckNotes);
+    syncMaintTruckNoteInputsInDomV111(k);
+    if (typeof persistActiveDataset === 'function') {
+      await persistActiveDataset(true);
+    }
+    const toastNow = Date.now();
+    if (forceToast || isExplicitDelete || (toastNow - __lastMaintNoteToastMsV111) > 400) {
+      __lastMaintNoteToastMsV111 = toastNow;
+      const lbl = (truckCodeLabel && truckCodeLabel !== '-') ? truckCodeLabel : k;
+      if (isCleared) {
+        showToast(`🗑️ تم حذف ملاحظة الصيانة للشاحنة (${lbl})`);
+      } else {
+        showToast(`✅ تم حفظ ملاحظة الصيانة للشاحنة (${lbl}) وتثبيتها للجميع`);
+      }
+    }
+  };
+
+  window.saveMaintTruckNoteFromBtnV111 = function (noteKey, truckCodeLabel, btnEl) {
+    const inp = btnEl?.parentElement?.querySelector('input[data-maint-note-input]');
+    const val = inp ? inp.value : '';
+    window.saveMaintTruckNoteByCodeV111(noteKey, truckCodeLabel, val, inp || btnEl, true, false);
+  };
+
+  window.deleteMaintTruckNoteByCodeV111 = function (noteKey, truckCodeLabel, btnEl) {
+    const k = cleanCellStr(noteKey) || getMaintTruckNoteKeyV111(truckCodeLabel);
+    if (!k) return;
+    const inp = btnEl?.parentElement?.querySelector('input[data-maint-note-input]');
+    const hadStored = Boolean(state.maintTruckNotes?.[k]?.hasCustomNote && !state.maintTruckNotes?.[k]?.explicitClear);
+    const hadTyped = Boolean(inp && inp.value.trim() !== '');
+    if (inp) inp.value = '';
+    if (!hadStored && !hadTyped) return;
+    window.saveMaintTruckNoteByCodeV111(k, truckCodeLabel, '', inp || btnEl, true, true);
+  };
+
+  function injectMaintNoteColIntoMaintenanceTablesV111() {
+    // 1) الجدول الرئيسي في صفحة شاحنات الصيانة (#view-maintenance)
+    const headTr = document.querySelector('#view-maintenance table thead tr');
+    if (headTr && !headTr.querySelector('.v111-maint-note-th')) {
+      const ths = Array.from(headTr.children);
+      const delTh = ths.find(th => (th.textContent || '').trim() === 'حذف') || headTr.lastElementChild;
+      const noteTh = document.createElement('th');
+      noteTh.className = 'v111-maint-note-th py-2 px-2 text-right whitespace-nowrap bg-emerald-50/70 text-emerald-950';
+      noteTh.textContent = 'ملاحظات الصيانة';
+      if (delTh) headTr.insertBefore(noteTh, delTh);
+      else headTr.appendChild(noteTh);
+    }
+
+    const totalCols = headTr ? headTr.children.length : 19;
+    const pageBody = document.getElementById('maint-page-table-body');
+    if (pageBody) {
+      const rows = window.__currentFilteredMaintRows || [];
+      const trs = Array.from(pageBody.querySelectorAll('tr'));
+      if (trs.length === 1 && trs[0].children.length === 1 && trs[0].children[0].hasAttribute('colspan')) {
+        trs[0].children[0].setAttribute('colspan', String(totalCols));
+      } else {
+        trs.forEach((tr, idx) => {
+          if (tr.querySelector('.v111-maint-note-td')) return;
+          const m = rows[idx];
+          const td = document.createElement('td');
+          td.className = 'v111-maint-note-td py-1 px-1.5 text-right';
+          td.innerHTML = m ? renderMaintTruckNoteEditorHtmlV111(m, { compact: true, inMaintTable: true }) : '<span class="text-slate-300">-</span>';
+          const beforeDelTd = tr.children.length >= 2 ? tr.children[tr.children.length - 2] : tr.lastElementChild;
+          if (beforeDelTd) tr.insertBefore(td, beforeDelTd);
+          else tr.appendChild(td);
+        });
+      }
+    }
+
+    const pageFoot = document.getElementById('maint-page-table-foot');
+    if (pageFoot) {
+      const footTr = pageFoot.querySelector('tr');
+      if (footTr && footTr.children.length === 3 && !footTr.hasAttribute('data-v111-colspan-bumped')) {
+        const lastTd = footTr.children[2];
+        const curSpan = Number(lastTd.getAttribute('colspan')) || 11;
+        lastTd.setAttribute('colspan', String(curSpan + 1));
+        footTr.setAttribute('data-v111-colspan-bumped', '1');
+      }
+    }
+
+    // 2) جدول الصيانة المختصر باللوحة الرئيسية (#sec-maintenance) إن استُخدم
+    const dashHeadTr = document.querySelector('#sec-maintenance table thead tr');
+    if (dashHeadTr && !dashHeadTr.querySelector('.v111-maint-dash-note-th')) {
+      const noteTh = document.createElement('th');
+      noteTh.className = 'v111-maint-dash-note-th py-2 px-2 text-right whitespace-nowrap bg-emerald-50/70 text-emerald-950';
+      noteTh.textContent = 'ملاحظات الصيانة';
+      if (dashHeadTr.lastElementChild) dashHeadTr.insertBefore(noteTh, dashHeadTr.lastElementChild);
+      else dashHeadTr.appendChild(noteTh);
+    }
+    const dashBody = document.getElementById('maint-dash-table-body');
+    if (dashBody) {
+      const enriched = typeof window.getEnrichedMaintenanceTrucks === 'function' ? window.getEnrichedMaintenanceTrucks() : [];
+      const qDash = normalizeArabicText(document.getElementById('maint-search-input')?.value || '');
+      const fDash = enriched.filter(m =>
+        !qDash ||
+        normalizeArabicText(m.truckCode).includes(qDash) ||
+        normalizeArabicText(m.driverName).includes(qDash) ||
+        normalizeArabicText(m.destBranch).includes(qDash) ||
+        normalizeArabicText(m.maintStatus).includes(qDash) ||
+        normalizeArabicText(m.workshop).includes(qDash) ||
+        normalizeArabicText(m.location).includes(qDash) ||
+        normalizeArabicText(getMaintTruckCustomNoteTextV111(m)).includes(qDash)
+      );
+      Array.from(dashBody.querySelectorAll('tr')).forEach((tr, idx) => {
+        if (tr.querySelector('.v111-maint-dash-note-td')) return;
+        const m = fDash[idx];
+        const td = document.createElement('td');
+        td.className = 'v111-maint-dash-note-td py-1 px-1.5 text-right';
+        td.innerHTML = m ? renderMaintTruckNoteEditorHtmlV111(m, { compact: true, inMaintTable: true }) : '<span class="text-slate-300">-</span>';
+        if (tr.lastElementChild) tr.insertBefore(td, tr.lastElementChild);
+        else tr.appendChild(td);
+      });
+    }
+  }
+
+  const prevRenderMaintV111 = window.renderMaintenanceSection;
+  if (typeof prevRenderMaintV111 === 'function') {
+    window.renderMaintenanceSection = function () {
+      const res = prevRenderMaintV111.apply(this, arguments);
+      injectMaintNoteColIntoMaintenanceTablesV111();
+      return res;
+    };
+  }
+
+  async function initV111MaintNoteEditor() {
+    try {
+      const stored = await dbGet(STORAGE_KEYS.MAINT_TRUCK_NOTES);
+      if (stored && typeof stored === 'object') {
+        const merged = { ...(state.maintTruckNotes || {}) };
+        Object.entries(stored).forEach(([k, v]) => {
+          if (!v || typeof v !== 'object') return;
+          const prev = merged[k];
+          const vTs = Number(v.updatedAt) || 0;
+          const pTs = Number(prev?.updatedAt) || 0;
+          if (!prev || vTs > pTs || (vTs === pTs && v.explicitClear)) {
+            merged[k] = { ...(prev || {}), ...v };
+          }
+        });
+        state.maintTruckNotes = merged;
+      }
+    } catch (e) {}
+    if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
+    if (typeof window.renderActiveDelayedTables === 'function') window.renderActiveDelayedTables();
+    syncMaintTruckNoteInputsInDomV111();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initV111MaintNoteEditor, 280));
+  } else {
+    setTimeout(initV111MaintNoteEditor, 280);
+  }
 })();
 </script>
 </body>
