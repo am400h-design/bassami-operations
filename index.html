@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v118-20261227" />
+<meta name="albassami-build-id" content="v119-20261228" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2428,7 +2428,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v118-20261227 — إخفاء تاريخ آخر وصول من العرض في عمود ساعة التوقف بالفرع مع المحافظة على جميع الأكواد والبيانات</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v119-20261228 — تصغير الصفحة الأولى لتقرير PDF في صفحة واحدة، تجميع الدولي حسب الدولة بدون تكرار العمود، وإخفاء كلمة (معدّل) في تقرير الصيانة PDF</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -9376,7 +9376,7 @@ bodyHtml = `<table>
             <td style="font-weight:900;color:${m.maintStatus === 'Maintenance Check' ? '#b45309' : '#be123c'};" ${m.maintStatus === 'Maintenance Check' ? 'dir="ltr"' : ''}>${m.maintStatus || 'في الصيانة'}</td>
             <td style="font-weight:900;color:#dc2626;">${m.workshop || '-'}</td>
             <td style="font-weight:800;">${m.location || '-'}</td>
-            <td>${m.expectedDateStr}${m.isCustomDate ? ' <span style="color:#b45309;font-weight:800;font-size:9px;">(معدّل)</span>' : ''}</td>
+            <td>${m.expectedDateStr}</td>
             <td style="font-weight:900;color:#be123c;">${m.downtimeLabel}</td>
             ${renderTruckLoadTinyPrintTdHtml(m)}
           </tr>`).join('') : '<tr><td colspan="12">لا توجد شاحنات مسجلة في الصيانة حالياً</td></tr>'}</tbody>
@@ -11930,7 +11930,7 @@ function buildExecutiveMaintenancePdfSectionV100() {
                       <td class="py-1.5 px-1.5 font-black text-blue-900">${esc(destBr)}</td>
                       <td class="py-1.5 px-1.5 font-black ${m.maintStatus === 'Maintenance Check' ? 'text-amber-800' : 'text-rose-700'}" ${m.maintStatus === 'Maintenance Check' ? 'dir="ltr"' : ''}>${esc(m.maintStatus || 'في الصيانة')}</td>
                       <td class="py-1.5 px-1.5 font-bold">${esc(m.location || '-')}</td>
-                      <td class="py-1.5 px-1.5 font-bold" dir="ltr">${esc(m.expectedDateStr || '-')}${m.isCustomDate ? ' <span class="text-amber-700 font-black text-[8.5px]">(معدّل)</span>' : ''}</td>
+                      <td class="py-1.5 px-1.5 font-bold" dir="ltr">${esc(m.expectedDateStr || '-')}</td>
                       <td class="py-1.5 px-1.5 font-black text-rose-700">${esc(m.downtimeLabel || '-')}</td>
                       <td class="py-1.5 px-1.5 text-right font-bold text-emerald-900">${esc((typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(m) : '') || '-')}</td>
                       ${loadTd}
@@ -12029,6 +12029,16 @@ return { ...g, days, note };
 }).sort((a, b) => a.country.localeCompare(b.country, 'ar') || b.days - a.days);
 const intlByCountryTotals = {};
 intlSummaryRows.forEach(r => { intlByCountryTotals[r.country] = (intlByCountryTotals[r.country] || 0) + r.count; });
+const intlCountryGroupsMap = new Map();
+intlSummaryRows.forEach(r => {
+  if (!intlCountryGroupsMap.has(r.country)) {
+    intlCountryGroupsMap.set(r.country, { country: r.country, rows: [], total: 0 });
+  }
+  const grp = intlCountryGroupsMap.get(r.country);
+  grp.rows.push(r);
+  grp.total += r.count;
+});
+const intlCountryGroups = Array.from(intlCountryGroupsMap.values());
 const deficitRows = branchRows
 .filter(b => !isInternationalDeficitBranchV101(b))
 .map(b => {
@@ -12239,7 +12249,6 @@ sheet.innerHTML = `
                 <thead>
                   <tr class="bg-slate-100 text-slate-900 font-black border-b border-slate-300 pdf-keep-together">
                     <th class="py-2 px-2.5 text-right w-8">#</th>
-                    <th class="py-2 px-2.5 text-right">الدولة</th>
                     <th class="py-2 px-2.5 text-right">البيان / الوجهة</th>
                     <th class="py-2 px-2">نوع الشاحنة</th>
                     <th class="py-2 px-2">عدد الشاحنات</th>
@@ -12249,10 +12258,18 @@ sheet.innerHTML = `
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${intlSummaryRows.length ? intlSummaryRows.map((r, idx) => `
+                  ${intlCountryGroups.length ? intlCountryGroups.map(cg => `
+                    <tr class="bg-[#e8eff5] border-y border-slate-300 text-[#28544a] font-black pdf-keep-together">
+                      <td colspan="7" class="py-1.5 px-3 text-right text-[11px]">
+                        <div class="flex items-center justify-between gap-2">
+                          <span>🌍 ${cg.country}</span>
+                          <span class="px-2 py-0.5 rounded bg-[#345773] text-white text-[9.5px] font-black">إجمالي ${cg.country}: ${cg.total} شاحنة (${cg.rows.length} بيان)</span>
+                        </div>
+                      </td>
+                    </tr>
+                    ${cg.rows.map((r, idx) => `
                     <tr class="pdf-keep-together">
                       <td class="py-1.5 px-2.5 font-bold">${idx + 1}</td>
-                      <td class="py-1.5 px-2.5 text-right font-black text-[#345773]">${r.country}</td>
                       <td class="py-1.5 px-2.5 text-right font-bold text-slate-900">${r.statement}</td>
                       <td class="py-1.5 px-2 font-bold">${r.truckType}</td>
                       <td class="py-1.5 px-2 font-black text-[#426b8d]">${r.count}</td>
@@ -12260,11 +12277,12 @@ sheet.innerHTML = `
                       <td class="py-1.5 px-2 font-black ${r.days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${r.days} يوم</td>
                       <td class="py-1.5 px-2.5 text-right text-slate-600 font-bold">${r.note || '-'}</td>
                     </tr>
-                  `).join('') : `<tr><td colspan="8" class="py-3 text-center font-bold text-slate-500">لا توجد طلبات دولية مسجلة حالياً</td></tr>`}
+                    `).join('')}
+                  `).join('') : `<tr><td colspan="7" class="py-3 text-center font-bold text-slate-500">لا توجد طلبات دولية مسجلة حالياً</td></tr>`}
                 </tbody>
                 <tfoot>
                   <tr class="bg-slate-200 text-slate-950 font-black border-t-2 border-slate-300 pdf-keep-together">
-                    <td colspan="4" class="py-2 px-2.5 text-right">إجمالي الأسطول الدولي</td>
+                    <td colspan="3" class="py-2 px-2.5 text-right">إجمالي الأسطول الدولي</td>
                     <td class="py-2 px-2 text-[#28544a] bg-slate-300/60">${intlGrandTotal}</td>
                     <td colspan="3"></td>
                   </tr>
@@ -12800,6 +12818,16 @@ showToast('⚠️ لا توجد بيانات طلبات دولي للطباعة'
 return;
 }
 const totalTrucks = summaryRows.reduce((s, r) => s + r.count, 0);
+const countryGroupsMap = new Map();
+summaryRows.forEach(r => {
+  if (!countryGroupsMap.has(r.country)) {
+    countryGroupsMap.set(r.country, { country: r.country, rows: [], total: 0 });
+  }
+  const grp = countryGroupsMap.get(r.country);
+  grp.rows.push(r);
+  grp.total += r.count;
+});
+const countryGroups = Array.from(countryGroupsMap.values());
 const printWin = window.open('', '_blank', 'width=1100,height=800');
 if (!printWin) return window.print();
 printWin.document.write(`
@@ -12828,25 +12856,33 @@ printWin.document.write(`
           <table>
             <thead>
               <tr>
-                <th>#</th><th class="right">الدولة</th><th class="right">البيان / الوجهة</th>
+                <th>#</th><th class="right">البيان / الوجهة</th>
                 <th>نوع الشاحنة</th><th>عدد الشاحنات</th><th>تاريخ الدخول</th><th>المدة (يوم)</th><th class="right">ملاحظات</th>
               </tr>
             </thead>
             <tbody>
-              ${summaryRows.map((r, i) => `
+              ${countryGroups.map(cg => `
+                <tr style="background:#e8eff5;color:#28544a;font-weight:900;">
+                  <td colspan="7" class="right" style="padding:6px 10px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                      <span>🌍 ${cg.country}</span>
+                      <span style="background:#345773;color:#ffffff;padding:2px 8px;border-radius:4px;font-size:10px;">إجمالي ${cg.country}: ${cg.total} شاحنة (${cg.rows.length} بيان)</span>
+                    </div>
+                  </td>
+                </tr>
+                ${cg.rows.map((r, i) => `
                 <tr>
                   <td>${i + 1}</td>
-                  <td class="right"><strong>${r.country}</strong></td>
                   <td class="right"><strong>${r.statement}</strong></td>
                   <td>${r.truckType}</td>
                   <td><strong>${r.count}</strong></td>
                   <td>${formatDateYMD(r.earliest)}</td>
                   <td>${r.days} يوم</td>
                   <td class="right">${r.note || '-'}</td>
-                </tr>`).join('')}
+                </tr>`).join('')}`).join('')}
             </tbody>
             <tfoot>
-              <tr><td colspan="4" class="right">الإجمالي الكلي</td><td>${totalTrucks}</td><td colspan="3"></td></tr>
+              <tr><td colspan="3" class="right">الإجمالي الكلي</td><td>${totalTrucks}</td><td colspan="3"></td></tr>
             </tfoot>
           </table>
           <script>window.onload = function(){ window.print(); setTimeout(function(){ window.close(); }, 400); };<\/script>
@@ -15613,7 +15649,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v41.html / v118</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v42.html / v119</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -15677,7 +15713,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v118-20261227</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v119-20261228</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -15769,7 +15805,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v118-20261227';
+    const CURRENT_BUILD_ID = 'v119-20261228';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -23006,7 +23042,7 @@ return `<tr>
 <td style="font-weight:900;color:${m.maintStatus === 'Maintenance Check' ? '#b45309' : '#be123c'};" ${m.maintStatus === 'Maintenance Check' ? 'dir="ltr"' : ''}>${escP(m.maintStatus || 'في الصيانة')}<\/td>
 <td style="font-weight:900;color:#dc2626;">${escP(m.workshop || '-')}<\/td>
 <td style="font-weight:800;">${escP(m.location || '-')}<\/td>
-<td>${escP(m.expectedDateStr)}${m.isCustomDate ? ' <span style="color:#b45309;font-weight:800;font-size:9px;">(معدّل)<\/span>' : ''}<\/td>
+<td>${escP(m.expectedDateStr)}<\/td>
 <td style="font-weight:900;color:#be123c;">${escP(m.downtimeLabel)}<\/td>
 <td style="text-align:right;font-weight:800;color:#065f46;">${escP((typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(m) : '') || '-')}<\/td>
 ${renderTruckLoadTinyPrintTdHtml(m)}
@@ -28312,7 +28348,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v118-20261227';
+  const CURRENT_BUILD_V96 = 'v119-20261228';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -29800,6 +29836,174 @@ initV81SequentialWa();
     display: none !important;
   }
 }
+</style>
+<style id="albassami-v119-pdf-page1-compact-styles">
+  /* =====================================================================
+     تصغير وتنسيق الصفحة الأولى في التقرير التنفيذي PDF (#executive-pdf-sheet)
+     لضمان ظهور الترويسة + البطاقات + الرسوم البيانية + الخلاصة + جدول العجز
+     كاملة داخل صفحة واحدة (A4 أفقي) بدون اقتطاع أو ترحيل
+     ===================================================================== */
+  @media screen {
+    #executive-pdf-sheet {
+      padding: 12px !important;
+    }
+  }
+  /* تقليص التباعد العمودي بين عناصر الصفحة الأولى فقط (الأبناء 1 إلى 5) */
+  #executive-pdf-sheet > div > div:nth-child(n+2):nth-child(-n+5) {
+    margin-top: 7px !important;
+  }
+  /* 1) الترويسة والشعار */
+  #executive-pdf-sheet > div > div:nth-child(1) {
+    padding: 6px 12px !important;
+    border-radius: 10px !important;
+    border-width: 1.5px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(1) > div {
+    gap: 10px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(1) > div > div:first-child {
+    padding: 3px 9px !important;
+    border-radius: 8px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(1) svg {
+    height: 34px !important;
+    width: auto !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(1) > div > div:nth-child(2) > div:first-child {
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(1) h2 {
+    font-size: 14.5px !important;
+    margin-top: 1px !important;
+    line-height: 1.2 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(1) > div > div:nth-child(2) > div:last-child {
+    font-size: 9px !important;
+    margin-top: 1px !important;
+    line-height: 1.2 !important;
+  }
+  /* 2) بطاقات مؤشرات الأداء الخمسة */
+  #executive-pdf-sheet > div > div:nth-child(2) {
+    gap: 7px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(2) > div {
+    padding: 5px 7px !important;
+    border-radius: 8px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(2) > div > div:nth-child(1) {
+    font-size: 9px !important;
+    line-height: 1.18 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(2) > div > div:nth-child(2) {
+    font-size: 16.5px !important;
+    margin-top: 1px !important;
+    line-height: 1.15 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(2) > div > div:nth-child(3) {
+    font-size: 8.2px !important;
+    margin-top: 1px !important;
+    line-height: 1.15 !important;
+  }
+  /* 3) الرسوم البيانية (توزيع الجاهزية + أعلى الفروع عجزاً) */
+  #executive-pdf-sheet > div > div:nth-child(3) {
+    gap: 8px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div {
+    padding: 7px 10px !important;
+    border-radius: 10px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div > div:first-child {
+    font-size: 9.8px !important;
+    padding-bottom: 3px !important;
+    margin-bottom: 6px !important;
+    line-height: 1.2 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div:first-child > div:nth-child(2) {
+    gap: 10px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div:first-child svg {
+    width: 96px !important;
+    height: 96px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div:first-child > div:nth-child(2) > div > div {
+    padding: 3px 7px !important;
+    font-size: 9.2px !important;
+    line-height: 1.2 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div:first-child > div:nth-child(2) > div > div + div {
+    margin-top: 4px !important;
+  }
+  /* أشرطة تحليل أعلى الفروع عجزاً */
+  #executive-pdf-sheet > div > div:nth-child(3) > div:nth-child(2) > div:nth-child(2) > div + div {
+    margin-top: 4px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div:nth-child(2) > div:nth-child(2) > div > div:first-child {
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div:nth-child(2) > div:nth-child(2) > div > div:first-child span {
+    padding: 1px 5px !important;
+    font-size: 8.2px !important;
+    line-height: 1.25 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div:nth-child(2) > div:nth-child(2) > div > div:nth-child(2) {
+    height: 7.5px !important;
+    margin-top: 2px !important;
+    padding: 1px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(3) > div:nth-child(2) > div:nth-child(2) > div:last-child {
+    font-size: 8.5px !important;
+    padding-top: 2px !important;
+    line-height: 1.2 !important;
+  }
+  /* 4) شريط الخلاصة التنفيذية */
+  #executive-pdf-sheet > div > div:nth-child(4) {
+    padding: 5px 10px !important;
+    border-radius: 8px !important;
+    font-size: 9.3px !important;
+    line-height: 1.3 !important;
+  }
+  /* 5) جدول أولاً: ملخص احتياج العجز للفروع */
+  #executive-pdf-sheet > div > div:nth-child(5) {
+    border-radius: 10px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(5) > div:first-child {
+    padding: 4px 10px !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(5) table {
+    font-size: 9.3px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(5) table thead th {
+    padding: 3.5px 6px !important;
+    font-size: 9.3px !important;
+    line-height: 1.15 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(5) table tbody td {
+    padding: 3px 6px !important;
+    font-size: 9.3px !important;
+    line-height: 1.18 !important;
+    vertical-align: middle !important;
+  }
+  /* عرض أسماء الفروع المجمّعة بجانب اسم المجموعة في سطر واحد لتقليص ارتفاع الصفوف */
+  #executive-pdf-sheet > div > div:nth-child(5) table tbody td > div > div:first-child {
+    display: inline !important;
+    font-size: 9.3px !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(5) table tbody td > div > div:nth-child(2) {
+    display: inline !important;
+    font-size: 7.9px !important;
+    margin-top: 0 !important;
+    margin-right: 5px !important;
+    line-height: 1.15 !important;
+  }
+  #executive-pdf-sheet > div > div:nth-child(5) table tfoot td {
+    padding: 4px 6px !important;
+    font-size: 9.5px !important;
+    line-height: 1.2 !important;
+  }
 </style>
 </body>
 </html>
