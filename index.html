@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v137-20261229" />
+<meta name="albassami-build-id" content="v138-20261230" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2783,7 +2783,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v137-20261229 — استبعاد الرحلات بين فروع التجميع (مثل جدة شمال إلى الخمرة) من الفارغ والمحمّل وإجمالي الرحلات والمتأخرات والملغاة والمغادرات اليوم/أمس والمسارات مع بقاء الأسطول الفعلي محفوظاً</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v138-20261230 — استبعاد الرحلات الفارغة فقط بين فروع التجميع (مثل جدة شمال إلى الخمرة وفارغة) من الرحلات الفارغة وإجمالي الرحلات والمتأخرات والملغاة والمغادرات اليوم/أمس مع احتساب الرحلات المحمّلة بين فروع التجميع بشكل طبيعي وبقاء الأسطول الفعلي محفوظاً</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -16076,7 +16076,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v60.html / v137</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v61.html / v138</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -16140,7 +16140,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v137-20261229</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v138-20261230</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -16232,7 +16232,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v137-20261229';
+    const CURRENT_BUILD_ID = 'v138-20261230';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -28791,7 +28791,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v137-20261229';
+  const CURRENT_BUILD_V96 = 'v138-20261230';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -30877,7 +30877,7 @@ initV81SequentialWa();
   #mr-audit-modal tbody tr:nth-child(even) { background-color: #f8fafc; }
   #mr-audit-modal tbody tr:hover { background-color: #ecfdf5 !important; }
 </style>
-<script id="albassami-v137-manager-report-script">
+<script id="albassami-v138-manager-report-script">
 (function () {
   const MAX_CLOUD_YEST_JSON_BYTES = 320000;
 
@@ -30959,6 +30959,33 @@ initV81SequentialWa();
     const destCluster = getBranchClusterKeyV137(tripOrRow.destBranch);
     if (!destCluster) return false;
     return origCluster.key === destCluster.key;
+  }
+
+  // فحص موحّد (v138): هل الرحلة / الشاحنة فارغة (عمود السيارات فارغ أو صفر) لليوم وأمس؟
+  function isTripRowEmptyUnifiedV138(t) {
+    if (!t || typeof t !== 'object') return true;
+    const target = t.matchedTrip || t;
+    const rawCars = (typeof extractTripCarsColFromRow === 'function' && target.rawRow)
+      ? (extractTripCarsColFromRow(target.rawRow, target) || cleanCellStr(target.tripCarsRaw || ''))
+      : cleanCellStr(target.tripCarsRaw !== undefined ? target.tripCarsRaw : (t.tripCarsRaw || ''));
+    if (rawCars !== '') return isTripCarsColEmptyOrZeroV135(rawCars);
+    if (target.carsCount !== undefined || t.carsCount !== undefined) {
+      const hasLoadedFlag = (target.isTripLoaded === true) || (t.isTripLoaded === true);
+      const cCnt = Number(target.carsCount ?? t.carsCount) || 0;
+      return !hasLoadedFlag && cCnt <= 0;
+    }
+    if (typeof target.isTripLoaded === 'boolean') return !target.isTripLoaded;
+    if (typeof t.isTripLoaded === 'boolean') return !t.isTripLoaded;
+    if (typeof resolveTruckTripLoadInfo === 'function') {
+      return !resolveTruckTripLoadInfo(t).isLoaded;
+    }
+    return true;
+  }
+
+  // هل الرحلة بين فروع التجميع وفارغة (مثل: من جدة شمال إلى الخمرة وفارغة)؟ — تُستبعد من الرحلات الفارغة وإجمالي الرحلات (v138)
+  function isIntraClusterEmptyTripV138(tripOrRow) {
+    if (!isIntraClusterTripV137(tripOrRow)) return false;
+    return isTripRowEmptyUnifiedV138(tripOrRow);
   }
 
   function getClustersSigV137() {
@@ -31185,7 +31212,7 @@ initV81SequentialWa();
     let intraClusterExcluded = 0;
 
     list.forEach((r, idx) => {
-      if (isIntraClusterTripV137(r)) {
+      if (isIntraClusterEmptyTripV138(r)) {
         intraClusterExcluded++;
         return;
       }
@@ -31555,7 +31582,7 @@ initV81SequentialWa();
       touchManagerReportSaveV123(true);
       renderManagerReportPageV122();
       if (typeof showToast === 'function') {
-        showToast(`✅ تم رفع رحلات أمس (${summary.totalRows} رحلة فعلية | نقل سيارات: ${summary.byType['نقل سيارات'].total} | سطحات كبيرة: ${summary.byType['سطحة كبيرة'].total}${summary.intraClusterExcluded > 0 ? ' | مستبعد تجميع: ' + summary.intraClusterExcluded : ''})`);
+        showToast(`✅ تم رفع رحلات أمس (${summary.totalRows} رحلة فعلية | نقل سيارات: ${summary.byType['نقل سيارات'].total} | سطحات كبيرة: ${summary.byType['سطحة كبيرة'].total}${summary.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + summary.intraClusterExcluded : ''})`);
       }
     } catch (err) {
       console.error('Yesterday trips upload error:', err);
@@ -31812,12 +31839,12 @@ initV81SequentialWa();
     const members = (typeof getBranchMembers === 'function' ? getBranchMembers(b.name) : [b.name]).map(canonBranchV123);
     let total = 0, loaded = 0, empty = 0;
     (localTrucks || []).forEach(t => {
-      if (isIntraClusterTripV137(t)) return;
+      if (isIntraClusterEmptyTripV138(t)) return;
       const ok = canonBranchV123(t.originBranch);
       const gk = canonBranchV123(displayBranchV123(t.originBranch));
       if (ok === targetKey || gk === targetKey || members.includes(ok)) {
         total++;
-        const isL = (typeof resolveTruckTripLoadInfo === 'function') ? resolveTruckTripLoadInfo(t).isLoaded : Boolean(t.isTripLoaded);
+        const isL = !isTripRowEmptyUnifiedV138(t);
         if (isL) loaded++; else empty++;
       }
     });
@@ -31902,7 +31929,7 @@ initV81SequentialWa();
       if (t.truckCategory === 'سطحة كبيرة') flatbedsRows.push(t);
       else trailersRows.push(t);
     });
-    const tripRows = list.filter(r => !isIntraClusterTripV137(r));
+    const tripRows = list.filter(r => !isIntraClusterEmptyTripV138(r));
     return {
       totalUnique: uniqueRows.length,
       trailers: trailersRows.length,
@@ -32555,7 +32582,7 @@ initV81SequentialWa();
     });
     let todayLocalAtBranchCnt = 0, todayLocalArrTodayOnlyCnt = 0, todayLocalOverdueArrCnt = 0, todayLocalFutureArrCnt = 0, todayIntraClusterLocalCnt = 0;
     nonIntlLocalTrucks.forEach(t => {
-      if (isIntraClusterTripV137(t)) {
+      if (isIntraClusterEmptyTripV138(t)) {
         todayIntraClusterLocalCnt++;
         return;
       }
@@ -32598,8 +32625,9 @@ initV81SequentialWa();
     const tripsWithScheduleDate = todayAllTrips.filter(t => Boolean(getTripScheduleStartYmdV136(t)));
     const hasTripScheduleCol = tripsWithScheduleDate.length > 0;
     const todaySchedTripsPoolRaw = tripsWithScheduleDate.filter(t => getTripScheduleStartYmdV136(t) === todayRefYmd);
-    const todaySchedIntraClusterRows = todaySchedTripsPoolRaw.filter(isIntraClusterTripV137);
-    const todaySchedTripsPool = todaySchedTripsPoolRaw.filter(t => !isIntraClusterTripV137(t));
+    const todaySchedIntraClusterRows = todaySchedTripsPoolRaw.filter(isIntraClusterEmptyTripV138);
+    const todaySchedTripsPool = todaySchedTripsPoolRaw.filter(t => !isIntraClusterEmptyTripV138(t));
+    const todaySchedIntraClusterLoadedCnt = todaySchedTripsPool.filter(t => !isCancelledStatusV123(t.status, t.truckStatus) && isIntraClusterTripV137(t)).length;
 
     const isTripEmptyTodayV135 = (t) => {
       const rawCars = (typeof extractTripCarsColFromRow === 'function')
@@ -32626,7 +32654,7 @@ initV81SequentialWa();
     // 7) الرحلات المتأخرة اليوم: تاريخ بداية الجدولة = اليوم فقط + غير ملغاة/منتهية/بالفرع + لا زالت بالطريق + الوصول المتوقع قبل وقت رفع الملف
     const isTripDelayedTodayV135 = (t) => {
       if (!t || typeof t !== 'object') return false;
-      if (isIntraClusterTripV137(t)) return false;
+      if (isIntraClusterEmptyTripV138(t)) return false;
       if (getTripScheduleStartYmdV136(t) !== todayRefYmd) return false;
       if (isCancelledStatusV123(t.status, t.truckStatus)) return false;
       if (isEndedStatusV123(t.status, t.proofArrivalText, t.actualDate)) return false;
@@ -32643,7 +32671,7 @@ initV81SequentialWa();
     ).length;
     const todayOverdueLocalCnt = todayArrTodayOverdueCnt - todayOverdueIntlCnt;
 
-    const todayValidTripsAllV137 = todayAllTrips.filter(t => !isIntraClusterTripV137(t));
+    const todayValidTripsAllV137 = todayAllTrips.filter(t => !isIntraClusterEmptyTripV138(t));
     const todayCancelledCnt = todayValidTripsAllV137.filter(t => isCancelledStatusV123(t.status, t.truckStatus)).length;
     const todayCarsInTrips = todayValidTripsAllV137.reduce((s, t) => s + extractTripCarsCountV123(t.tripCarsRaw, Boolean(t.isTripLoaded)), 0);
     const auditPoolsV133 = {
@@ -32664,6 +32692,7 @@ initV81SequentialWa();
       todayLocalFutureArrCnt,
       todayIntraClusterLocalCnt,
       todaySchedIntraClusterRows,
+      todaySchedIntraClusterLoadedCnt,
       todayValidTripsAllV137,
       todayCompletedLoadedTrips,
       todayCompletedLoadedCars,
@@ -32697,7 +32726,7 @@ initV81SequentialWa();
       hasYest ? yestSum.totalTrips : null,
       todayEstTripsLocalOnly,
       false,
-      `محلي غير دولي: بالفرع (${todayLocalAtBranchCnt}) + متوقع وصولها اليوم فقط (${todayLocalArrTodayOnlyCnt}) = ${todayEstTripsLocalOnly} (مستبعد: متأخر ${todayLocalOverdueArrCnt} | غداً+ ${todayLocalFutureArrCnt}${todayIntraClusterLocalCnt > 0 ? ' | بين فروع التجميع: ' + todayIntraClusterLocalCnt : ''})`,
+      `محلي غير دولي: بالفرع (${todayLocalAtBranchCnt}) + متوقع وصولها اليوم فقط (${todayLocalArrTodayOnlyCnt}) = ${todayEstTripsLocalOnly} (مستبعد: متأخر ${todayLocalOverdueArrCnt} | غداً+ ${todayLocalFutureArrCnt}${todayIntraClusterLocalCnt > 0 ? ' | فارغ بين فروع التجميع: ' + todayIntraClusterLocalCnt : ''})`,
       hasYest ? 'مواءمة التخصيص مع الطلب المؤكد' : 'يُحفظ آخر ملف رحلات مرفوع اليوم تلقائياً للمقارنة غداً',
       'إدارة التشغيل', 'اليوم',
       'yest_all', 'cmp_today_trips_local'
@@ -32718,7 +32747,7 @@ initV81SequentialWa();
       sum.totalTrailers || 0,
       false,
       hasYestArch
-        ? `آخر ملف أمس (${yestArchFleetInfo.meta.fileName}): ${yArchStats.trailers} شاحنة عاملة | إجمالي رحلات الملف: ${yArchStats.totalTrips} (محمّل ${yArchStats.loadedTrips} / فارغ ${yArchStats.emptyTrips})${yArchStats.intraClusterExcluded > 0 ? ' | مستبعد تجميع: ' + yArchStats.intraClusterExcluded : ''}`
+        ? `آخر ملف أمس (${yestArchFleetInfo.meta.fileName}): ${yArchStats.trailers} شاحنة عاملة | إجمالي رحلات الملف: ${yArchStats.totalTrips} (محمّل ${yArchStats.loadedTrips} / فارغ ${yArchStats.emptyTrips})${yArchStats.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + yArchStats.intraClusterExcluded : ''}`
         : `${yArchTag} | اليوم: محلي ${sum.localTrailers || 0} / دولي ${sum.intlTrailers || 0}`,
       'تغطية عجز نقل السيارات من الفروع الفائضة',
       'الحركة', 'اليوم',
@@ -32730,7 +32759,7 @@ initV81SequentialWa();
       sum.totalFlatbeds || 0,
       false,
       hasYestArch
-        ? `آخر ملف أمس (${yestArchFleetInfo.meta.fileName}): ${yArchStats.flatbeds} شاحنة عاملة | إجمالي رحلات الملف: ${yArchStats.totalTrips} (محمّل ${yArchStats.loadedTrips} / فارغ ${yArchStats.emptyTrips})${yArchStats.intraClusterExcluded > 0 ? ' | مستبعد تجميع: ' + yArchStats.intraClusterExcluded : ''}`
+        ? `آخر ملف أمس (${yestArchFleetInfo.meta.fileName}): ${yArchStats.flatbeds} شاحنة عاملة | إجمالي رحلات الملف: ${yArchStats.totalTrips} (محمّل ${yArchStats.loadedTrips} / فارغ ${yArchStats.emptyTrips})${yArchStats.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + yArchStats.intraClusterExcluded : ''}`
         : `${yArchTag} | اليوم: محلي ${sum.localFlatbeds || 0} / دولي ${sum.intlFlatbeds || 0}`,
       'رفع أولوية تغطية عجز السطحات الكبيرة بالبدائل',
       'التشغيل', 'اليوم',
@@ -32752,7 +32781,7 @@ initV81SequentialWa();
       todayCompletedLoadedTrips,
       false,
       hasTripScheduleCol
-        ? `تاريخ بداية الجدولة = ${todayRefYmd} فقط: ${todayCompletedLoadedTrips} رحلة محمّلة (${todayCompletedLoadedCars} سيارة) | صفوف اليوم: ${todaySchedTripsPool.length} (مقروء: ${tripsWithScheduleDate.length}/${todayAllTrips.length})${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''}`
+        ? `تاريخ بداية الجدولة = ${todayRefYmd} فقط: ${todayCompletedLoadedTrips} رحلة محمّلة (${todayCompletedLoadedCars} سيارة) | صفوف اليوم: ${todaySchedTripsPool.length} (مقروء: ${tripsWithScheduleDate.length}/${todayAllTrips.length})${todaySchedIntraClusterLoadedCnt > 0 ? ' | منها محمّل بين فروع التجميع: ' + todaySchedIntraClusterLoadedCnt : ''}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ تجميع: ' + todaySchedIntraClusterRows.length : ''}`
         : `لم يُقرأ عمود (تاريخ بداية الجدولة) من بيان الرحلات المرفوع`,
       'توثيق التحميل الكامل ومتابعة إغلاق إثبات الوصول',
       'مشرفو تشغيل المناطق', 'اليوم',
@@ -32763,7 +32792,7 @@ initV81SequentialWa();
       hasYest ? yestSum.delayedTrips : null,
       todayArrTodayOverdueCnt,
       true,
-      `تاريخ بداية الجدولة = ${todayRefYmd} فقط (لا زالت بالطريق قبل وقت الرفع ${todayTripsUploadStr}): محلي ${todayOverdueLocalCnt} | دولي ${todayOverdueIntlCnt} | دولي (+6 أيام): ${(comp.delayedIntlTrucks || []).length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''}${hasYest && yestSum.topDelayReasons ? ' | أسباب أمس: ' + yestSum.topDelayReasons : ''}`,
+      `تاريخ بداية الجدولة = ${todayRefYmd} فقط (لا زالت بالطريق قبل وقت الرفع ${todayTripsUploadStr}): محلي ${todayOverdueLocalCnt} | دولي ${todayOverdueIntlCnt} | دولي (+6 أيام): ${(comp.delayedIntlTrucks || []).length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''}${hasYest && yestSum.topDelayReasons ? ' | أسباب أمس: ' + yestSum.topDelayReasons : ''}`,
       'التواصل الفوري مع السائقين ومعالجة التأخير',
       'المتابعة والدولي', 'اليوم',
       'yest_delayed', 'cmp_today_arr_overdue'
@@ -32784,7 +32813,7 @@ initV81SequentialWa();
       todayEmptyCreatedTrips,
       true,
       hasTripScheduleCol
-        ? `تاريخ بداية الجدولة = ${todayRefYmd} فقط (عمود السيارات فارغ أو صفر): ${todayEmptyCreatedTrips} | صفوف اليوم: ${todaySchedTripsPool.length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''} | جاهزة لإعادة التمركز محلياً: ${emptyLocalTrucksEligible.length}`
+        ? `تاريخ بداية الجدولة = ${todayRefYmd} فقط (عمود السيارات فارغ أو صفر): ${todayEmptyCreatedTrips} | صفوف اليوم: ${todaySchedTripsPool.length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''} | جاهزة لإعادة التمركز محلياً: ${emptyLocalTrucksEligible.length}`
         : `لم يُقرأ عمود (تاريخ بداية الجدولة) من بيان الرحلات المرفوع | جاهزة لإعادة التمركز: ${emptyLocalTrucksEligible.length}`,
       'توجيه الفارغ مباشرة لأقرب فرع عجز محلي مطابق',
       'الحركة', 'اليوم',
@@ -33049,7 +33078,7 @@ initV81SequentialWa();
     }
     if (t.isMaint) tag += (tag ? ' | صيانة' : 'صيانة');
     if (isRowLoaded) tag += ' | محمّل'; else tag += ' | فارغ';
-    if (isIntraClusterTripV137(t)) tag += (tag ? ' | ' : '') + 'نقل داخلي (فروع التجميع — مستبعد)';
+    if (isIntraClusterTripV137(t)) tag += (tag ? ' | ' : '') + (!isRowLoaded ? 'نقل داخلي فارغ (فروع التجميع — مستبعد)' : 'نقل داخلي محمّل (فروع التجميع — محتسب)');
     return {
       tripNo: t.tripNo || '—',
       truckCode: t.truckCode || '—',
@@ -33257,12 +33286,12 @@ initV81SequentialWa();
       return Boolean(rYmd && rYmd < todayYmd);
     };
 
-    const yestFilterHelper = (pred) => yestRows.filter(r => !isIntraClusterTripV137(r) && pred(r)).map(r => mapTripAuditRowV133(r, getCr, yRefMs, true));
+    const yestFilterHelper = (pred) => yestRows.filter(r => !isIntraClusterEmptyTripV138(r) && pred(r)).map(r => mapTripAuditRowV133(r, getCr, yRefMs, true));
     const isYestDelayed = (r) => isYestRowDelayedV135(r, yRefMs);
     const getYestUniqueTruckRows = (catFilter = '') => {
       const seen = new Set();
       return yestRows.filter((r, idx) => {
-        if (isIntraClusterTripV137(r)) return false;
+        if (isIntraClusterEmptyTripV138(r)) return false;
         if (catFilter && (r.truckCategory === 'سطحة كبيرة' ? 'سطحة كبيرة' : 'نقل سيارات') !== catFilter) return false;
         const tk = (r.truckCode && r.truckCode !== '-') ? normV123(r.truckCode).replace(/[\s\-_]/g, '') : `ROW_${idx}`;
         if (seen.has(tk)) return false;
@@ -33273,7 +33302,7 @@ initV81SequentialWa();
 
     // ------------------- 1) 2273: إجمالي السيارات في رحلات اليوم -------------------
     if (key === 'cmp_today_cars_in_trips') {
-      const validTripsForCarsV137 = ap.todayValidTripsAllV137 || (ap.todayAllTrips || []).filter(t => !isIntraClusterTripV137(t));
+      const validTripsForCarsV137 = ap.todayValidTripsAllV137 || (ap.todayAllTrips || []).filter(t => !isIntraClusterEmptyTripV138(t));
       const rows = validTripsForCarsV137.map(t => mapTripAuditRowV133(t, getCr, ap.todayTripsUploadMs, false))
         .sort((a, b) => (Number(b.carsCount) || 0) - (Number(a.carsCount) || 0));
       const loadedCnt = rows.filter(r => r.carsCount > 0).length;
@@ -33302,7 +33331,7 @@ initV81SequentialWa();
       const refD = (typeof parseAnyDate === 'function' ? parseAnyDate(state.refDate) : null) || new Date();
       const refS = new Date(refD.getFullYear(), refD.getMonth(), refD.getDate());
       const rows = (ap.nonIntlLocalTrucks || []).filter(t => {
-        if (isIntraClusterTripV137(t)) return false;
+        if (isIntraClusterEmptyTripV138(t)) return false;
         if (typeof isTruckCurrentlyAtBranch === 'function' && isTruckCurrentlyAtBranch(t)) return true;
         const expDt = t.expectedDate instanceof Date ? t.expectedDate : (t.expectedDate ? parseAnyDate(t.expectedDate) : null);
         const expDay = (expDt && !isNaN(expDt.getTime())) ? new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate()) : refS;
@@ -33310,7 +33339,7 @@ initV81SequentialWa();
       }).map(mapTruckAuditRowV133);
       return showMrAuditModalV133({
         title: `إجمالي الرحلات اليوم (${rows.length}) — محلي غير دولي`,
-        formula: `المعادلة: الشاحنات المحلية غير الدولية المتواجدة بالفروع (${ap.todayLocalAtBranchCnt}) + المتوقع وصولها اليوم فقط (${ap.todayLocalArrTodayOnlyCnt}). مستبعد: متأخر (${ap.todayLocalOverdueArrCnt}) وغداً+ (${ap.todayLocalFutureArrCnt})${(ap.todayIntraClusterLocalCnt || 0) > 0 ? ' وبين فروع التجميع (' + ap.todayIntraClusterLocalCnt + ')' : ''}.`,
+        formula: `المعادلة: الشاحنات المحلية غير الدولية المتواجدة بالفروع (${ap.todayLocalAtBranchCnt}) + المتوقع وصولها اليوم فقط (${ap.todayLocalArrTodayOnlyCnt}). مستبعد: متأخر (${ap.todayLocalOverdueArrCnt}) وغداً+ (${ap.todayLocalFutureArrCnt})${(ap.todayIntraClusterLocalCnt || 0) > 0 ? ' والرحلات الفارغة بين فروع التجميع (' + ap.todayIntraClusterLocalCnt + ')' : ''}.`,
         cols: TRUCK_AUDIT_COLS_V133, rows
       });
     }
@@ -33348,7 +33377,7 @@ initV81SequentialWa();
       });
     }
     if (key === 'cmp_today_cancelled') {
-      const rows = (ap.todayValidTripsAllV137 || (ap.todayAllTrips || []).filter(t => !isIntraClusterTripV137(t))).filter(t => isCancelledStatusV123(t.status, t.truckStatus))
+      const rows = (ap.todayValidTripsAllV137 || (ap.todayAllTrips || []).filter(t => !isIntraClusterEmptyTripV138(t))).filter(t => isCancelledStatusV123(t.status, t.truckStatus))
         .map(t => mapTripAuditRowV133(t, getCr, ap.todayTripsUploadMs, false));
       return showMrAuditModalV133({
         title: `الرحلات الملغاة اليوم (${rows.length})`,
@@ -33466,18 +33495,18 @@ initV81SequentialWa();
       });
     }
     if (key === 'yest_intra_cluster') {
-      const rows = yestRows.filter(isIntraClusterTripV137).map(r => mapTripAuditRowV133(r, getCr, yRefMs, true));
+      const rows = yestRows.filter(isIntraClusterEmptyTripV138).map(r => mapTripAuditRowV133(r, getCr, yRefMs, true));
       return showMrAuditModalV133({
-        title: `رحلات أمس المستبعدة (بين فروع التجميع) (${rows.length})`,
-        formula: 'الصفوف التي فرع الانطلاق وفرع الوصول فيها داخل نفس مجموعة التجميع (مثل: جدة شمال ← الخمرة).',
+        title: `رحلات أمس الفارغة المستبعدة (بين فروع التجميع) (${rows.length})`,
+        formula: 'الصفوف الفارغة (عمود السيارات فارغ أو صفر) التي فرع الانطلاق وفرع الوصول فيها داخل نفس مجموعة التجميع (مثل: جدة شمال ← الخمرة وفارغة). الرحلات المحمّلة بين فروع التجميع تبقى محتسبة طبيعياً.',
         cols: TRIP_AUDIT_COLS_V133, rows
       });
     }
     if (key === 'cmp_today_intra_cluster') {
       const rows = (ap.todaySchedIntraClusterRows || []).map(t => mapTripAuditRowV133(t, getCr, ap.todayTripsUploadMs, false));
       return showMrAuditModalV133({
-        title: `رحلات اليوم المستبعدة (بين فروع التجميع) (${rows.length})`,
-        formula: `الصفوف ذات تاريخ بداية الجدولة = ${ap.todayRefYmd} بين فرعين في نفس مجموعة التجميع.`,
+        title: `رحلات اليوم الفارغة المستبعدة (بين فروع التجميع) (${rows.length})`,
+        formula: `الصفوف الفارغة (عمود السيارات فارغ أو صفر) ذات تاريخ بداية الجدولة = ${ap.todayRefYmd} بين فرعين في نفس مجموعة التجميع. الرحلات المحمّلة تبقى محتسبة طبيعياً.`,
         cols: TRIP_AUDIT_COLS_V133, rows
       });
     }
@@ -33575,9 +33604,9 @@ initV81SequentialWa();
       }
       if (key === 'br_dep_today' || key === 'br_dep_loaded' || key === 'br_dep_empty') {
         const tk = canonBranchV123(b.name); const mem = (typeof getBranchMembers === 'function' ? getBranchMembers(b.name) : [b.name]).map(canonBranchV123);
-        let list = localTrucks.filter(t => { if (isIntraClusterTripV137(t)) return false; const ok = canonBranchV123(t.originBranch); const gk = canonBranchV123(displayBranchV123(t.originBranch)); return ok === tk || gk === tk || mem.includes(ok); });
-        if (key === 'br_dep_loaded') list = list.filter(t => (typeof resolveTruckTripLoadInfo === 'function') ? resolveTruckTripLoadInfo(t).isLoaded : Boolean(t.isTripLoaded));
-        if (key === 'br_dep_empty') list = list.filter(t => !((typeof resolveTruckTripLoadInfo === 'function') ? resolveTruckTripLoadInfo(t).isLoaded : Boolean(t.isTripLoaded)));
+        let list = localTrucks.filter(t => { if (isIntraClusterEmptyTripV138(t)) return false; const ok = canonBranchV123(t.originBranch); const gk = canonBranchV123(displayBranchV123(t.originBranch)); return ok === tk || gk === tk || mem.includes(ok); });
+        if (key === 'br_dep_loaded') list = list.filter(t => !isTripRowEmptyUnifiedV138(t));
+        if (key === 'br_dep_empty') list = list.filter(t => isTripRowEmptyUnifiedV138(t));
         return showMrAuditModalV133({ title: `مغادرات اليوم — ${b.name} (${list.length})`, formula: 'المصدر: localTrucks التي فرع الانطلاق فيها يطابق الفرع/مجموعته.', cols: TRUCK_AUDIT_COLS_V133, rows: list.map(mapTruckAuditRowV133) });
       }
       if (key === 'br_dep_yest' || key === 'br_dep_yest_cars') {
@@ -33795,7 +33824,7 @@ initV81SequentialWa();
           <span class="px-2.5 py-0.5 rounded-lg bg-white border border-sky-200 text-sky-900">بالطريق: ${mrAuditLinkV133(yestSum.inTransitTrips, 'yest_intransit')}</span>
           <span class="px-2.5 py-0.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-800">متأخر: ${mrAuditLinkV133(yestSum.delayedTrips, 'yest_delayed')}</span>
           <span class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-700">ملغاة: ${mrAuditLinkV133(yestSum.cancelledTrips, 'yest_cancelled')}</span>${(yestSum.intraClusterExcluded || 0) > 0 ? `
-          <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950">مستبعد (تجميع): ${mrAuditLinkV133(yestSum.intraClusterExcluded, 'yest_intra_cluster')}</span>` : ''}`;
+          <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950">مستبعد فارغ (تجميع): ${mrAuditLinkV133(yestSum.intraClusterExcluded, 'yest_intra_cluster')}</span>` : ''}`;
       }
       if (yClear) yClear.classList.remove('hidden');
     } else {
@@ -34064,7 +34093,7 @@ initV81SequentialWa();
         const tFl = yestSum.byType['سطحة كبيرة'];
         const topDeps = Object.values(yestSum.byBranchDep || {}).sort((a, b) => b.trips - a.trips).slice(0, 6);
         bdWrap.innerHTML = `
-          <div class="text-[11.5px] font-bold text-indigo-950">تفصيل رحلات يوم أمس (مع فصل المتأخر عن في الطريق)${(yestSum.intraClusterExcluded || 0) > 0 ? ` <span class="mr-2 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-950 text-[10px]">مستبعد بين فروع التجميع: ${mrAuditLinkV133(yestSum.intraClusterExcluded, 'yest_intra_cluster')}</span>` : ''}</div>
+          <div class="text-[11.5px] font-bold text-indigo-950">تفصيل رحلات يوم أمس (مع فصل المتأخر عن في الطريق)${(yestSum.intraClusterExcluded || 0) > 0 ? ` <span class="mr-2 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-950 text-[10px]">مستبعد فارغ بين فروع التجميع: ${mrAuditLinkV133(yestSum.intraClusterExcluded, 'yest_intra_cluster')}</span>` : ''}</div>
           <div class="overflow-x-auto">
             <table class="w-full text-[10.5px] border-collapse bg-white mr-table">
               <thead>
@@ -35344,7 +35373,7 @@ initV81SequentialWa();
     const ySrcDesc = snap.yestSourceInfo?.source === 'auto_archive'
       ? 'مقارنة تلقائية من آخر ملف رحلات مرفوع أمس (محفوظ حتى نهاية اليوم التالي)'
       : (hasYest ? 'مقارنة فعلية مع ملف رحلات أمس المرفوع' : 'بانتظار رفع ملف رحلات أمس (أو يُحفظ تلقائياً من بيان الرحلات اليوم لغد)');
-    s8.put(2, 1, `المصدر: لوحة البسامي — ${ySrcDesc}${hasYest && (yestSum.intraClusterExcluded || 0) > 0 ? ' | مستبعد بين فروع التجميع: ' + yestSum.intraClusterExcluded + ' رحلة' : ''}`, 2, 's'); s8.mergeRange(2, 1, 2, 11, 2);
+    s8.put(2, 1, `المصدر: لوحة البسامي — ${ySrcDesc}${hasYest && (yestSum.intraClusterExcluded || 0) > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + yestSum.intraClusterExcluded + ' رحلة' : ''}`, 2, 's'); s8.mergeRange(2, 1, 2, 11, 2);
 
     s8.put(4, 1, `(7-1) مؤشرات الأداء — تنفيذ أمس (${prevDate}) مقابل موقف اليوم`, 7, 's'); s8.mergeRange(4, 1, 4, 11, 7);
     s8.put(5, 1, '#', 9, 's');
