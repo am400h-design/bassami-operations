@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v138-20261230" />
+<meta name="albassami-build-id" content="v144-20261231" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -797,16 +797,23 @@ page-break-inside: avoid !important;
 </div>
 </div>
 <div class="overflow-x-auto custom-scroll">
-<table class="w-full text-[10.5px] border-collapse">
+<table class="intl-summary-tbl-v143 w-full border-collapse" style="font-size:9.5px;">
 <thead>
 <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 font-black">
-<th class="py-2 px-2 text-right w-8">#</th>
-<th class="py-2 px-2.5 text-right min-w-[140px]">البيان / الوجهة</th>
-<th class="py-2 px-2 text-center whitespace-nowrap">نوع الشاحنة</th>
-<th class="py-2 px-2 text-center whitespace-nowrap">عدد الشاحنات</th>
-<th class="py-2 px-2 text-center whitespace-nowrap">تاريخ الدخول / بدء الجدولة</th>
-<th class="py-2 px-2 text-center whitespace-nowrap">المدة (يوم)</th>
-<th class="py-2 px-2.5 text-right min-w-[165px]">ملاحظات</th>
+<th rowspan="2" class="py-1.5 px-1 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">#</th>
+<th rowspan="2" class="intl-stmt-col-v143 py-1.5 px-2 text-right border-l border-slate-200">البيان / الوجهة</th>
+<th rowspan="2" class="py-1.5 px-1.5 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">نوع الشاحنة</th>
+<th rowspan="2" class="py-1.5 px-1 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">عدد<br/>الشاحنات</th>
+<th rowspan="2" class="py-1.5 px-1.5 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">تاريخ الدخول /<br/>بدء الجدولة</th>
+<th rowspan="2" class="py-1.5 px-1 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">المدة<br/>(يوم)</th>
+<th colspan="4" class="py-1 px-1 text-center bg-emerald-100/80 text-emerald-950 border-b border-l border-emerald-200 text-[9px] whitespace-nowrap">مراحل الإجراء (✓ كامل | جزئي: إدخال العدد)</th>
+<th rowspan="2" class="intl-notes-col-v143 py-1.5 px-2 text-right min-w-[200px]">ملاحظات</th>
+</tr>
+<tr class="bg-emerald-50/75 text-emerald-950 border-b border-slate-200 font-extrabold text-[8.3px] leading-tight text-center">
+<th class="v143-stage-th py-1 px-1 border-l border-emerald-200/80">الدخول من المنفذ</th>
+<th class="v143-stage-th py-1 px-1 border-l border-emerald-200/80">الدخول إلى الميناء</th>
+<th class="v143-stage-th py-1 px-1 border-l border-emerald-200/80">التحميل</th>
+<th class="v143-stage-th v143-stage-th-wide py-1 px-1 border-l border-slate-200">إصدار البيانات والفسح</th>
 </tr>
 </thead>
 <tbody id="intl-table-body" class="divide-y divide-slate-100"></tbody>
@@ -1242,15 +1249,22 @@ page-break-inside: avoid !important;
         <h3 class="text-xs sm:text-sm font-bold text-white">الطلبات الدولية</h3>
       </div>
       <div class="overflow-x-auto custom-scroll">
-        <table class="w-full text-[10.8px] border-collapse mr-table">
+        <table class="w-full text-[9.5px] border-collapse mr-table">
           <thead>
             <tr class="bg-slate-100 text-slate-900 font-bold text-center">
-              <th class="py-2 px-2.5 text-right whitespace-nowrap">الدولة / الوجهة</th>
-              <th class="py-2 px-2.5 text-right min-w-[140px]">البيان</th>
-              <th class="py-2 px-2 whitespace-nowrap">العدد والنوع</th>
-              <th class="py-2 px-2 whitespace-nowrap">تاريخ الدخول</th>
-              <th class="py-2 px-2 whitespace-nowrap">المدة</th>
-              <th class="py-2 px-2.5 text-right bg-emerald-50/90 text-emerald-950 min-w-[205px]">الملاحظات</th>
+              <th rowspan="2" class="py-1.5 px-2 text-right whitespace-nowrap">الدولة / الوجهة</th>
+              <th rowspan="2" class="py-1.5 px-2 text-right min-w-[125px]">البيان</th>
+              <th rowspan="2" class="py-1.5 px-1.5 whitespace-nowrap">العدد والنوع</th>
+              <th rowspan="2" class="py-1.5 px-1.5 whitespace-nowrap">تاريخ الدخول</th>
+              <th rowspan="2" class="py-1.5 px-1 whitespace-nowrap">المدة</th>
+              <th colspan="4" class="py-1 px-1 bg-emerald-100 text-emerald-950 border-b border-emerald-200 text-[8.8px]">مراحل الإجراء</th>
+              <th rowspan="2" class="py-1.5 px-2 text-right bg-emerald-50/90 text-emerald-950 min-w-[165px]">الملاحظات</th>
+            </tr>
+            <tr class="bg-emerald-50 text-emerald-950 font-extrabold text-[7.8px] leading-tight text-center">
+              <th class="py-1 px-1">الدخول من المنفذ</th>
+              <th class="py-1 px-1">الدخول إلى الميناء</th>
+              <th class="py-1 px-1">التحميل</th>
+              <th class="py-1 px-1">إصدار البيانات والفسح</th>
             </tr>
           </thead>
           <tbody id="mr-ports-tbody" class="divide-y divide-slate-200"></tbody>
@@ -1838,16 +1852,23 @@ page-break-inside: avoid !important;
 </div>
 </div>
 <div class="overflow-x-auto custom-scroll">
-<table class="w-full text-[10.5px] border-collapse">
+<table class="intl-summary-tbl-v143 w-full border-collapse" style="font-size:9.5px;">
 <thead>
 <tr class="bg-slate-100 text-slate-800 border-b border-slate-200 font-black">
-<th class="py-2 px-2 text-right w-8">#</th>
-<th class="py-2 px-2.5 text-right min-w-[150px]">البيان / الوجهة</th>
-<th class="py-2 px-2 text-center whitespace-nowrap">نوع الشاحنة</th>
-<th class="py-2 px-2 text-center whitespace-nowrap">عدد الشاحنات</th>
-<th class="py-2 px-2 text-center whitespace-nowrap">تاريخ الدخول / بدء الجدولة</th>
-<th class="py-2 px-2 text-center whitespace-nowrap">المدة (يوم)</th>
-<th class="py-2 px-2.5 text-right min-w-[205px]">ملاحظات المتابعة (الإجمالي)</th>
+<th rowspan="2" class="py-1.5 px-1 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">#</th>
+<th rowspan="2" class="intl-stmt-col-v143 py-1.5 px-2 text-right border-l border-slate-200">البيان / الوجهة</th>
+<th rowspan="2" class="py-1.5 px-1.5 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">نوع الشاحنة</th>
+<th rowspan="2" class="py-1.5 px-1 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">عدد<br/>الشاحنات</th>
+<th rowspan="2" class="py-1.5 px-1.5 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">تاريخ الدخول /<br/>بدء الجدولة</th>
+<th rowspan="2" class="py-1.5 px-1 text-center whitespace-nowrap border-l border-slate-200" style="width:1%;">المدة<br/>(يوم)</th>
+<th colspan="4" class="py-1 px-1 text-center bg-emerald-100/80 text-emerald-950 border-b border-l border-emerald-200 text-[9px] whitespace-nowrap">مراحل الإجراء (✓ كامل | جزئي: إدخال العدد)</th>
+<th rowspan="2" class="intl-notes-col-v143 py-1.5 px-2 text-right min-w-[220px]">ملاحظات المتابعة (الإجمالي)</th>
+</tr>
+<tr class="bg-emerald-50/75 text-emerald-950 border-b border-slate-200 font-extrabold text-[8.4px] leading-tight text-center">
+<th class="v143-stage-th py-1 px-1 border-l border-emerald-200/80">الدخول من المنفذ</th>
+<th class="v143-stage-th py-1 px-1 border-l border-emerald-200/80">الدخول إلى الميناء</th>
+<th class="v143-stage-th py-1 px-1 border-l border-emerald-200/80">التحميل</th>
+<th class="v143-stage-th v143-stage-th-wide py-1 px-1 border-l border-slate-200">إصدار البيانات والفسح</th>
 </tr>
 </thead>
 <tbody id="intl-page-groups-tbody" class="divide-y divide-slate-100"></tbody>
@@ -2783,7 +2804,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v138-20261230 — استبعاد الرحلات الفارغة فقط بين فروع التجميع (مثل جدة شمال إلى الخمرة وفارغة) من الرحلات الفارغة وإجمالي الرحلات والمتأخرات والملغاة والمغادرات اليوم/أمس مع احتساب الرحلات المحمّلة بين فروع التجميع بشكل طبيعي وبقاء الأسطول الفعلي محفوظاً</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v144-20261231 — استبدال كلمة (جزئي) بأيقونة التعديل (✎) فقط بجانب المربع الفارغ في مراحل الإجراء الأربع لتوحيد الشكل وتقليص العرض، مع المحافظة التامة على بقية الأكواد كما هي</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -3557,7 +3578,7 @@ if (!tv || typeof tv !== 'object') return;
 if (!activeTruckKeys.has(tk)) return;
 const cleaned = { ...tv };
 delete cleaned.groupFallbackNote;
-if ((cleaned.hasCustomNote && cleanCellStr(cleaned.note)) || cleaned.truckCategory) {
+if ((cleaned.hasCustomNote && cleanCellStr(cleaned.note)) || cleaned.truckCategory || cleaned.hasStages) {
 nextTruckNotes[tk] = cleaned;
 }
 });
@@ -3636,6 +3657,161 @@ return '';
 }
 const excelNotes = Array.from(new Set((trucks || []).map(t => cleanCellStr(t?.notes)).filter(v => v && v !== '-')));
 return excelNotes.join(' ، ');
+}
+const INTL_STAGE_DEFS_V140 = [
+{ field: 'chkPortEntry', shortLabel: 'الدخول من المنفذ', fullLabel: 'الدخول من المنفذ' },
+{ field: 'chkPortAccess', shortLabel: 'الدخول إلى الميناء', fullLabel: 'الدخول إلى الميناء' },
+{ field: 'chkLoading', shortLabel: 'التحميل', fullLabel: 'التحميل' },
+{ field: 'chkClearance', shortLabel: 'إصدار البيانات والفسح', fullLabel: 'إصدار البيانات والفسح' }
+];
+function getIntlTruckStageStorageKeyV142(t, fallbackId = '') {
+const k = getIntlTruckNoteStorageKey(t);
+if (k) return k;
+const fb = cleanCellStr(fallbackId || (t && (t.id || t.tripNo)));
+return fb ? `ROWKEY_${normalizeCodeOrPlateKey(fb)}` : '';
+}
+function getLegacyIntlGroupStagesV142(country, statement, truckType) {
+const c = String(country || 'دولي').trim();
+const st = String(statement || c).trim();
+const tp = truckType || 'نقل سيارات';
+const stmtTpKey = buildIntlStatementTypeKey(st, tp);
+const fullKey = `${c}__${st}__${tp}`;
+const legacyKey = `${st}__${tp}`;
+const exactCandidates = [stmtTpKey, fullKey, legacyKey].filter(Boolean);
+let best = null;
+for (const ck of exactCandidates) {
+const ent = state.intlEdits?.[ck];
+if (!ent || typeof ent !== 'object' || (!ent.hasStages && !ent.stagesByTruckV142)) continue;
+if (!best || (Number(ent.updatedAt) || 0) >= (Number(best.updatedAt) || 0)) best = ent;
+}
+if (!best) {
+const stmtKey = buildIntlStatementKey(st);
+const fb = stmtKey ? state.intlEdits?.[stmtKey] : null;
+if (fb && typeof fb === 'object' && (fb.hasStages || fb.stagesByTruckV142)) best = fb;
+}
+if (best?.stagesByTruckV142) {
+return { chkPortEntry: false, chkPortAccess: false, chkLoading: false, chkClearance: false, migrated: true };
+}
+return {
+chkPortEntry: Boolean(best?.chkPortEntry),
+chkPortAccess: Boolean(best?.chkPortAccess),
+chkLoading: Boolean(best?.chkLoading),
+chkClearance: Boolean(best?.chkClearance),
+migrated: false
+};
+}
+function resolveIntlTruckStagesV142(t, legacyFallback = null, fallbackId = '') {
+const k = getIntlTruckStageStorageKeyV142(t, fallbackId);
+const ent = (k && state.intlTruckNotes && typeof state.intlTruckNotes === 'object') ? state.intlTruckNotes[k] : null;
+const leg = legacyFallback || getLegacyIntlGroupStagesV142(t?.country, t?.statement, t?.truckCategory);
+const out = {};
+INTL_STAGE_DEFS_V140.forEach(sd => {
+if (ent && ent.stages && typeof ent.stages[sd.field] === 'boolean') {
+out[sd.field] = ent.stages[sd.field];
+} else {
+out[sd.field] = Boolean(leg?.[sd.field]);
+}
+});
+return out;
+}
+function getIntlGroupPartialStageOverridesV143(country, statement, truckType) {
+const c = String(country || 'دولي').trim();
+const st = String(statement || c).trim();
+const tp = truckType || 'نقل سيارات';
+const stmtTpKey = buildIntlStatementTypeKey(st, tp);
+const fullKey = `${c}__${st}__${tp}`;
+const legacyKey = `${st}__${tp}`;
+const cands = [stmtTpKey, fullKey, legacyKey].filter(Boolean);
+const merged = {};
+cands.forEach(ck => {
+const ps = state.intlEdits?.[ck]?.partialStages;
+if (!ps || typeof ps !== 'object') return;
+Object.entries(ps).forEach(([f, pv]) => {
+if (!pv || typeof pv !== 'object') return;
+if (!merged[f] || (Number(pv.updatedAt) || 0) >= (Number(merged[f].updatedAt) || 0)) merged[f] = pv;
+});
+});
+return merged;
+}
+function resolveIntlGroupStageStatsV142(country, statement, truckType, trucks = []) {
+const list = Array.isArray(trucks) ? trucks : [];
+const c = String(country || 'دولي').trim();
+const st = String(statement || c).trim();
+const tp = truckType || 'نقل سيارات';
+const gk = `${c}__${st}__${tp}`;
+const leg = getLegacyIntlGroupStagesV142(c, st, tp);
+const partials = getIntlGroupPartialStageOverridesV143(c, st, tp);
+const stats = {};
+INTL_STAGE_DEFS_V140.forEach(sd => {
+const f = sd.field;
+if (!list.length) {
+const d = leg[f] ? 1 : 0;
+stats[f] = { done: d, total: 0, rem: 0, status: d ? 'done' : 'none' };
+return;
+}
+const total = list.length;
+const ov = partials[f];
+if (ov && ov.cleared !== true && typeof ov.count === 'number' && !isNaN(ov.count)) {
+const done = Math.min(total, Math.max(0, Math.round(ov.count)));
+const rem = Math.max(0, total - done);
+stats[f] = { done, total, rem, status: done === 0 ? 'none' : (done >= total ? 'done' : 'partial'), isPartialOverride: true };
+return;
+}
+let done = 0;
+for (let i = 0; i < list.length; i++) {
+if (resolveIntlTruckStagesV142(list[i], leg, `${gk}_${i}`)[f]) done++;
+}
+const rem = Math.max(0, total - done);
+stats[f] = { done, total, rem, status: done === 0 ? 'none' : (done >= total ? 'done' : 'partial') };
+});
+return stats;
+}
+function resolveIntlGroupStages(country, statement, truckType, trucks = []) {
+const stats = resolveIntlGroupStageStatsV142(country, statement, truckType, trucks);
+return {
+chkPortEntry: stats.chkPortEntry.status === 'done',
+chkPortAccess: stats.chkPortAccess.status === 'done',
+chkLoading: stats.chkLoading.status === 'done',
+chkClearance: stats.chkClearance.status === 'done'
+};
+}
+function formatIntlStageExcelTextV142(stat, emptyVal = '') {
+if (!stat || stat.status === 'none' || (stat.total === 0 && stat.done === 0)) return emptyVal;
+if (stat.status === 'done') return '✓';
+return `${stat.done}/${stat.total} (متبقي ${stat.rem})`;
+}
+function formatIntlStageCellHtmlV142(stat, mode = 'pdf', titleText = '') {
+const safeTitle = String(titleText || '').replace(/"/g, '&quot;');
+const titleAttr = safeTitle ? ` title="${safeTitle}"` : '';
+if (!stat || stat.status === 'none') {
+if (mode === 'mr') return `<td class="py-1 px-1 text-slate-300"${titleAttr}>—</td>`;
+if (mode === 'exec') return `<td class="py-1 px-1 text-slate-400"${titleAttr}>—</td>`;
+return `<td class="stage-no" style="color:#94a3b8;">—</td>`;
+}
+if (stat.status === 'done') {
+if (mode === 'mr') return `<td class="py-1 px-1 font-black text-emerald-700 bg-emerald-50/90"${titleAttr}>✓</td>`;
+if (mode === 'exec') return `<td class="py-1 px-1 font-black text-emerald-700 bg-emerald-50"${titleAttr}>✓</td>`;
+return `<td class="stage-ok" style="background:#ecfdf5;color:#047857;font-weight:900;font-size:11px;">✓</td>`;
+}
+if (mode === 'mr' || mode === 'exec') {
+const bg = mode === 'mr' ? 'bg-amber-50/90' : 'bg-amber-50';
+return `<td class="py-0.5 px-0.5 ${bg} leading-none"${titleAttr}><div class="text-[8.8px] font-black text-amber-900 whitespace-nowrap">${stat.done}/${stat.total}</div><div class="text-[7px] font-black text-rose-600 whitespace-nowrap mt-0.5">متبقي ${stat.rem}</div></td>`;
+}
+return `<td style="background:#fffbeb;padding:2px 3px;line-height:1.1;text-align:center;"><div style="font-weight:900;color:#92400e;font-size:9px;white-space:nowrap;">${stat.done}/${stat.total}</div><div style="font-size:6.8px;font-weight:800;color:#dc2626;white-space:nowrap;">متبقي ${stat.rem}</div></td>`;
+}
+function formatIntlStageFootHtmlV142(done, total, darkBg = false) {
+const d = Number(done) || 0;
+const t = Number(total) || 0;
+const rem = Math.max(0, t - d);
+const topCls = darkBg ? 'text-emerald-300' : 'text-[#28544a]';
+const remCls = darkBg ? 'text-rose-400' : 'text-rose-600';
+return `<div class="leading-tight"><div class="${topCls} font-black whitespace-nowrap">${d}/${t}</div>${rem > 0 ? `<div class="text-[7.3px] font-black ${remCls} whitespace-nowrap mt-0.5">متبقي ${rem}</div>` : ''}</div>`;
+}
+function formatIntlStageFootPdfHtmlV142(done, total) {
+const d = Number(done) || 0;
+const t = Number(total) || 0;
+const rem = Math.max(0, t - d);
+return `<div style="line-height:1.15;text-align:center;"><div style="font-weight:900;white-space:nowrap;">${d}/${t}</div>${rem > 0 ? `<div style="font-size:6.8px;font-weight:800;color:#dc2626;white-space:nowrap;">متبقي ${rem}</div>` : ''}</div>`;
 }
 function resolveIntlTruckNote(t) {
 if (!t || typeof t !== 'object') return '';
@@ -3738,6 +3914,64 @@ return { code: parts[1].replace(/\s+/g, ''), plate: parts[0] };
 if (/^\d{8,}$/.test(s.replace(/\s+/g, ''))) return { code: '', plate: '' };
 return { code: s, plate: '' };
 }
+function isVehicleTypePlaceholderTextV139(val) {
+const raw = cleanCellStr(val);
+if (!raw || raw === '-' || raw === '--' || raw === '---') return false;
+const n = normalizeArabicText(raw).replace(/[\s\-_./:,;()[\]]+/g, '');
+if (n === 'vehicletype' || n === 'vehicletypecode') return true;
+return /\bvehicle[\s_\-\/]*type\b/i.test(raw);
+}
+function isVehicleTypeTruckRowV139(t) {
+if (!t || typeof t !== 'object') return false;
+if (isVehicleTypePlaceholderTextV139(t.truckCode)) return true;
+const target = t.matchedTrip || t;
+if (target !== t && isVehicleTypePlaceholderTextV139(target.truckCode)) return true;
+const curCode = cleanCellStr(target.truckCode);
+const hasRealCurCode = Boolean(curCode && curCode !== '-' && curCode !== '--' && !isGenericPlaceholderTruckCode(curCode));
+if (!hasRealCurCode && target.rawRow && typeof target.rawRow === 'object') {
+const keys = Object.keys(target.rawRow).filter(k => !k.startsWith('__') && k !== 'rawRow' && k !== 'matchedTrip' && k !== '__linkedTripRef');
+for (let i = 0; i < keys.length; i++) {
+const k = keys[i];
+const nk = normalizeArabicText(k);
+if (
+nk.includes('نوع') || nk.includes('type') || nk.includes('حال') || nk.includes('status') ||
+nk.includes('عدد') || nk.includes('count') || nk.includes('سائق') || nk.includes('driver') ||
+nk.includes('ملاحظ') || nk.includes('note') || nk.includes('لوح') || nk.includes('plate')
+) continue;
+const isCodeCol =
+nk.includes('كود') || nk.includes('استيكر') || nk.includes('ستيكر') || nk.includes('رمز') ||
+nk.includes('شاحن') || nk.includes('مركب') || nk.includes('ناقل') || nk.includes('truck') ||
+nk.includes('vehicle') || nk.includes('sticker');
+if (isCodeCol && isVehicleTypePlaceholderTextV139(target.rawRow[k])) return true;
+}
+}
+return false;
+}
+function isTripEmptySafeV139(t) {
+if (!t || typeof t !== 'object') return true;
+const target = t.matchedTrip || t;
+const rawCars = (typeof extractTripCarsColFromRow === 'function' && target.rawRow)
+? (extractTripCarsColFromRow(target.rawRow, target) || cleanCellStr(target.tripCarsRaw || ''))
+: cleanCellStr(target.tripCarsRaw !== undefined ? target.tripCarsRaw : (t.tripCarsRaw || ''));
+if (rawCars !== '') {
+const s = normalizeDigitsAndMarks(rawCars);
+if (!s || s === '-' || s === '--' || s === '---') return true;
+const nr = normalizeArabicText(s);
+if (nr === 'null' || nr === 'undefined' || nr === 'none' || nr === 'لا يوجد' || nr === 'بدون' || nr === 'فارغ' || nr === 'فارغه') return true;
+if (/^0+(?:\.0+)?$/.test(s)) return true;
+const nums = s.match(/\d+(?:\.\d+)?/g);
+if (nums && nums.every(n => Number(n) === 0)) return true;
+return false;
+}
+if (target.carsCount !== undefined || t.carsCount !== undefined) {
+const hasLoadedFlag = (target.isTripLoaded === true) || (t.isTripLoaded === true);
+const cCnt = Number(target.carsCount ?? t.carsCount) || 0;
+return !hasLoadedFlag && cCnt <= 0;
+}
+if (typeof target.isTripLoaded === 'boolean') return !target.isTripLoaded;
+if (typeof t.isTripLoaded === 'boolean') return !t.isTripLoaded;
+return !resolveTruckTripLoadInfo(t).isLoaded;
+}
 function isGenericPlaceholderTruckCode(val) {
 const raw = cleanCellStr(val);
 if (!raw || raw === '-' || raw === '--' || raw === '---') return true;
@@ -3749,9 +3983,9 @@ const placeholders = new Set([
 'غيرمحدد', 'تحتالتخصيص', 'قيدالتخصيص', 'جديد', 'اخر', 'اخري',
 'نقلسيارات', 'سطحه', 'سطحهكبيره', 'سطحات', 'سطحاتكبيره', 'تريلا', 'لوبد',
 'دولي', 'محلي', 'فيالطريق', 'بالطريق', 'انتهت', 'فيالفرع',
-'na', 'none', 'null', 'undefined', 'external', 'rented', 'rental', 'tbd'
+'na', 'none', 'null', 'undefined', 'external', 'rented', 'rental', 'tbd', 'vehicletype', 'vehicletypecode'
 ]);
-if (placeholders.has(n)) return true;
+if (placeholders.has(n) || isVehicleTypePlaceholderTextV139(raw)) return true;
 if (detectInternationalCountryName(raw)) return true;
 return false;
 }
@@ -4786,10 +5020,15 @@ return validTripRows.map((r, idx) => {
 const src = r.rawRow || r;
 const arr = Array.isArray(src.__rowArr) ? src.__rowArr : [];
 let truckCode = findTruckCodeColVal(src);
+const rawIsVehicleTypeV139 = !truckCode && isVehicleTypeTruckRowV139({ truckCode: r.truckCode, rawRow: src });
+if (rawIsVehicleTypeV139) {
+truckCode = 'Vehicle Type';
+} else {
 if (!truckCode && r.truckCode && !isSaudiPlatePattern(r.truckCode)) truckCode = cleanCellStr(r.truckCode);
 if (!truckCode && arr.length) {
 const foundCode = arr.find(cell => /^[A-Za-z]?\d{3,6}$/.test(cell) && !isSaudiPlatePattern(cell));
 if (foundCode) truckCode = foundCode;
+}
 }
 const tripNo = cleanCellStr(getExactOrBestCol(src, ['رقم الرحلة', 'رقم الرحله', 'رقم البيان', 'الرحلة', 'Trip No', 'Trip'], ['رقم الرحل', 'رقم البيان', 'الرحل'])) || cleanCellStr(r.tripNo) || (arr.find(c => /^\d{7,16}$/.test(c)) || `TR-${idx + 1}`);
 const rawType = cleanCellStr(getExactOrBestCol(src, ['نوع الشاحنة', 'نوع الشاحنه', 'نوع الناقلة', 'فئة الشاحنة', 'النوع', 'Truck Type', 'Vehicle Type'], ['نوع الشاحن', 'نوع الناقل', 'فئه الشاحن', 'الناقلة'])) || cleanCellStr(r.truckCategory) || (arr.find(c => normalizeArabicText(c).includes('سطح') || normalizeArabicText(c).includes('نقل')) || '');
@@ -5617,7 +5856,26 @@ Object.entries(srcObj).forEach(([k, v]) => {
 if (!v || typeof v !== 'object' || k.startsWith('ALT__') || k.startsWith('INTL_ROW_')) return;
 const prev = mergedIntlEdits[k];
 if (!prev || (Number(v.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
-mergedIntlEdits[k] = { ...(prev || {}), ...v };
+const mergedPartials = (prev?.partialStages || v.partialStages) ? { ...(prev?.partialStages || {}) } : undefined;
+if (mergedPartials && v.partialStages && typeof v.partialStages === 'object') {
+Object.entries(v.partialStages).forEach(([pf, pv]) => {
+const oldPv = mergedPartials[pf];
+if (!oldPv || (Number(pv?.updatedAt) || 0) >= (Number(oldPv?.updatedAt) || 0)) mergedPartials[pf] = pv;
+});
+}
+mergedIntlEdits[k] = {
+...(prev || {}),
+...v,
+...(prev?.stagesByTruckV142 || v.stagesByTruckV142 ? { stagesByTruckV142: true } : {}),
+...(mergedPartials ? { partialStages: mergedPartials } : {})
+};
+} else if (v.partialStages && typeof v.partialStages === 'object') {
+const mergedPartials = { ...(prev?.partialStages || {}) };
+Object.entries(v.partialStages).forEach(([pf, pv]) => {
+const oldPv = mergedPartials[pf];
+if (!oldPv || (Number(pv?.updatedAt) || 0) > (Number(oldPv?.updatedAt) || 0)) mergedPartials[pf] = pv;
+});
+mergedIntlEdits[k] = { ...prev, partialStages: mergedPartials, ...(v.stagesByTruckV142 ? { stagesByTruckV142: true } : {}) };
 }
 });
 });
@@ -5632,7 +5890,10 @@ const cleaned = { ...v };
 delete cleaned.groupFallbackNote;
 const prev = mergedIntlTruckNotes[k];
 if (!prev || (Number(cleaned.updatedAt) || 0) >= (Number(prev.updatedAt) || 0)) {
-mergedIntlTruckNotes[k] = { ...(prev || {}), ...cleaned };
+const keepOldStages = prev?.hasStages && !cleaned.hasStages;
+mergedIntlTruckNotes[k] = { ...(prev || {}), ...cleaned, ...(keepOldStages ? { stages: prev.stages, hasStages: true, stagesUpdatedAt: prev.stagesUpdatedAt } : {}) };
+} else if (cleaned.hasStages && !prev?.hasStages) {
+mergedIntlTruckNotes[k] = { ...prev, stages: cleaned.stages, hasStages: true, stagesUpdatedAt: cleaned.stagesUpdatedAt || cleaned.updatedAt };
 }
 });
 });
@@ -6788,7 +7049,8 @@ const seenFleetCodes = new Set();
 const allFleetFromTrips = [];
 (state.tripsRaw || []).forEach((t, idx) => {
 if (!t || typeof t !== 'object') return;
-if (!getUniqueFleetTruckKeyOrEmpty(t.truckCode) && t.rawRow) {
+if (isVehicleTypeTruckRowV139(t) && isTripEmptySafeV139(t)) return;
+if (!getUniqueFleetTruckKeyOrEmpty(t.truckCode) && !isVehicleTypeTruckRowV139(t) && t.rawRow) {
 const recT = extractTruckCodeAndPlateFromAllCols(t.rawRow);
 if (recT.code) t.truckCode = recT.code;
 if (recT.plate && (!t.plateNo || t.plateNo === '-')) t.plateNo = recT.plate;
@@ -6825,7 +7087,7 @@ regCodeByPlateMap.set(rPlateKey, rCode);
 
 const registerTripInLookup = (t) => {
 if (!t || typeof t !== 'object') return;
-if (!getUniqueFleetTruckKeyOrEmpty(t.truckCode) && t.rawRow) {
+if (!getUniqueFleetTruckKeyOrEmpty(t.truckCode) && !isVehicleTypeTruckRowV139(t) && t.rawRow) {
 const recT = extractTruckCodeAndPlateFromAllCols(t.rawRow);
 if (recT.code) t.truckCode = recT.code;
 if (recT.plate && (!t.plateNo || t.plateNo === '-')) t.plateNo = recT.plate;
@@ -7671,6 +7933,9 @@ normalizeArabicText(noteTxt).includes(q)
 });
 const byCountry = {};
 let grandTotal = 0;
+let groupTotalCount = 0;
+const stageTotals = { chkPortEntry: 0, chkPortAccess: 0, chkLoading: 0, chkClearance: 0 };
+const stageTruckTotals = { chkPortEntry: 0, chkPortAccess: 0, chkLoading: 0, chkClearance: 0 };
 filtered.forEach(t => {
 const c = String(t.country || 'دولي').trim();
 const st = String(t.statement || c).trim();
@@ -7700,8 +7965,8 @@ const isCountryActive = isPageView && activeDetail.mode === 'COUNTRY' && activeD
 const countryBadgeAction = isPageView
 ? `onclick="selectIntlPageDetailFilter('COUNTRY', '${safeCountry}')" title="اضغط لعرض تفاصيل شاحنات ${countryName} في نافذة حرة السحب" class="cursor-pointer mr-1.5 px-2.5 py-0.5 rounded-full ${isCountryActive ? 'bg-[#28544a] ring-2 ring-[#009e49]' : 'bg-[#345773] hover:bg-[#1b3245]'} text-white text-[10px] transition"`
 : `class="mr-1.5 px-2 py-0.5 rounded-full bg-[#345773] text-white text-[10px]"`;
-const cHeader = `<tr class="bg-[#dce5ef] border-y border-[#b8c6d6] font-black text-[#172838] text-[10.5px]">
-            <td colspan="7" class="py-1.5 px-2.5 text-right">🌐 ${countryName} <span ${countryBadgeAction}>إجمالي ${countryName}: ${cObj.total} شاحنة</span></td>
+const cHeader = `<tr class="bg-[#dce5ef] border-y border-[#b8c6d6] font-black text-[#172838] text-[9.8px]">
+            <td colspan="11" class="py-1 px-2 text-right">🌐 ${countryName} <span ${countryBadgeAction}>إجمالي ${countryName}: ${cObj.total} شاحنة</span></td>
           </tr>`;
 const gRows = Object.values(cObj.groups)
 .map(g => {
@@ -7714,6 +7979,13 @@ return { ...g, days };
 window.__intlGroupTrucksMap[g.groupKey] = g;
 const days = g.days;
 const noteVal = resolveIntlGroupNote(g.country, g.statement, g.truckType, g.trucks);
+const stageStats = resolveIntlGroupStageStatsV142(g.country, g.statement, g.truckType, g.trucks);
+groupTotalCount++;
+INTL_STAGE_DEFS_V140.forEach(sd => {
+const st = stageStats[sd.field];
+if (st.status === 'done') stageTotals[sd.field]++;
+stageTruckTotals[sd.field] += st.done;
+});
 const safeKey = escapeJsAttrStr(g.groupKey);
 const isSelectedGrp = isPageView && activeDetail.mode === 'GROUP' && activeDetail.key === g.groupKey;
 const customTruckNotesCount = g.trucks.filter(tr => {
@@ -7721,18 +7993,45 @@ const ent = getSavedIntlTruckNoteEntry(tr);
 return Boolean(ent && ent.hasCustomNote && cleanCellStr(ent.note));
 }).length;
 const countPillHtml = isPageView
-? `<span onclick="selectIntlPageDetailFilter('GROUP', '${safeKey}')" title="اضغط لعرض تفاصيل (${g.trucks.length}) شاحنة في نافذة حرة السحب" class="num-pill ${isSelectedGrp ? 'bg-[#28544a] text-white ring-2 ring-[#009e49] scale-105' : 'bg-[#426b8d] hover:bg-[#345773] text-white'}">${g.trucks.length}</span>`
-: `<span onclick="showIntlGroupDrilldown('${safeKey}')" class="num-pill bg-[#426b8d] text-white">${g.trucks.length}</span>`;
-return `<tr class="${isSelectedGrp ? 'bg-emerald-50/70 ' : ''}hover:bg-slate-50 text-[10.5px]">
-                <td class="py-1.5 px-2 font-bold">${idx + 1}</td>
-                <td class="py-1.5 px-2.5 font-extrabold text-slate-900 leading-snug">${g.statement}</td>
-                <td class="py-1.5 px-2 text-center whitespace-nowrap">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${g.truckType === 'سطحة كبيرة' ? 'bg-teal-100 text-teal-900' : 'bg-blue-100 text-blue-900'}">${g.truckType}</span>
+? `<span onclick="selectIntlPageDetailFilter('GROUP', '${safeKey}')" title="اضغط لعرض تفاصيل (${g.trucks.length}) شاحنة في نافذة حرة السحب" class="num-pill ${isSelectedGrp ? 'bg-[#28544a] text-white ring-2 ring-[#009e49] scale-105' : 'bg-[#426b8d] hover:bg-[#345773] text-white'}" style="min-width:1.35rem;padding:0.08rem 0.3rem;font-size:9.5px;">${g.trucks.length}</span>`
+: `<span onclick="showIntlGroupDrilldown('${safeKey}')" class="num-pill bg-[#426b8d] text-white" style="min-width:1.35rem;padding:0.08rem 0.3rem;font-size:9.5px;">${g.trucks.length}</span>`;
+const stageTdsHtml = INTL_STAGE_DEFS_V140.map(sd => {
+const st = stageStats[sd.field];
+const targetModeArg = isPageView ? 'page' : 'modal';
+if (st.status === 'partial') {
+const tip = `${sd.fullLabel}: منجز ${st.done} من ${st.total} — متبقي ${st.rem} (اضغط لتعديل العدد أو تحديد الشاحنات)`;
+return `<td class="v143-stage-td py-0.5 px-0.5 text-center border-l border-slate-100 bg-amber-50/90 cursor-pointer hover:bg-amber-100/80 transition" onclick="openIntlPartialStagePopoverV143(event, '${safeKey}', '${sd.field}', this, '${targetModeArg}')" title="${tip}">
+                  <div class="inline-flex flex-col items-center justify-center leading-none select-none">
+                    <span class="text-[9.5px] font-black text-amber-900 whitespace-nowrap">${st.done}/${st.total}</span>
+                    <span class="text-[7.4px] font-black text-rose-600 whitespace-nowrap mt-0.5">متبقي ${st.rem}</span>
+                  </div>
+                </td>`;
+}
+const isDone = st.status === 'done';
+const tip = isDone
+? `${sd.fullLabel}: مكتمل (${st.done}/${st.total}) — اضغط على المربع لإلغاء التأشير أو ✎ لتحديد عدد جزئي`
+: `${sd.fullLabel}: لم يبدأ (0/${st.total}) — ضع ✓ للاكتمال أو اضغط ✎ لإدخال العدد المنجز`;
+const partialBtnHtml = st.total > 1
+? `<button type="button" onclick="openIntlPartialStagePopoverV143(event, '${safeKey}', '${sd.field}', this, '${targetModeArg}')" class="allow-user-edit v143-partial-btn${isDone ? ' is-done' : ''}" aria-label="${isDone ? 'تعديل إلى عدد جزئي' : 'إدخال إنجاز جزئي'}" title="${isDone ? 'تعديل إلى عدد جزئي (مثال: 28 من 50)' : 'إدخال إنجاز جزئي (مثال: 28 من 50)'}">✎</button>`
+: '';
+return `<td class="v143-stage-td py-1 px-0.5 text-center border-l border-slate-100 ${isDone ? 'bg-emerald-50/90' : ''}" title="${tip}">
+                  <div class="v143-stage-cell-wrap">
+                    <input type="checkbox" ${isDone ? 'checked' : ''} onchange="toggleIntlGroupStage('${safeKey}', '${sd.field}', this.checked, this)" aria-label="${sd.fullLabel}" class="allow-user-edit w-3.5 h-3.5 accent-[#009e49] cursor-pointer align-middle" />
+                    ${partialBtnHtml}
+                  </div>
+                </td>`;
+}).join('');
+return `<tr class="${isSelectedGrp ? 'bg-emerald-50/70 ' : ''}hover:bg-slate-50 text-[9.5px]">
+                <td class="py-1 px-1 text-center font-bold border-l border-slate-100 whitespace-nowrap">${idx + 1}</td>
+                <td class="intl-stmt-col-v143 py-1 px-2 font-extrabold text-slate-900 leading-tight border-l border-slate-100">${g.statement}</td>
+                <td class="py-1 px-1 text-center whitespace-nowrap border-l border-slate-100">
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold ${g.truckType === 'سطحة كبيرة' ? 'bg-teal-100 text-teal-900' : 'bg-blue-100 text-blue-900'}">${g.truckType}</span>
                 </td>
-                <td class="py-1.5 px-2 text-center">${countPillHtml}</td>
-                <td class="py-1.5 px-2 text-center font-bold whitespace-nowrap">${formatDateYMD(g.earliest)}</td>
-                <td class="py-1.5 px-2 text-center font-black whitespace-nowrap ${days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${days} يوم</td>
-                <td class="py-1 px-2">
+                <td class="py-1 px-1 text-center border-l border-slate-100 whitespace-nowrap">${countPillHtml}</td>
+                <td class="py-1 px-1 text-center font-bold whitespace-nowrap border-l border-slate-100">${formatDateYMD(g.earliest)}</td>
+                <td class="py-1 px-1 text-center font-black whitespace-nowrap border-l border-slate-100 ${days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${days} يوم</td>
+                ${stageTdsHtml}
+                <td class="intl-notes-col-v143 py-1 px-1.5">
                   <div class="flex items-center gap-1">
                     <input type="text" value="${String(noteVal || '').replace(/"/g, '&quot;')}" oninput="updateIntlGroupNoteLive('${safeKey}', this.value)" onchange="saveIntlGroupNote('${safeKey}', this.value)" placeholder="إضافة / تسجيل ملاحظة..." class="allow-user-edit w-full min-w-[140px] px-2 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-bold bg-white text-slate-900 focus:outline-none focus:border-[#345773]" />
                     <button type="button" onclick="saveIntlGroupNoteFromBtn('${safeKey}', this)" title="تسجيل وحفظ الملاحظة" class="allow-user-edit shrink-0 px-1.5 h-7 rounded-md bg-[#009e49] hover:bg-emerald-700 text-white text-[10px] font-black shadow-2xs transition">💾</button>
@@ -7744,8 +8043,11 @@ return `<tr class="${isSelectedGrp ? 'bg-emerald-50/70 ' : ''}hover:bg-slate-50 
 return cHeader + gRows;
 }).join('');
 return {
-rowsHtml: rowsHtml || `<tr><td colspan="7" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد بيانات طلبات نقل دولي مطابقة حالياً</td></tr>`,
-grandTotal
+rowsHtml: rowsHtml || `<tr><td colspan="11" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد بيانات طلبات نقل دولي مطابقة حالياً</td></tr>`,
+grandTotal,
+stageTotals,
+stageTruckTotals,
+groupTotalCount
 };
 };
 if (tbody) {
@@ -7753,9 +8055,11 @@ const dashRes = buildGroupedIntlHtml(document.getElementById('intl-search-input'
 tbody.innerHTML = dashRes.rowsHtml;
 if (tfoot) {
 tfoot.innerHTML = `<tr>
-            <td colspan="3" class="py-2 px-2.5 text-right">إجمالي الأسطول الدولي</td>
-            <td class="py-2 px-2 text-center text-[#345773]">${dashRes.grandTotal}</td>
-            <td colspan="3"></td>
+            <td colspan="3" class="py-1.5 px-2 text-right text-[10px]">إجمالي الأسطول الدولي</td>
+            <td class="py-1.5 px-1 text-center text-[#345773]">${dashRes.grandTotal}</td>
+            <td colspan="2"></td>
+            ${INTL_STAGE_DEFS_V140.map(sd => `<td class="py-1 px-0.5 text-center text-[9px] font-black border-l border-slate-300/70" title="${sd.fullLabel}">${formatIntlStageFootHtmlV142(dashRes.stageTruckTotals[sd.field], dashRes.grandTotal, false)}</td>`).join('')}
+            <td></td>
           </tr>`;
 }
 }
@@ -7764,11 +8068,13 @@ const pageRes = buildGroupedIntlHtml(document.getElementById('intl-page-group-se
 pageGroupsBody.innerHTML = pageRes.rowsHtml;
 if (pageGroupsFoot) {
 pageGroupsFoot.innerHTML = `<tr>
-            <td colspan="3" class="py-2 px-2.5 text-right">إجمالي الأسطول الدولي</td>
-            <td class="py-2 px-2 text-center">
-              <span onclick="selectIntlPageDetailFilter('KPI_ALL')" title="اضغط لعرض إجمالي الشاحنات في نافذة حرة السحب" class="num-pill bg-slate-800 hover:bg-slate-900 text-white">${pageRes.grandTotal}</span>
+            <td colspan="3" class="py-1.5 px-2 text-right text-[10px]">إجمالي الأسطول الدولي</td>
+            <td class="py-1.5 px-1 text-center">
+              <span onclick="selectIntlPageDetailFilter('KPI_ALL')" title="اضغط لعرض إجمالي الشاحنات في نافذة حرة السحب" class="num-pill bg-slate-800 hover:bg-slate-900 text-white" style="min-width:1.45rem;padding:0.08rem 0.35rem;font-size:9.8px;">${pageRes.grandTotal}</span>
             </td>
-            <td colspan="3"></td>
+            <td colspan="2"></td>
+            ${INTL_STAGE_DEFS_V140.map(sd => `<td class="py-1 px-0.5 text-center text-[9.2px] font-black border-l border-slate-300/70" title="${sd.fullLabel}">${formatIntlStageFootHtmlV142(pageRes.stageTruckTotals[sd.field], pageRes.grandTotal, false)}</td>`).join('')}
+            <td></td>
           </tr>`;
 }
 }
@@ -12444,7 +12750,14 @@ const intlSummaryRows = Object.values(intlGroupsMap).map(g => {
 const dStart = new Date(g.earliest.getFullYear(), g.earliest.getMonth(), g.earliest.getDate());
 const days = Math.max(0, Math.round((refStart.getTime() - dStart.getTime()) / 86400000));
 const note = resolveIntlGroupNote(g.country, g.statement, g.truckType, g.trucks);
-return { ...g, days, note };
+const stageStats = resolveIntlGroupStageStatsV142(g.country, g.statement, g.truckType, g.trucks);
+const stages = {
+chkPortEntry: stageStats.chkPortEntry.status === 'done',
+chkPortAccess: stageStats.chkPortAccess.status === 'done',
+chkLoading: stageStats.chkLoading.status === 'done',
+chkClearance: stageStats.chkClearance.status === 'done'
+};
+return { ...g, days, note, stages, stageStats };
 }).sort((a, b) => a.country.localeCompare(b.country, 'ar') || b.days - a.days);
 const intlByCountryTotals = {};
 intlSummaryRows.forEach(r => { intlByCountryTotals[r.country] = (intlByCountryTotals[r.country] || 0) + r.count; });
@@ -12664,46 +12977,56 @@ sheet.innerHTML = `
                   <span>الإجمالي: ${summary.intlCount} شاحنة</span>
                 </div>
               </div>
-              <table class="w-full text-[11px] border-collapse text-center">
+              <table class="w-full text-[9.5px] border-collapse text-center">
                 <thead>
                   <tr class="bg-slate-100 text-slate-900 font-black border-b border-slate-300 pdf-keep-together">
-                    <th class="py-2 px-2.5 text-right w-8">#</th>
-                    <th class="py-2 px-2.5 text-right">البيان / الوجهة</th>
-                    <th class="py-2 px-2">نوع الشاحنة</th>
-                    <th class="py-2 px-2">عدد الشاحنات</th>
-                    <th class="py-2 px-2">تاريخ الدخول</th>
-                    <th class="py-2 px-2">المدة (يوم)</th>
-                    <th class="py-2 px-2.5 text-right">ملاحظات</th>
+                    <th rowspan="2" class="py-1.5 px-1.5 text-center w-7">#</th>
+                    <th rowspan="2" class="py-1.5 px-2 text-right">البيان / الوجهة</th>
+                    <th rowspan="2" class="py-1.5 px-1.5">نوع الشاحنة</th>
+                    <th rowspan="2" class="py-1.5 px-1.5">عدد الشاحنات</th>
+                    <th rowspan="2" class="py-1.5 px-1.5">تاريخ الدخول</th>
+                    <th rowspan="2" class="py-1.5 px-1.5">المدة (يوم)</th>
+                    <th colspan="4" class="py-1 px-1 bg-emerald-100 text-emerald-950 border-b border-emerald-200 text-[8.5px]">مراحل الإجراء</th>
+                    <th rowspan="2" class="py-1.5 px-2 text-right">ملاحظات</th>
+                  </tr>
+                  <tr class="bg-emerald-50 text-emerald-950 font-extrabold border-b border-slate-300 text-[7.8px] leading-tight pdf-keep-together">
+                    <th class="py-1 px-1">الدخول من المنفذ</th>
+                    <th class="py-1 px-1">الدخول إلى الميناء</th>
+                    <th class="py-1 px-1">التحميل</th>
+                    <th class="py-1 px-1">إصدار البيانات والفسح</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
                   ${intlCountryGroups.length ? intlCountryGroups.map(cg => `
                     <tr class="bg-[#e8eff5] border-y border-slate-300 text-[#28544a] font-black pdf-keep-together">
-                      <td colspan="7" class="py-1.5 px-3 text-right text-[11px]">
+                      <td colspan="11" class="py-1.5 px-3 text-right text-[10px]">
                         <div class="flex items-center justify-between gap-2">
                           <span>🌍 ${cg.country}</span>
-                          <span class="px-2 py-0.5 rounded bg-[#345773] text-white text-[9.5px] font-black">إجمالي ${cg.country}: ${cg.total} شاحنة (${cg.rows.length} بيان)</span>
+                          <span class="px-2 py-0.5 rounded bg-[#345773] text-white text-[9px] font-black">إجمالي ${cg.country}: ${cg.total} شاحنة (${cg.rows.length} بيان)</span>
                         </div>
                       </td>
                     </tr>
                     ${cg.rows.map((r, idx) => `
                     <tr class="pdf-keep-together">
-                      <td class="py-1.5 px-2.5 font-bold">${idx + 1}</td>
-                      <td class="py-1.5 px-2.5 text-right font-bold text-slate-900">${r.statement}</td>
-                      <td class="py-1.5 px-2 font-bold">${r.truckType}</td>
-                      <td class="py-1.5 px-2 font-black text-[#426b8d]">${r.count}</td>
-                      <td class="py-1.5 px-2 font-bold">${formatDateYMD(r.earliest)}</td>
-                      <td class="py-1.5 px-2 font-black ${r.days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${r.days} يوم</td>
-                      <td class="py-1.5 px-2.5 text-right text-slate-600 font-bold">${r.note || '-'}</td>
+                      <td class="py-1 px-1.5 font-bold">${idx + 1}</td>
+                      <td class="py-1 px-2 text-right font-bold text-slate-900">${r.statement}</td>
+                      <td class="py-1 px-1.5 font-bold">${r.truckType}</td>
+                      <td class="py-1 px-1.5 font-black text-[#426b8d]">${r.count}</td>
+                      <td class="py-1 px-1.5 font-bold">${formatDateYMD(r.earliest)}</td>
+                      <td class="py-1 px-1.5 font-black ${r.days >= 6 ? 'text-rose-700' : 'text-slate-800'}">${r.days} يوم</td>
+                      ${INTL_STAGE_DEFS_V140.map(sd => formatIntlStageCellHtmlV142(r.stageStats?.[sd.field], 'exec')).join('')}
+                      <td class="py-1 px-2 text-right text-slate-600 font-bold">${r.note || '-'}</td>
                     </tr>
                     `).join('')}
-                  `).join('') : `<tr><td colspan="7" class="py-3 text-center font-bold text-slate-500">لا توجد طلبات دولية مسجلة حالياً</td></tr>`}
+                  `).join('') : `<tr><td colspan="11" class="py-3 text-center font-bold text-slate-500">لا توجد طلبات دولية مسجلة حالياً</td></tr>`}
                 </tbody>
                 <tfoot>
                   <tr class="bg-slate-200 text-slate-950 font-black border-t-2 border-slate-300 pdf-keep-together">
-                    <td colspan="3" class="py-2 px-2.5 text-right">إجمالي الأسطول الدولي</td>
-                    <td class="py-2 px-2 text-[#28544a] bg-slate-300/60">${intlGrandTotal}</td>
-                    <td colspan="3"></td>
+                    <td colspan="3" class="py-1.5 px-2 text-right">إجمالي الأسطول الدولي</td>
+                    <td class="py-1.5 px-1.5 text-[#28544a] bg-slate-300/60">${intlGrandTotal}</td>
+                    <td colspan="2"></td>
+                    ${INTL_STAGE_DEFS_V140.map(sd => `<td class="py-1 px-0.5 text-[8.8px] text-emerald-900">${formatIntlStageFootHtmlV142(intlSummaryRows.reduce((s, r) => s + (r.stageStats?.[sd.field]?.done || 0), 0), intlGrandTotal, false)}</td>`).join('')}
+                    <td></td>
                   </tr>
                 </tfoot>
               </table>
@@ -13039,6 +13362,317 @@ const inp = btnEl?.parentElement?.querySelector('input');
 const val = inp ? inp.value : '';
 saveIntlGroupNote(groupKey, val);
 }
+let __lastIntlStageToastStamp = 0;
+function getIntlGroupTrucksForKeyV142(groupKey) {
+const grp = window.__intlGroupTrucksMap?.[groupKey];
+if (grp && Array.isArray(grp.trucks) && grp.trucks.length) return grp.trucks;
+return (state.computed?.allIntlTrucks || []).filter(t => {
+const c = String(t.country || 'دولي').trim();
+const st = String(t.statement || c).trim();
+const tp = t.truckCategory || 'نقل سيارات';
+return `${c}__${st}__${tp}` === groupKey;
+});
+}
+function markIntlGroupMigratedV142(groupKey, country, statementName, truckType, nowMs, author) {
+if (!state.intlEdits || typeof state.intlEdits !== 'object') state.intlEdits = {};
+const migPayload = {
+chkPortEntry: false,
+chkPortAccess: false,
+chkLoading: false,
+chkClearance: false,
+hasStages: false,
+stagesByTruckV142: true,
+statementName,
+truckType,
+updatedBy: author,
+updatedAt: nowMs
+};
+state.intlEdits[groupKey] = { ...(state.intlEdits[groupKey] || {}), ...migPayload };
+const stmtTpKey = buildIntlStatementTypeKey(statementName, truckType);
+if (stmtTpKey) {
+state.intlEdits[stmtTpKey] = { ...(state.intlEdits[stmtTpKey] || {}), ...migPayload };
+}
+}
+function materializeGroupTrucksStagesV142(groupKey, country, statementName, truckType, trucks, nowMs, author) {
+if (!state.intlTruckNotes || typeof state.intlTruckNotes !== 'object') state.intlTruckNotes = {};
+const leg = getLegacyIntlGroupStagesV142(country, statementName, truckType);
+if (!leg.migrated) {
+(trucks || []).forEach((tr, idx) => {
+const tk = getIntlTruckStageStorageKeyV142(tr, `${groupKey}_${idx}`);
+if (!tk) return;
+const prev = state.intlTruckNotes[tk] || {};
+const eff = resolveIntlTruckStagesV142(tr, leg, `${groupKey}_${idx}`);
+state.intlTruckNotes[tk] = {
+...prev,
+truckCode: cleanCellStr(tr?.truckCode) && cleanCellStr(tr?.truckCode) !== '-' ? cleanCellStr(tr.truckCode) : (prev.truckCode || tk),
+stages: eff,
+hasStages: true,
+stagesUpdatedAt: nowMs,
+updatedBy: author,
+updatedAt: nowMs
+};
+});
+markIntlGroupMigratedV142(groupKey, country, statementName, truckType, nowMs, author);
+}
+}
+async function persistIntlStagesStateV142(toastMsg = '', preserveScroll = true) {
+try {
+localStorage.setItem(STORAGE_KEYS.INTL_TRUCK_NOTES, JSON.stringify(state.intlTruckNotes || {}));
+localStorage.setItem(STORAGE_KEYS.INTL_EDITS, JSON.stringify(state.intlEdits || {}));
+} catch (e) {}
+window.__userNotePendingSync = true;
+if (typeof window.bumpCloudFieldStampV94 === 'function') window.bumpCloudFieldStampV94(['intlTruckNotes', 'intlEdits']);
+await dbSet(STORAGE_KEYS.INTL_TRUCK_NOTES, state.intlTruckNotes);
+await dbSet(STORAGE_KEYS.INTL_EDITS, state.intlEdits);
+const scroller = preserveScroll ? document.querySelector('#intl-page-detail-section > div:nth-child(3)') : null;
+const savedTop = scroller ? scroller.scrollTop : 0;
+const savedLeft = scroller ? scroller.scrollLeft : 0;
+const activeEl = document.activeElement;
+const isTypingText = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') && activeEl.type === 'text' && (document.getElementById('view-intl')?.contains(activeEl) || document.getElementById('sec-intl')?.contains(activeEl));
+if (isTypingText) {
+window.__deferredIntlRenderV100 = true;
+window.scheduleDeferredCloudFlushV100(1600);
+} else {
+renderInternationalSection();
+if (scroller) {
+scroller.scrollTop = savedTop;
+scroller.scrollLeft = savedLeft;
+requestAnimationFrame(() => { scroller.scrollTop = savedTop; scroller.scrollLeft = savedLeft; });
+}
+}
+await persistActiveDataset(true);
+const now = Date.now();
+if (toastMsg && now - __lastIntlStageToastStamp > 350) {
+__lastIntlStageToastStamp = now;
+showToast(toastMsg);
+}
+}
+function setIntlGroupPartialStageMetaV143(groupKey, country, statementName, truckType, stageField, countOrNull, total, nowMs, author) {
+if (!state.intlEdits || typeof state.intlEdits !== 'object') state.intlEdits = {};
+const entryVal = (countOrNull === null)
+? { count: null, cleared: true, updatedAt: nowMs, updatedBy: author }
+: { count: Math.min(total, Math.max(0, Math.round(countOrNull))), total: Number(total) || 0, cleared: false, updatedAt: nowMs, updatedBy: author };
+const stmtTpKey = buildIntlStatementTypeKey(statementName, truckType);
+[groupKey, stmtTpKey].filter(Boolean).forEach(k => {
+const prev = state.intlEdits[k] || {};
+state.intlEdits[k] = {
+...prev,
+statementName,
+truckType,
+partialStages: { ...(prev.partialStages || {}), [stageField]: entryVal },
+updatedBy: author,
+updatedAt: nowMs
+};
+});
+}
+function checkIntlGroupUniqueTruckKeysV143(trucks, groupKey) {
+const keys = (trucks || []).map((tr, idx) => getIntlTruckStageStorageKeyV142(tr, `${groupKey}_${idx}`));
+return keys.length > 0 && keys.every(Boolean) && new Set(keys).size === keys.length;
+}
+async function setIntlGroupStageCountV143(groupKey, stageField, rawCount) {
+const validFields = new Set(INTL_STAGE_DEFS_V140.map(s => s.field));
+if (!validFields.has(stageField)) return;
+if (!state.intlTruckNotes || typeof state.intlTruckNotes !== 'object') state.intlTruckNotes = {};
+const grp = window.__intlGroupTrucksMap?.[groupKey];
+const parts = String(groupKey || '').split('__');
+const country = cleanCellStr(grp?.country || parts[0] || 'دولي');
+const statementName = cleanCellStr(grp?.statement || parts[1] || parts[0] || '');
+const truckType = cleanCellStr(grp?.truckType || parts[2] || 'نقل سيارات');
+const trucks = getIntlGroupTrucksForKeyV142(groupKey);
+const total = trucks.length;
+if (!total) return;
+const parsed = Number(rawCount);
+const target = isNaN(parsed) ? 0 : Math.min(total, Math.max(0, Math.round(parsed)));
+const rem = Math.max(0, total - target);
+const nowMs = Date.now();
+const author = state.currentUser?.fullName || state.currentUser?.username || 'user';
+const hasUniqueKeys = checkIntlGroupUniqueTruckKeysV143(trucks, groupKey);
+const stDef = INTL_STAGE_DEFS_V140.find(s => s.field === stageField);
+const lbl = stDef ? stDef.shortLabel : '';
+if (hasUniqueKeys) {
+materializeGroupTrucksStagesV142(groupKey, country, statementName, truckType, trucks, nowMs, author);
+const leg = getLegacyIntlGroupStagesV142(country, statementName, truckType);
+const items = trucks.map((tr, idx) => {
+const tk = getIntlTruckStageStorageKeyV142(tr, `${groupKey}_${idx}`);
+const curr = resolveIntlTruckStagesV142(tr, leg, `${groupKey}_${idx}`);
+return { tr, tk, curr, wasDone: Boolean(curr[stageField]) };
+});
+let currentlyDone = items.filter(x => x.wasDone).length;
+if (target > currentlyDone) {
+let need = target - currentlyDone;
+for (let i = 0; i < items.length && need > 0; i++) {
+if (!items[i].wasDone) { items[i].willDone = true; need--; }
+}
+} else if (target < currentlyDone) {
+let keep = target;
+for (let i = 0; i < items.length; i++) {
+if (items[i].wasDone) {
+if (keep > 0) { items[i].willDone = true; keep--; }
+else { items[i].willDone = false; }
+}
+}
+}
+items.forEach(item => {
+const nextDone = item.willDone !== undefined ? item.willDone : item.wasDone;
+const prev = state.intlTruckNotes[item.tk] || {};
+state.intlTruckNotes[item.tk] = {
+...prev,
+truckCode: cleanCellStr(item.tr?.truckCode) && cleanCellStr(item.tr?.truckCode) !== '-' ? cleanCellStr(item.tr.truckCode) : (prev.truckCode || item.tk),
+stages: { ...item.curr, [stageField]: Boolean(nextDone) },
+hasStages: true,
+stagesUpdatedAt: nowMs,
+updatedBy: author,
+updatedAt: nowMs
+};
+});
+setIntlGroupPartialStageMetaV143(groupKey, country, statementName, truckType, stageField, null, total, nowMs, author);
+} else {
+setIntlGroupPartialStageMetaV143(groupKey, country, statementName, truckType, stageField, target, total, nowMs, author);
+}
+const msg = target === 0
+? `تم تصفير (${lbl}) — متبقي ${total}`
+: (target >= total ? `✅ تم إكمال (${lbl}) بالكامل (${total}/${total})` : `✅ تم تسجيل (${lbl}): ${target}/${total} — متبقي ${rem}`);
+await persistIntlStagesStateV142(msg);
+}
+async function toggleIntlGroupStage(groupKey, stageField, checked, chkEl = null) {
+const validFields = new Set(INTL_STAGE_DEFS_V140.map(s => s.field));
+if (!validFields.has(stageField)) return;
+if (!state.intlTruckNotes || typeof state.intlTruckNotes !== 'object') state.intlTruckNotes = {};
+const grp = window.__intlGroupTrucksMap?.[groupKey];
+const parts = String(groupKey || '').split('__');
+const country = cleanCellStr(grp?.country || parts[0] || 'دولي');
+const statementName = cleanCellStr(grp?.statement || parts[1] || parts[0] || '');
+const truckType = cleanCellStr(grp?.truckType || parts[2] || 'نقل سيارات');
+const trucks = getIntlGroupTrucksForKeyV142(groupKey);
+const nowMs = Date.now();
+const author = state.currentUser?.fullName || state.currentUser?.username || 'user';
+materializeGroupTrucksStagesV142(groupKey, country, statementName, truckType, trucks, nowMs, author);
+const leg = getLegacyIntlGroupStagesV142(country, statementName, truckType);
+trucks.forEach((tr, idx) => {
+const tk = getIntlTruckStageStorageKeyV142(tr, `${groupKey}_${idx}`);
+if (!tk) return;
+const prev = state.intlTruckNotes[tk] || {};
+const curr = resolveIntlTruckStagesV142(tr, leg, `${groupKey}_${idx}`);
+state.intlTruckNotes[tk] = {
+...prev,
+truckCode: cleanCellStr(tr?.truckCode) && cleanCellStr(tr?.truckCode) !== '-' ? cleanCellStr(tr.truckCode) : (prev.truckCode || tk),
+stages: { ...curr, [stageField]: Boolean(checked) },
+hasStages: true,
+stagesUpdatedAt: nowMs,
+updatedBy: author,
+updatedAt: nowMs
+};
+});
+setIntlGroupPartialStageMetaV143(groupKey, country, statementName, truckType, stageField, null, trucks.length, nowMs, author);
+if (chkEl && chkEl.closest) {
+const td = chkEl.closest('td');
+if (td) td.classList.toggle('bg-emerald-50/90', Boolean(checked));
+}
+await persistIntlStagesStateV142(Boolean(checked) ? `✅ تم تأشير (${trucks.length}) شاحنة وحفظها تلقائياً` : `تم إلغاء التأشير لعدد (${trucks.length}) شاحنة`);
+}
+async function toggleIntlTruckStageV142(truckKey, groupKey, stageField, checked, chkEl = null, inModal = false) {
+const validFields = new Set(INTL_STAGE_DEFS_V140.map(s => s.field));
+if (!validFields.has(stageField) || !truckKey) return;
+if (!state.intlTruckNotes || typeof state.intlTruckNotes !== 'object') state.intlTruckNotes = {};
+const parts = String(groupKey || '').split('__');
+const grp = window.__intlGroupTrucksMap?.[groupKey];
+const country = cleanCellStr(grp?.country || parts[0] || 'دولي');
+const statementName = cleanCellStr(grp?.statement || parts[1] || parts[0] || '');
+const truckType = cleanCellStr(grp?.truckType || parts[2] || 'نقل سيارات');
+const trucks = getIntlGroupTrucksForKeyV142(groupKey);
+const nowMs = Date.now();
+const author = state.currentUser?.fullName || state.currentUser?.username || 'user';
+if (groupKey) {
+materializeGroupTrucksStagesV142(groupKey, country, statementName, truckType, trucks, nowMs, author);
+setIntlGroupPartialStageMetaV143(groupKey, country, statementName, truckType, stageField, null, trucks.length, nowMs, author);
+}
+const leg = getLegacyIntlGroupStagesV142(country, statementName, truckType);
+const targetTruck = trucks.find(tr => getIntlTruckStageStorageKeyV142(tr) === truckKey) || { country, statement: statementName, truckCategory: truckType };
+const prev = state.intlTruckNotes[truckKey] || {};
+const curr = resolveIntlTruckStagesV142(targetTruck, leg);
+state.intlTruckNotes[truckKey] = {
+...prev,
+truckCode: cleanCellStr(targetTruck?.truckCode) && cleanCellStr(targetTruck?.truckCode) !== '-' ? cleanCellStr(targetTruck.truckCode) : (prev.truckCode || truckKey),
+stages: { ...curr, [stageField]: Boolean(checked) },
+hasStages: true,
+stagesUpdatedAt: nowMs,
+updatedBy: author,
+updatedAt: nowMs
+};
+if (chkEl && chkEl.closest) {
+const td = chkEl.closest('td');
+if (td) td.classList.toggle('bg-emerald-50/90', Boolean(checked));
+}
+if (inModal && typeof window.refreshIntlDetailStageHeadersV142 === 'function') {
+window.refreshIntlDetailStageHeadersV142('modal');
+}
+await persistIntlStagesStateV142('', !inModal);
+}
+async function toggleAllIntlDetailStageV142(stageField, checked, scope = 'page') {
+const validFields = new Set(INTL_STAGE_DEFS_V140.map(s => s.field));
+if (!validFields.has(stageField)) return;
+const list = scope === 'modal'
+? (state.modalFilteredRows || state.modalRows || []).filter(t => t && (t.isIntlTagged || state.modalOpts?.isIntlDetails))
+: (window.__currentFilteredIntlPageTrucks || []);
+if (!list.length) return;
+if (!state.intlTruckNotes || typeof state.intlTruckNotes !== 'object') state.intlTruckNotes = {};
+const nowMs = Date.now();
+const author = state.currentUser?.fullName || state.currentUser?.username || 'user';
+const touchedGroups = new Set();
+list.forEach(tr => {
+const c = String(tr.country || 'دولي').trim();
+const st = String(tr.statement || c).trim();
+const tp = tr.truckCategory || 'نقل سيارات';
+const gk = `${c}__${st}__${tp}`;
+if (!touchedGroups.has(gk)) {
+touchedGroups.add(gk);
+const gTrucks = getIntlGroupTrucksForKeyV142(gk);
+materializeGroupTrucksStagesV142(gk, c, st, tp, gTrucks, nowMs, author);
+setIntlGroupPartialStageMetaV143(gk, c, st, tp, stageField, null, gTrucks.length, nowMs, author);
+}
+});
+list.forEach((tr, idx) => {
+const tk = getIntlTruckStageStorageKeyV142(tr, `det_${idx}`);
+if (!tk) return;
+const c = String(tr.country || 'دولي').trim();
+const st = String(tr.statement || c).trim();
+const tp = tr.truckCategory || 'نقل سيارات';
+const prev = state.intlTruckNotes[tk] || {};
+const curr = resolveIntlTruckStagesV142(tr, getLegacyIntlGroupStagesV142(c, st, tp));
+state.intlTruckNotes[tk] = {
+...prev,
+truckCode: cleanCellStr(tr?.truckCode) && cleanCellStr(tr?.truckCode) !== '-' ? cleanCellStr(tr.truckCode) : (prev.truckCode || tk),
+stages: { ...curr, [stageField]: Boolean(checked) },
+hasStages: true,
+stagesUpdatedAt: nowMs,
+updatedBy: author,
+updatedAt: nowMs
+};
+});
+if (scope === 'modal') {
+const modalBody = document.getElementById('modal-body');
+if (modalBody) {
+modalBody.querySelectorAll(`input.v142-intl-stage-chk[data-stage-field="${stageField}"]`).forEach(inp => {
+inp.checked = Boolean(checked);
+const td = inp.closest('td');
+if (td) td.classList.toggle('bg-emerald-50/90', Boolean(checked));
+});
+if (typeof window.refreshIntlDetailStageHeadersV142 === 'function') {
+window.refreshIntlDetailStageHeadersV142('modal');
+}
+}
+}
+await persistIntlStagesStateV142(Boolean(checked) ? `✅ تم تأشير (${list.length}) شاحنة` : `تم إلغاء التأشير لعدد (${list.length}) شاحنة`, scope !== 'modal');
+}
+function openIntlGroupStageDetailsV142(groupKey, stageField, targetMode = 'page') {
+window.__highlightIntlStageFieldV142 = stageField || '';
+window.__highlightIntlStageUntilV142 = Date.now() + 3200;
+if (targetMode === 'page') {
+selectIntlPageDetailFilter('GROUP', groupKey);
+} else {
+showIntlGroupDrilldown(groupKey);
+}
+}
 function updateIntlTruckNoteLive(truckKey, truckCodeLabel, val) {
 const k = cleanCellStr(truckKey) || getIntlTruckNoteStorageKey(truckCodeLabel);
 if (!k) return;
@@ -13185,7 +13819,14 @@ return Object.values(groupsMap).map(g => {
 const dStart = new Date(g.earliest.getFullYear(), g.earliest.getMonth(), g.earliest.getDate());
 const days = Math.max(0, Math.round((refStart.getTime() - dStart.getTime()) / 86400000));
 const note = resolveIntlGroupNote(g.country, g.statement, g.truckType, g.trucks);
-return { ...g, days, note };
+const stageStats = resolveIntlGroupStageStatsV142(g.country, g.statement, g.truckType, g.trucks);
+const stages = {
+chkPortEntry: stageStats.chkPortEntry.status === 'done',
+chkPortAccess: stageStats.chkPortAccess.status === 'done',
+chkLoading: stageStats.chkLoading.status === 'done',
+chkClearance: stageStats.chkClearance.status === 'done'
+};
+return { ...g, days, note, stages, stageStats };
 }).sort((a, b) => a.country.localeCompare(b.country, 'ar') || b.days - a.days);
 }
 function exportIntlReportExcel() {
@@ -13203,6 +13844,10 @@ const sheet1 = XLSX.utils.json_to_sheet(summaryRows.map((r, i) => ({
 'عدد الشاحنات': r.count,
 'تاريخ الدخول': formatDateYMD(r.earliest),
 'المدة (يوم)': r.days,
+'الدخول من المنفذ': formatIntlStageExcelTextV142(r.stageStats?.chkPortEntry),
+'الدخول إلى الميناء': formatIntlStageExcelTextV142(r.stageStats?.chkPortAccess),
+'التحميل': formatIntlStageExcelTextV142(r.stageStats?.chkLoading),
+'إصدار البيانات والفسح': formatIntlStageExcelTextV142(r.stageStats?.chkClearance),
 'ملاحظات': r.note || '-'
 })));
 XLSX.utils.book_append_sheet(wb, sheet1, 'تقرير_الطلبات_الدولي');
@@ -13223,6 +13868,10 @@ const detailsRows = (state.computed.allIntlTrucks || []).map((t, i) => ({
 'تاريخ الدخول': formatDateYMD(t.entryDate),
 'المدة بالخارج (يوم)': Number(t.delayDays) || 0,
 'الحالة': t.status || '-',
+'الدخول من المنفذ': resolveIntlTruckStagesV142(t).chkPortEntry ? '✓' : '',
+'الدخول إلى الميناء': resolveIntlTruckStagesV142(t).chkPortAccess ? '✓' : '',
+'التحميل': resolveIntlTruckStagesV142(t).chkLoading ? '✓' : '',
+'إصدار البيانات والفسح': resolveIntlTruckStagesV142(t).chkClearance ? '✓' : '',
 'ملاحظات': resolveIntlTruckNote(t) || '-',
 'الحمولة': resolveTruckTripLoadInfo(t).label
 }));
@@ -13260,9 +13909,13 @@ printWin.document.write(`
             body { font-family: 'Cairo', Tahoma, Arial, sans-serif; direction: rtl; color: #0f172a; padding: 12px; }
             .hdr { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(270deg, #28544a 0%, #345773 52%, #426b8d 100%); color: #ffffff; border-bottom: 3px solid #009e49; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; }
             .hdr h2 { margin: 0; font-size: 15px; }
-            table { width: 100%; border-collapse: collapse; font-size: 11.5px; text-align: center; }
-            th, td { border: 1px solid #cbd5e1; padding: 7px 6px; }
+            table { width: 100%; border-collapse: collapse; font-size: 9.5px; text-align: center; }
+            th, td { border: 1px solid #cbd5e1; padding: 4px 4px; }
             th { background: #345773; color: #ffffff; font-weight: 900; }
+            th.stage-grp { background: #28544a; font-size: 9px; }
+            th.stage-sub { background: #ecfdf5; color: #065f46; font-size: 8.2px; padding: 3px 2px; line-height: 1.2; }
+            td.stage-ok { background: #ecfdf5; color: #047857; font-weight: 900; font-size: 11px; }
+            td.stage-no { color: #94a3b8; }
             td.right { text-align: right; }
             tfoot td { background: #e2e8f0; color: #0f172a; font-weight: 900; }
           </style>
@@ -13275,17 +13928,25 @@ printWin.document.write(`
           <table>
             <thead>
               <tr>
-                <th>#</th><th class="right">البيان / الوجهة</th>
-                <th>نوع الشاحنة</th><th>عدد الشاحنات</th><th>تاريخ الدخول</th><th>المدة (يوم)</th><th class="right">ملاحظات</th>
+                <th rowspan="2">#</th><th rowspan="2" class="right">البيان / الوجهة</th>
+                <th rowspan="2">نوع الشاحنة</th><th rowspan="2">عدد<br/>الشاحنات</th><th rowspan="2">تاريخ الدخول</th><th rowspan="2">المدة<br/>(يوم)</th>
+                <th colspan="4" class="stage-grp">مراحل الإجراء (✓ عند التنفيذ)</th>
+                <th rowspan="2" class="right">ملاحظات</th>
+              </tr>
+              <tr>
+                <th class="stage-sub">الدخول من المنفذ</th>
+                <th class="stage-sub">الدخول إلى الميناء</th>
+                <th class="stage-sub">التحميل</th>
+                <th class="stage-sub">إصدار البيانات والفسح</th>
               </tr>
             </thead>
             <tbody>
               ${countryGroups.map(cg => `
                 <tr style="background:#e8eff5;color:#28544a;font-weight:900;">
-                  <td colspan="7" class="right" style="padding:6px 10px;">
+                  <td colspan="11" class="right" style="padding:4px 8px;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
                       <span>🌍 ${cg.country}</span>
-                      <span style="background:#345773;color:#ffffff;padding:2px 8px;border-radius:4px;font-size:10px;">إجمالي ${cg.country}: ${cg.total} شاحنة (${cg.rows.length} بيان)</span>
+                      <span style="background:#345773;color:#ffffff;padding:1.5px 7px;border-radius:4px;font-size:9px;">إجمالي ${cg.country}: ${cg.total} شاحنة (${cg.rows.length} بيان)</span>
                     </div>
                   </td>
                 </tr>
@@ -13297,11 +13958,18 @@ printWin.document.write(`
                   <td><strong>${r.count}</strong></td>
                   <td>${formatDateYMD(r.earliest)}</td>
                   <td>${r.days} يوم</td>
+                  ${INTL_STAGE_DEFS_V140.map(sd => formatIntlStageCellHtmlV142(r.stageStats?.[sd.field], 'pdf')).join('')}
                   <td class="right">${r.note || '-'}</td>
                 </tr>`).join('')}`).join('')}
             </tbody>
             <tfoot>
-              <tr><td colspan="3" class="right">الإجمالي الكلي</td><td>${totalTrucks}</td><td colspan="3"></td></tr>
+              <tr>
+                <td colspan="3" class="right">الإجمالي الكلي</td>
+                <td>${totalTrucks}</td>
+                <td colspan="2"></td>
+                ${INTL_STAGE_DEFS_V140.map(sd => `<td>${formatIntlStageFootPdfHtmlV142(summaryRows.reduce((s, r) => s + (r.stageStats?.[sd.field]?.done || 0), 0), totalTrucks)}</td>`).join('')}
+                <td></td>
+              </tr>
             </tfoot>
           </table>
           <script>window.onload = function(){ window.print(); setTimeout(function(){ window.close(); }, 400); };<\/script>
@@ -16076,7 +16744,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v61.html / v138</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v67.html / v144</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -16140,7 +16808,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v138-20261230</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v144-20261231</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -16232,7 +16900,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v138-20261230';
+    const CURRENT_BUILD_ID = 'v144-20261231';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -22032,6 +22700,10 @@ const sheet1 = XLSX.utils.json_to_sheet(summaryRows.map((r, i) => ({
 'عدد الشاحنات': r.count,
 'تاريخ الدخول': formatDateYMD(r.earliest),
 'المدة (يوم)': r.days,
+'الدخول من المنفذ': formatIntlStageExcelTextV142(r.stageStats?.chkPortEntry),
+'الدخول إلى الميناء': formatIntlStageExcelTextV142(r.stageStats?.chkPortAccess),
+'التحميل': formatIntlStageExcelTextV142(r.stageStats?.chkLoading),
+'إصدار البيانات والفسح': formatIntlStageExcelTextV142(r.stageStats?.chkClearance),
 'ملاحظات': r.note || '-'
 })));
 XLSX.utils.book_append_sheet(wb, sheet1, 'تقرير_الطلبات_الدولي');
@@ -22053,6 +22725,10 @@ const detailsRows = (state.computed.allIntlTrucks || []).map((t, i) => ({
 'المدة بالخارج (يوم)': Number(t.delayDays) || 0,
 'ساعة التوقف بالفرع': resolveTruckBranchStopInfo(t).excelLabel,
 'الحالة': t.status || '-',
+'الدخول من المنفذ': resolveIntlTruckStagesV142(t).chkPortEntry ? '✓' : '',
+'الدخول إلى الميناء': resolveIntlTruckStagesV142(t).chkPortAccess ? '✓' : '',
+'التحميل': resolveIntlTruckStagesV142(t).chkLoading ? '✓' : '',
+'إصدار البيانات والفسح': resolveIntlTruckStagesV142(t).chkClearance ? '✓' : '',
 'ملاحظات': resolveIntlTruckNote(t) || '-',
 'الحمولة': resolveTruckTripLoadInfo(t).label
 }));
@@ -23354,6 +24030,10 @@ const sheet1 = XLSX.utils.json_to_sheet(summaryRows.map((r, i) => ({
 'عدد الشاحنات': r.count,
 'تاريخ الدخول': formatDateYMD(r.earliest),
 'المدة (يوم)': r.days,
+'الدخول من المنفذ': formatIntlStageExcelTextV142(r.stageStats?.chkPortEntry),
+'الدخول إلى الميناء': formatIntlStageExcelTextV142(r.stageStats?.chkPortAccess),
+'التحميل': formatIntlStageExcelTextV142(r.stageStats?.chkLoading),
+'إصدار البيانات والفسح': formatIntlStageExcelTextV142(r.stageStats?.chkClearance),
 'ملاحظات': r.note || '-'
 })));
 XLSX.utils.book_append_sheet(wb, sheet1, 'تقرير_الطلبات_الدولي');
@@ -23377,6 +24057,10 @@ return {
 'المدة بالخارج (يوم)': Number(t.delayDays) || 0,
 'ساعة التوقف بالفرع': resolveTruckBranchStopInfo(t).excelLabel,
 'الحالة': t.status || '-',
+'الدخول من المنفذ': resolveIntlTruckStagesV142(t).chkPortEntry ? '✓' : '',
+'الدخول إلى الميناء': resolveIntlTruckStagesV142(t).chkPortAccess ? '✓' : '',
+'التحميل': resolveIntlTruckStagesV142(t).chkLoading ? '✓' : '',
+'إصدار البيانات والفسح': resolveIntlTruckStagesV142(t).chkClearance ? '✓' : '',
 'ملاحظات': resolveIntlTruckNote(t) || '-',
 'الحمولة': resolveTruckTripLoadInfo(t).label
 };
@@ -28182,7 +28866,38 @@ initV81SequentialWa();
         const vTs = Number(v.updatedAt) || 0;
         const pTs = Number(prev?.updatedAt) || 0;
         if (!prev || vTs > pTs || (vTs === pTs && treatClear && v.explicitClear)) {
-          out[k] = { ...(prev || {}), ...v };
+          const keepPrevStages = Boolean(prev?.hasStages && !v.hasStages);
+          const mergedPartials = (prev?.partialStages || v.partialStages) ? { ...(prev?.partialStages || {}) } : undefined;
+          if (mergedPartials && v.partialStages && typeof v.partialStages === 'object') {
+            Object.entries(v.partialStages).forEach(([pf, pv]) => {
+              const oldPv = mergedPartials[pf];
+              if (!oldPv || (Number(pv?.updatedAt) || 0) >= (Number(oldPv?.updatedAt) || 0)) mergedPartials[pf] = pv;
+            });
+          }
+          out[k] = {
+            ...(prev || {}),
+            ...v,
+            ...(keepPrevStages ? { stages: prev.stages, hasStages: true, stagesUpdatedAt: prev.stagesUpdatedAt } : {}),
+            ...(prev?.stagesByTruckV142 || v.stagesByTruckV142 ? { stagesByTruckV142: true } : {}),
+            ...(mergedPartials ? { partialStages: mergedPartials } : {})
+          };
+        } else {
+          const patch = {};
+          if (v.hasStages && !prev?.hasStages) {
+            patch.stages = v.stages;
+            patch.hasStages = true;
+            patch.stagesUpdatedAt = v.stagesUpdatedAt || v.updatedAt;
+          }
+          if (v.stagesByTruckV142 && !prev?.stagesByTruckV142) patch.stagesByTruckV142 = true;
+          if (v.partialStages && typeof v.partialStages === 'object') {
+            const mergedPartials = { ...(prev?.partialStages || {}) };
+            Object.entries(v.partialStages).forEach(([pf, pv]) => {
+              const oldPv = mergedPartials[pf];
+              if (!oldPv || (Number(pv?.updatedAt) || 0) > (Number(oldPv?.updatedAt) || 0)) mergedPartials[pf] = pv;
+            });
+            patch.partialStages = mergedPartials;
+          }
+          if (Object.keys(patch).length) out[k] = { ...prev, ...patch };
         }
       });
     });
@@ -28791,7 +29506,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v138-20261230';
+  const CURRENT_BUILD_V96 = 'v144-20261231';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -30624,15 +31339,15 @@ initV81SequentialWa();
     vertical-align: middle !important;
   }
   /* صف عنوان كل دولة داخل جدول الطلبات الدولي */
-  #executive-pdf-sheet > div > div:nth-child(6) table tbody td[colspan="7"] {
+  #executive-pdf-sheet > div > div:nth-child(6) table tbody td[colspan="11"] {
     padding: 4px 9px !important;
     font-size: 10px !important;
     line-height: 1.25 !important;
   }
-  #executive-pdf-sheet > div > div:nth-child(6) table tbody td[colspan="7"] span {
+  #executive-pdf-sheet > div > div:nth-child(6) table tbody td[colspan="11"] span {
     font-size: 9.8px !important;
   }
-  #executive-pdf-sheet > div > div:nth-child(6) table tbody td[colspan="7"] > div > span:last-child {
+  #executive-pdf-sheet > div > div:nth-child(6) table tbody td[colspan="11"] > div > span:last-child {
     padding: 1.5px 8px !important;
     font-size: 8.8px !important;
   }
@@ -30877,7 +31592,7 @@ initV81SequentialWa();
   #mr-audit-modal tbody tr:nth-child(even) { background-color: #f8fafc; }
   #mr-audit-modal tbody tr:hover { background-color: #ecfdf5 !important; }
 </style>
-<script id="albassami-v138-manager-report-script">
+<script id="albassami-v144-manager-report-script">
 (function () {
   const MAX_CLOUD_YEST_JSON_BYTES = 320000;
 
@@ -30986,6 +31701,18 @@ initV81SequentialWa();
   function isIntraClusterEmptyTripV138(tripOrRow) {
     if (!isIntraClusterTripV137(tripOrRow)) return false;
     return isTripRowEmptyUnifiedV138(tripOrRow);
+  }
+
+  // هل الرحلة / الشاحنة كودها (Vehicle Type) وفارغة؟ — تُستبعد من الرحلات الفارغة وإجمالي الرحلات (v139)
+  function isVehicleTypeEmptyTripV139(tripOrRow) {
+    if (typeof isVehicleTypeTruckRowV139 !== 'function') return false;
+    if (!isVehicleTypeTruckRowV139(tripOrRow)) return false;
+    return isTripRowEmptyUnifiedV138(tripOrRow);
+  }
+
+  // فحص موحّد لكافة الاستبعادات من الرحلات الفارغة وإجمالي الرحلات (v139)
+  function isExcludedTripV139(tripOrRow) {
+    return isIntraClusterEmptyTripV138(tripOrRow) || isVehicleTypeEmptyTripV139(tripOrRow);
   }
 
   function getClustersSigV137() {
@@ -31210,10 +31937,15 @@ initV81SequentialWa();
     const cancelNotes = {};
     const delayNotes = {};
     let intraClusterExcluded = 0;
+    let vehicleTypeExcluded = 0;
 
     list.forEach((r, idx) => {
       if (isIntraClusterEmptyTripV138(r)) {
         intraClusterExcluded++;
+        return;
+      }
+      if (isVehicleTypeEmptyTripV139(r)) {
+        vehicleTypeExcluded++;
         return;
       }
       const cat = r.truckCategory === 'سطحة كبيرة' ? 'سطحة كبيرة' : 'نقل سيارات';
@@ -31284,10 +32016,11 @@ initV81SequentialWa();
     const topCancelReasons = Object.entries(cancelNotes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${v})`).join('، ');
     const topDelayReasons = Object.entries(delayNotes).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${k} (${v})`).join('، ');
 
-    const effectiveRows = list.length - intraClusterExcluded;
+    const effectiveRows = list.length - intraClusterExcluded - vehicleTypeExcluded;
     return {
       rawTotalRows: list.length,
       intraClusterExcluded,
+      vehicleTypeExcluded,
       totalRows: effectiveRows,
       totalTrips: effectiveRows > 0 ? (uniqueTrips.size || effectiveRows) : 0,
       uniqueTrucks: uniqueTrucks.size,
@@ -31582,7 +32315,7 @@ initV81SequentialWa();
       touchManagerReportSaveV123(true);
       renderManagerReportPageV122();
       if (typeof showToast === 'function') {
-        showToast(`✅ تم رفع رحلات أمس (${summary.totalRows} رحلة فعلية | نقل سيارات: ${summary.byType['نقل سيارات'].total} | سطحات كبيرة: ${summary.byType['سطحة كبيرة'].total}${summary.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + summary.intraClusterExcluded : ''})`);
+        showToast(`✅ تم رفع رحلات أمس (${summary.totalRows} رحلة فعلية | نقل سيارات: ${summary.byType['نقل سيارات'].total} | سطحات كبيرة: ${summary.byType['سطحة كبيرة'].total}${summary.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + summary.intraClusterExcluded : ''}${summary.vehicleTypeExcluded > 0 ? ' | مستبعد Vehicle Type: ' + summary.vehicleTypeExcluded : ''})`);
       }
     } catch (err) {
       console.error('Yesterday trips upload error:', err);
@@ -31839,7 +32572,7 @@ initV81SequentialWa();
     const members = (typeof getBranchMembers === 'function' ? getBranchMembers(b.name) : [b.name]).map(canonBranchV123);
     let total = 0, loaded = 0, empty = 0;
     (localTrucks || []).forEach(t => {
-      if (isIntraClusterEmptyTripV138(t)) return;
+      if (isExcludedTripV139(t)) return;
       const ok = canonBranchV123(t.originBranch);
       const gk = canonBranchV123(displayBranchV123(t.originBranch));
       if (ok === targetKey || gk === targetKey || members.includes(ok)) {
@@ -31916,6 +32649,7 @@ initV81SequentialWa();
     const flatbedsRows = [];
     list.forEach((t, idx) => {
       if (!t || typeof t !== 'object') return;
+      if (isVehicleTypeEmptyTripV139(t)) return;
       const cKey = (typeof getUniqueFleetTruckKeyOrEmpty === 'function')
         ? getUniqueFleetTruckKeyOrEmpty(t.truckCode)
         : ((t.truckCode && t.truckCode !== '-') ? normV123(t.truckCode).replace(/[\s\-_]/g, '') : '');
@@ -31929,7 +32663,9 @@ initV81SequentialWa();
       if (t.truckCategory === 'سطحة كبيرة') flatbedsRows.push(t);
       else trailersRows.push(t);
     });
-    const tripRows = list.filter(r => !isIntraClusterEmptyTripV138(r));
+    const intraClusterExcluded = list.filter(isIntraClusterEmptyTripV138).length;
+    const vehicleTypeExcluded = list.filter(r => !isIntraClusterEmptyTripV138(r) && isVehicleTypeEmptyTripV139(r)).length;
+    const tripRows = list.filter(r => !isExcludedTripV139(r));
     return {
       totalUnique: uniqueRows.length,
       trailers: trailersRows.length,
@@ -31937,7 +32673,8 @@ initV81SequentialWa();
       totalTrips: tripRows.length,
       loadedTrips: tripRows.filter(r => !isYestRowEmptyOrZeroV135(r)).length,
       emptyTrips: tripRows.filter(r => !r.isCancelled && isYestRowEmptyOrZeroV135(r)).length,
-      intraClusterExcluded: list.length - tripRows.length,
+      intraClusterExcluded,
+      vehicleTypeExcluded,
       uniqueRows,
       trailersRows,
       flatbedsRows
@@ -32003,7 +32740,7 @@ initV81SequentialWa();
     }
     if (!winner) return { hasData: false, yestYmd, stats: null, rows: [], meta: null };
 
-    const cacheKey = `${winner.source}|${yestYmd}|${winner.uploadedAtMs}|${winner.rawRows.length}|${getClustersSigV137()}`;
+    const cacheKey = `${winner.source}|${yestYmd}|${winner.uploadedAtMs}|${winner.rawRows.length}|${getClustersSigV137()}|v139`;
     if (window.__yestArchFleetCacheV136 && window.__yestArchFleetCacheV136.key === cacheKey) {
       return window.__yestArchFleetCacheV136.val;
     }
@@ -32240,11 +32977,27 @@ initV81SequentialWa();
       const eDt = g.earliest instanceof Date ? g.earliest : (parseAnyDate(g.earliest) || refStart);
       const days = Math.max(0, Math.floor((refStart.getTime() - new Date(eDt.getFullYear(), eDt.getMonth(), eDt.getDate()).getTime()) / 86400000));
       const reportNotes = resolveAllIntlGroupNotesV123(g.country, g.statement, g.truckType, g.trucks);
-      return { key: g.key, country: g.country, statement: g.statement, truckType: g.truckType, count: g.count, days, entryYmd: formatDateYMD(eDt), reportNotes };
+      const stageStats = (typeof resolveIntlGroupStageStatsV142 === 'function')
+        ? resolveIntlGroupStageStatsV142(g.country, g.statement, g.truckType, g.trucks)
+        : {
+            chkPortEntry: { done: 0, total: g.count, rem: g.count, status: 'none' },
+            chkPortAccess: { done: 0, total: g.count, rem: g.count, status: 'none' },
+            chkLoading: { done: 0, total: g.count, rem: g.count, status: 'none' },
+            chkClearance: { done: 0, total: g.count, rem: g.count, status: 'none' }
+          };
+      const stages = {
+        chkPortEntry: stageStats.chkPortEntry.status === 'done',
+        chkPortAccess: stageStats.chkPortAccess.status === 'done',
+        chkLoading: stageStats.chkLoading.status === 'done',
+        chkClearance: stageStats.chkClearance.status === 'done'
+      };
+      return { key: g.key, country: g.country, statement: g.statement, truckType: g.truckType, count: g.count, days, entryYmd: formatDateYMD(eDt), reportNotes, stages, stageStats };
     }).sort((a, b2) => b2.days - a.days || b2.count - a.count);
 
     // Empty local trucks — exclude border/international locations
-    const emptyLocalTrucksAll = localTrucks.filter(t => !(typeof resolveTruckTripLoadInfo === 'function' && resolveTruckTripLoadInfo(t).isLoaded));
+    const emptyLocalTrucksRawV139 = localTrucks.filter(t => !(typeof resolveTruckTripLoadInfo === 'function' && resolveTruckTripLoadInfo(t).isLoaded));
+    const emptyLocalVehicleTypeExcludedV139 = emptyLocalTrucksRawV139.filter(t => typeof isVehicleTypeTruckRowV139 === 'function' && isVehicleTypeTruckRowV139(t));
+    const emptyLocalTrucksAll = emptyLocalTrucksRawV139.filter(t => !(typeof isVehicleTypeTruckRowV139 === 'function' && isVehicleTypeTruckRowV139(t)));
     const emptyLocalTrucksEligible = emptyLocalTrucksAll.filter(t => {
       const isAtBr = (typeof isTruckCurrentlyAtBranch === 'function') ? isTruckCurrentlyAtBranch(t) : false;
       const locRaw = isAtBr ? (t.lastStop && t.lastStop !== '-' ? t.lastStop : t.destBranch) : t.destBranch;
@@ -32580,10 +33333,14 @@ initV81SequentialWa();
       if (isInternationalOrBorderBranchV125(t.destBranch) || isInternationalOrBorderBranchV125(t.originBranch)) return false;
       return true;
     });
-    let todayLocalAtBranchCnt = 0, todayLocalArrTodayOnlyCnt = 0, todayLocalOverdueArrCnt = 0, todayLocalFutureArrCnt = 0, todayIntraClusterLocalCnt = 0;
+    let todayLocalAtBranchCnt = 0, todayLocalArrTodayOnlyCnt = 0, todayLocalOverdueArrCnt = 0, todayLocalFutureArrCnt = 0, todayIntraClusterLocalCnt = 0, todayVehicleTypeLocalCnt = 0;
     nonIntlLocalTrucks.forEach(t => {
       if (isIntraClusterEmptyTripV138(t)) {
         todayIntraClusterLocalCnt++;
+        return;
+      }
+      if (isVehicleTypeEmptyTripV139(t)) {
+        todayVehicleTypeLocalCnt++;
         return;
       }
       const isAtBr = (typeof isTruckCurrentlyAtBranch === 'function') ? isTruckCurrentlyAtBranch(t) : false;
@@ -32626,7 +33383,8 @@ initV81SequentialWa();
     const hasTripScheduleCol = tripsWithScheduleDate.length > 0;
     const todaySchedTripsPoolRaw = tripsWithScheduleDate.filter(t => getTripScheduleStartYmdV136(t) === todayRefYmd);
     const todaySchedIntraClusterRows = todaySchedTripsPoolRaw.filter(isIntraClusterEmptyTripV138);
-    const todaySchedTripsPool = todaySchedTripsPoolRaw.filter(t => !isIntraClusterEmptyTripV138(t));
+    const todaySchedVehicleTypeRows = todaySchedTripsPoolRaw.filter(t => !isIntraClusterEmptyTripV138(t) && isVehicleTypeEmptyTripV139(t));
+    const todaySchedTripsPool = todaySchedTripsPoolRaw.filter(t => !isExcludedTripV139(t));
     const todaySchedIntraClusterLoadedCnt = todaySchedTripsPool.filter(t => !isCancelledStatusV123(t.status, t.truckStatus) && isIntraClusterTripV137(t)).length;
 
     const isTripEmptyTodayV135 = (t) => {
@@ -32654,7 +33412,7 @@ initV81SequentialWa();
     // 7) الرحلات المتأخرة اليوم: تاريخ بداية الجدولة = اليوم فقط + غير ملغاة/منتهية/بالفرع + لا زالت بالطريق + الوصول المتوقع قبل وقت رفع الملف
     const isTripDelayedTodayV135 = (t) => {
       if (!t || typeof t !== 'object') return false;
-      if (isIntraClusterEmptyTripV138(t)) return false;
+      if (isExcludedTripV139(t)) return false;
       if (getTripScheduleStartYmdV136(t) !== todayRefYmd) return false;
       if (isCancelledStatusV123(t.status, t.truckStatus)) return false;
       if (isEndedStatusV123(t.status, t.proofArrivalText, t.actualDate)) return false;
@@ -32671,7 +33429,7 @@ initV81SequentialWa();
     ).length;
     const todayOverdueLocalCnt = todayArrTodayOverdueCnt - todayOverdueIntlCnt;
 
-    const todayValidTripsAllV137 = todayAllTrips.filter(t => !isIntraClusterEmptyTripV138(t));
+    const todayValidTripsAllV137 = todayAllTrips.filter(t => !isExcludedTripV139(t));
     const todayCancelledCnt = todayValidTripsAllV137.filter(t => isCancelledStatusV123(t.status, t.truckStatus)).length;
     const todayCarsInTrips = todayValidTripsAllV137.reduce((s, t) => s + extractTripCarsCountV123(t.tripCarsRaw, Boolean(t.isTripLoaded)), 0);
     const auditPoolsV133 = {
@@ -32691,7 +33449,10 @@ initV81SequentialWa();
       todayLocalOverdueArrCnt,
       todayLocalFutureArrCnt,
       todayIntraClusterLocalCnt,
+      todayVehicleTypeLocalCnt,
       todaySchedIntraClusterRows,
+      todaySchedVehicleTypeRows,
+      emptyLocalVehicleTypeExcludedV139,
       todaySchedIntraClusterLoadedCnt,
       todayValidTripsAllV137,
       todayCompletedLoadedTrips,
@@ -32726,7 +33487,7 @@ initV81SequentialWa();
       hasYest ? yestSum.totalTrips : null,
       todayEstTripsLocalOnly,
       false,
-      `محلي غير دولي: بالفرع (${todayLocalAtBranchCnt}) + متوقع وصولها اليوم فقط (${todayLocalArrTodayOnlyCnt}) = ${todayEstTripsLocalOnly} (مستبعد: متأخر ${todayLocalOverdueArrCnt} | غداً+ ${todayLocalFutureArrCnt}${todayIntraClusterLocalCnt > 0 ? ' | فارغ بين فروع التجميع: ' + todayIntraClusterLocalCnt : ''})`,
+      `محلي غير دولي: بالفرع (${todayLocalAtBranchCnt}) + متوقع وصولها اليوم فقط (${todayLocalArrTodayOnlyCnt}) = ${todayEstTripsLocalOnly} (مستبعد: متأخر ${todayLocalOverdueArrCnt} | غداً+ ${todayLocalFutureArrCnt}${todayIntraClusterLocalCnt > 0 ? ' | فارغ بين فروع التجميع: ' + todayIntraClusterLocalCnt : ''}${todayVehicleTypeLocalCnt > 0 ? ' | فارغ كود Vehicle Type: ' + todayVehicleTypeLocalCnt : ''})`,
       hasYest ? 'مواءمة التخصيص مع الطلب المؤكد' : 'يُحفظ آخر ملف رحلات مرفوع اليوم تلقائياً للمقارنة غداً',
       'إدارة التشغيل', 'اليوم',
       'yest_all', 'cmp_today_trips_local'
@@ -32747,7 +33508,7 @@ initV81SequentialWa();
       sum.totalTrailers || 0,
       false,
       hasYestArch
-        ? `آخر ملف أمس (${yestArchFleetInfo.meta.fileName}): ${yArchStats.trailers} شاحنة عاملة | إجمالي رحلات الملف: ${yArchStats.totalTrips} (محمّل ${yArchStats.loadedTrips} / فارغ ${yArchStats.emptyTrips})${yArchStats.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + yArchStats.intraClusterExcluded : ''}`
+        ? `آخر ملف أمس (${yestArchFleetInfo.meta.fileName}): ${yArchStats.trailers} شاحنة عاملة | إجمالي رحلات الملف: ${yArchStats.totalTrips} (محمّل ${yArchStats.loadedTrips} / فارغ ${yArchStats.emptyTrips})${yArchStats.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + yArchStats.intraClusterExcluded : ''}${yArchStats.vehicleTypeExcluded > 0 ? ' | مستبعد Vehicle Type: ' + yArchStats.vehicleTypeExcluded : ''}`
         : `${yArchTag} | اليوم: محلي ${sum.localTrailers || 0} / دولي ${sum.intlTrailers || 0}`,
       'تغطية عجز نقل السيارات من الفروع الفائضة',
       'الحركة', 'اليوم',
@@ -32759,7 +33520,7 @@ initV81SequentialWa();
       sum.totalFlatbeds || 0,
       false,
       hasYestArch
-        ? `آخر ملف أمس (${yestArchFleetInfo.meta.fileName}): ${yArchStats.flatbeds} شاحنة عاملة | إجمالي رحلات الملف: ${yArchStats.totalTrips} (محمّل ${yArchStats.loadedTrips} / فارغ ${yArchStats.emptyTrips})${yArchStats.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + yArchStats.intraClusterExcluded : ''}`
+        ? `آخر ملف أمس (${yestArchFleetInfo.meta.fileName}): ${yArchStats.flatbeds} شاحنة عاملة | إجمالي رحلات الملف: ${yArchStats.totalTrips} (محمّل ${yArchStats.loadedTrips} / فارغ ${yArchStats.emptyTrips})${yArchStats.intraClusterExcluded > 0 ? ' | مستبعد فارغ تجميع: ' + yArchStats.intraClusterExcluded : ''}${yArchStats.vehicleTypeExcluded > 0 ? ' | مستبعد Vehicle Type: ' + yArchStats.vehicleTypeExcluded : ''}`
         : `${yArchTag} | اليوم: محلي ${sum.localFlatbeds || 0} / دولي ${sum.intlFlatbeds || 0}`,
       'رفع أولوية تغطية عجز السطحات الكبيرة بالبدائل',
       'التشغيل', 'اليوم',
@@ -32781,7 +33542,7 @@ initV81SequentialWa();
       todayCompletedLoadedTrips,
       false,
       hasTripScheduleCol
-        ? `تاريخ بداية الجدولة = ${todayRefYmd} فقط: ${todayCompletedLoadedTrips} رحلة محمّلة (${todayCompletedLoadedCars} سيارة) | صفوف اليوم: ${todaySchedTripsPool.length} (مقروء: ${tripsWithScheduleDate.length}/${todayAllTrips.length})${todaySchedIntraClusterLoadedCnt > 0 ? ' | منها محمّل بين فروع التجميع: ' + todaySchedIntraClusterLoadedCnt : ''}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ تجميع: ' + todaySchedIntraClusterRows.length : ''}`
+        ? `تاريخ بداية الجدولة = ${todayRefYmd} فقط: ${todayCompletedLoadedTrips} رحلة محمّلة (${todayCompletedLoadedCars} سيارة) | صفوف اليوم: ${todaySchedTripsPool.length} (مقروء: ${tripsWithScheduleDate.length}/${todayAllTrips.length})${todaySchedIntraClusterLoadedCnt > 0 ? ' | منها محمّل بين فروع التجميع: ' + todaySchedIntraClusterLoadedCnt : ''}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ تجميع: ' + todaySchedIntraClusterRows.length : ''}${todaySchedVehicleTypeRows.length > 0 ? ' | مستبعد Vehicle Type: ' + todaySchedVehicleTypeRows.length : ''}`
         : `لم يُقرأ عمود (تاريخ بداية الجدولة) من بيان الرحلات المرفوع`,
       'توثيق التحميل الكامل ومتابعة إغلاق إثبات الوصول',
       'مشرفو تشغيل المناطق', 'اليوم',
@@ -32792,7 +33553,7 @@ initV81SequentialWa();
       hasYest ? yestSum.delayedTrips : null,
       todayArrTodayOverdueCnt,
       true,
-      `تاريخ بداية الجدولة = ${todayRefYmd} فقط (لا زالت بالطريق قبل وقت الرفع ${todayTripsUploadStr}): محلي ${todayOverdueLocalCnt} | دولي ${todayOverdueIntlCnt} | دولي (+6 أيام): ${(comp.delayedIntlTrucks || []).length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''}${hasYest && yestSum.topDelayReasons ? ' | أسباب أمس: ' + yestSum.topDelayReasons : ''}`,
+      `تاريخ بداية الجدولة = ${todayRefYmd} فقط (لا زالت بالطريق قبل وقت الرفع ${todayTripsUploadStr}): محلي ${todayOverdueLocalCnt} | دولي ${todayOverdueIntlCnt} | دولي (+6 أيام): ${(comp.delayedIntlTrucks || []).length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''}${todaySchedVehicleTypeRows.length > 0 ? ' | مستبعد Vehicle Type: ' + todaySchedVehicleTypeRows.length : ''}${hasYest && yestSum.topDelayReasons ? ' | أسباب أمس: ' + yestSum.topDelayReasons : ''}`,
       'التواصل الفوري مع السائقين ومعالجة التأخير',
       'المتابعة والدولي', 'اليوم',
       'yest_delayed', 'cmp_today_arr_overdue'
@@ -32813,7 +33574,7 @@ initV81SequentialWa();
       todayEmptyCreatedTrips,
       true,
       hasTripScheduleCol
-        ? `تاريخ بداية الجدولة = ${todayRefYmd} فقط (عمود السيارات فارغ أو صفر): ${todayEmptyCreatedTrips} | صفوف اليوم: ${todaySchedTripsPool.length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''} | جاهزة لإعادة التمركز محلياً: ${emptyLocalTrucksEligible.length}`
+        ? `تاريخ بداية الجدولة = ${todayRefYmd} فقط (عمود السيارات فارغ أو صفر): ${todayEmptyCreatedTrips} | صفوف اليوم: ${todaySchedTripsPool.length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''}${todaySchedVehicleTypeRows.length > 0 ? ' | مستبعد Vehicle Type: ' + todaySchedVehicleTypeRows.length : ''} | جاهزة لإعادة التمركز محلياً: ${emptyLocalTrucksEligible.length}`
         : `لم يُقرأ عمود (تاريخ بداية الجدولة) من بيان الرحلات المرفوع | جاهزة لإعادة التمركز: ${emptyLocalTrucksEligible.length}`,
       'توجيه الفارغ مباشرة لأقرب فرع عجز محلي مطابق',
       'الحركة', 'اليوم',
@@ -32859,7 +33620,7 @@ initV81SequentialWa();
       surplusBranchesLocal, excludedBorderBranches, coveragePlan: coverage.planRows,
       coverageOutgoingByBranch: coverage.outgoingByBranch, coverageIncomingByBranch: coverage.incomingByBranch,
       topRoutes, portsList, maintList, maintTrailers, maintFlatbeds,
-      emptyLocalTrucks: emptyLocalTrucksEligible, emptyLocalTrucksAll,
+      emptyLocalTrucks: emptyLocalTrucksEligible, emptyLocalTrucksAll, emptyLocalVehicleTypeExcludedCount: emptyLocalVehicleTypeExcludedV139.length,
       autoRepositionRows, autoRepositionAssignedRows, autoRepositionReserveRows, autoRepositionMaintRows, autoRepositionAllRows, repoStats, autoConstraints,
       yestRows, yestSum, hasYest, yestSourceInfo, yestArchFleetInfo, comparisonRows, totalBacklogCars, totalBacklogExt, auditPoolsV133,
       deficitTrailers, deficitFlatbeds, surplusTrailers, surplusFlatbeds,
@@ -33079,6 +33840,9 @@ initV81SequentialWa();
     if (t.isMaint) tag += (tag ? ' | صيانة' : 'صيانة');
     if (isRowLoaded) tag += ' | محمّل'; else tag += ' | فارغ';
     if (isIntraClusterTripV137(t)) tag += (tag ? ' | ' : '') + (!isRowLoaded ? 'نقل داخلي فارغ (فروع التجميع — مستبعد)' : 'نقل داخلي محمّل (فروع التجميع — محتسب)');
+    if (typeof isVehicleTypeTruckRowV139 === 'function' && isVehicleTypeTruckRowV139(t)) {
+      tag += (tag ? ' | ' : '') + (!isRowLoaded ? 'كود غير صالح (Vehicle Type — مستبعد)' : 'كود غير صالح (Vehicle Type)');
+    }
     return {
       tripNo: t.tripNo || '—',
       truckCode: t.truckCode || '—',
@@ -33286,12 +34050,12 @@ initV81SequentialWa();
       return Boolean(rYmd && rYmd < todayYmd);
     };
 
-    const yestFilterHelper = (pred) => yestRows.filter(r => !isIntraClusterEmptyTripV138(r) && pred(r)).map(r => mapTripAuditRowV133(r, getCr, yRefMs, true));
+    const yestFilterHelper = (pred) => yestRows.filter(r => !isExcludedTripV139(r) && pred(r)).map(r => mapTripAuditRowV133(r, getCr, yRefMs, true));
     const isYestDelayed = (r) => isYestRowDelayedV135(r, yRefMs);
     const getYestUniqueTruckRows = (catFilter = '') => {
       const seen = new Set();
       return yestRows.filter((r, idx) => {
-        if (isIntraClusterEmptyTripV138(r)) return false;
+        if (isExcludedTripV139(r)) return false;
         if (catFilter && (r.truckCategory === 'سطحة كبيرة' ? 'سطحة كبيرة' : 'نقل سيارات') !== catFilter) return false;
         const tk = (r.truckCode && r.truckCode !== '-') ? normV123(r.truckCode).replace(/[\s\-_]/g, '') : `ROW_${idx}`;
         if (seen.has(tk)) return false;
@@ -33302,7 +34066,7 @@ initV81SequentialWa();
 
     // ------------------- 1) 2273: إجمالي السيارات في رحلات اليوم -------------------
     if (key === 'cmp_today_cars_in_trips') {
-      const validTripsForCarsV137 = ap.todayValidTripsAllV137 || (ap.todayAllTrips || []).filter(t => !isIntraClusterEmptyTripV138(t));
+      const validTripsForCarsV137 = ap.todayValidTripsAllV137 || (ap.todayAllTrips || []).filter(t => !isExcludedTripV139(t));
       const rows = validTripsForCarsV137.map(t => mapTripAuditRowV133(t, getCr, ap.todayTripsUploadMs, false))
         .sort((a, b) => (Number(b.carsCount) || 0) - (Number(a.carsCount) || 0));
       const loadedCnt = rows.filter(r => r.carsCount > 0).length;
@@ -33331,7 +34095,7 @@ initV81SequentialWa();
       const refD = (typeof parseAnyDate === 'function' ? parseAnyDate(state.refDate) : null) || new Date();
       const refS = new Date(refD.getFullYear(), refD.getMonth(), refD.getDate());
       const rows = (ap.nonIntlLocalTrucks || []).filter(t => {
-        if (isIntraClusterEmptyTripV138(t)) return false;
+        if (isExcludedTripV139(t)) return false;
         if (typeof isTruckCurrentlyAtBranch === 'function' && isTruckCurrentlyAtBranch(t)) return true;
         const expDt = t.expectedDate instanceof Date ? t.expectedDate : (t.expectedDate ? parseAnyDate(t.expectedDate) : null);
         const expDay = (expDt && !isNaN(expDt.getTime())) ? new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate()) : refS;
@@ -33339,7 +34103,7 @@ initV81SequentialWa();
       }).map(mapTruckAuditRowV133);
       return showMrAuditModalV133({
         title: `إجمالي الرحلات اليوم (${rows.length}) — محلي غير دولي`,
-        formula: `المعادلة: الشاحنات المحلية غير الدولية المتواجدة بالفروع (${ap.todayLocalAtBranchCnt}) + المتوقع وصولها اليوم فقط (${ap.todayLocalArrTodayOnlyCnt}). مستبعد: متأخر (${ap.todayLocalOverdueArrCnt}) وغداً+ (${ap.todayLocalFutureArrCnt})${(ap.todayIntraClusterLocalCnt || 0) > 0 ? ' والرحلات الفارغة بين فروع التجميع (' + ap.todayIntraClusterLocalCnt + ')' : ''}.`,
+        formula: `المعادلة: الشاحنات المحلية غير الدولية المتواجدة بالفروع (${ap.todayLocalAtBranchCnt}) + المتوقع وصولها اليوم فقط (${ap.todayLocalArrTodayOnlyCnt}). مستبعد: متأخر (${ap.todayLocalOverdueArrCnt}) وغداً+ (${ap.todayLocalFutureArrCnt})${(ap.todayIntraClusterLocalCnt || 0) > 0 ? ' والرحلات الفارغة بين فروع التجميع (' + ap.todayIntraClusterLocalCnt + ')' : ''}${(ap.todayVehicleTypeLocalCnt || 0) > 0 ? ' والرحلات الفارغة بكود Vehicle Type (' + ap.todayVehicleTypeLocalCnt + ')' : ''}.`,
         cols: TRUCK_AUDIT_COLS_V133, rows
       });
     }
@@ -33377,7 +34141,7 @@ initV81SequentialWa();
       });
     }
     if (key === 'cmp_today_cancelled') {
-      const rows = (ap.todayValidTripsAllV137 || (ap.todayAllTrips || []).filter(t => !isIntraClusterEmptyTripV138(t))).filter(t => isCancelledStatusV123(t.status, t.truckStatus))
+      const rows = (ap.todayValidTripsAllV137 || (ap.todayAllTrips || []).filter(t => !isExcludedTripV139(t))).filter(t => isCancelledStatusV123(t.status, t.truckStatus))
         .map(t => mapTripAuditRowV133(t, getCr, ap.todayTripsUploadMs, false));
       return showMrAuditModalV133({
         title: `الرحلات الملغاة اليوم (${rows.length})`,
@@ -33510,6 +34274,31 @@ initV81SequentialWa();
         cols: TRIP_AUDIT_COLS_V133, rows
       });
     }
+    if (key === 'yest_vehicle_type_excl') {
+      const rows = yestRows.filter(r => !isIntraClusterEmptyTripV138(r) && isVehicleTypeEmptyTripV139(r))
+        .map(r => mapTripAuditRowV133(r, getCr, yRefMs, true));
+      return showMrAuditModalV133({
+        title: `رحلات أمس الفارغة المستبعدة (كود Vehicle Type) (${rows.length})`,
+        formula: 'الصفوف الفارغة التي كود الشاحنة فيها Vehicle Type (غير صالحة ومستبعدة من الرحلات الفارغة وإجمالي الرحلات).',
+        cols: TRIP_AUDIT_COLS_V133, rows
+      });
+    }
+    if (key === 'cmp_today_vehicle_type_excl') {
+      const rows = (ap.todaySchedVehicleTypeRows || []).map(t => mapTripAuditRowV133(t, getCr, ap.todayTripsUploadMs, false));
+      return showMrAuditModalV133({
+        title: `رحلات اليوم الفارغة المستبعدة (كود Vehicle Type) (${rows.length})`,
+        formula: `الصفوف الفارغة ذات تاريخ بداية الجدولة = ${ap.todayRefYmd} وكود الشاحنة فيها Vehicle Type (مستبعدة من الرحلات الفارغة وإجمالي الرحلات).`,
+        cols: TRIP_AUDIT_COLS_V133, rows
+      });
+    }
+    if (key === 'kpi_empty_vehicle_type_excl') {
+      const rows = (ap.emptyLocalVehicleTypeExcludedV139 || []).map(t => mapTripAuditRowV133(t, getCr, ap.todayTripsUploadMs, false));
+      return showMrAuditModalV133({
+        title: `شاحنات فارغة مستبعدة من إعادة التمركز (Vehicle Type) (${rows.length})`,
+        formula: 'الشاحنات المحلية الفارغة التي كود الشاحنة فيها Vehicle Type (مستبعدة من تقرير الفارغ وإعادة التمركز).',
+        cols: TRIP_AUDIT_COLS_V133, rows
+      });
+    }
     if (key === 'yest_unique_trucks') return showMrAuditModalV133({ title: `الشاحنات العاملة الفريدة أمس (${snap.yestSum?.uniqueTrucks || 0})`, formula: 'إزالة تكرار كود الشاحنة من ملف رحلات أمس (صف واحد لكل شاحنة فريدة).', cols: TRIP_AUDIT_COLS_V133, rows: getYestUniqueTruckRows('') });
     if (key === 'yest_type_unique') return showMrAuditModalV133({ title: `شاحنات أمس العاملة الفريدة — ${arg}`, formula: `فريد حسب كود الشاحنة لنوع (${arg}) من ملف رحلات أمس.`, cols: TRIP_AUDIT_COLS_V133, rows: getYestUniqueTruckRows(arg) });
     if (key === 'yest_type_all') return showMrAuditModalV133({ title: `رحلات أمس — ${arg}`, formula: `كافة صفوف نوع (${arg}) من ملف رحلات أمس.`, cols: TRIP_AUDIT_COLS_V133, rows: yestFilterHelper(r => (r.truckCategory === 'سطحة كبيرة' ? 'سطحة كبيرة' : 'نقل سيارات') === arg) });
@@ -33604,7 +34393,7 @@ initV81SequentialWa();
       }
       if (key === 'br_dep_today' || key === 'br_dep_loaded' || key === 'br_dep_empty') {
         const tk = canonBranchV123(b.name); const mem = (typeof getBranchMembers === 'function' ? getBranchMembers(b.name) : [b.name]).map(canonBranchV123);
-        let list = localTrucks.filter(t => { if (isIntraClusterEmptyTripV138(t)) return false; const ok = canonBranchV123(t.originBranch); const gk = canonBranchV123(displayBranchV123(t.originBranch)); return ok === tk || gk === tk || mem.includes(ok); });
+        let list = localTrucks.filter(t => { if (isExcludedTripV139(t)) return false; const ok = canonBranchV123(t.originBranch); const gk = canonBranchV123(displayBranchV123(t.originBranch)); return ok === tk || gk === tk || mem.includes(ok); });
         if (key === 'br_dep_loaded') list = list.filter(t => !isTripRowEmptyUnifiedV138(t));
         if (key === 'br_dep_empty') list = list.filter(t => isTripRowEmptyUnifiedV138(t));
         return showMrAuditModalV133({ title: `مغادرات اليوم — ${b.name} (${list.length})`, formula: 'المصدر: localTrucks التي فرع الانطلاق فيها يطابق الفرع/مجموعته.', cols: TRUCK_AUDIT_COLS_V133, rows: list.map(mapTruckAuditRowV133) });
@@ -33824,7 +34613,8 @@ initV81SequentialWa();
           <span class="px-2.5 py-0.5 rounded-lg bg-white border border-sky-200 text-sky-900">بالطريق: ${mrAuditLinkV133(yestSum.inTransitTrips, 'yest_intransit')}</span>
           <span class="px-2.5 py-0.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-800">متأخر: ${mrAuditLinkV133(yestSum.delayedTrips, 'yest_delayed')}</span>
           <span class="px-2.5 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-700">ملغاة: ${mrAuditLinkV133(yestSum.cancelledTrips, 'yest_cancelled')}</span>${(yestSum.intraClusterExcluded || 0) > 0 ? `
-          <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950">مستبعد فارغ (تجميع): ${mrAuditLinkV133(yestSum.intraClusterExcluded, 'yest_intra_cluster')}</span>` : ''}`;
+          <span class="px-2.5 py-0.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950">مستبعد فارغ (تجميع): ${mrAuditLinkV133(yestSum.intraClusterExcluded, 'yest_intra_cluster')}</span>` : ''}${(yestSum.vehicleTypeExcluded || 0) > 0 ? `
+          <span class="px-2.5 py-0.5 rounded-lg bg-rose-50 border border-rose-300 text-rose-950">مستبعد (Vehicle Type): ${mrAuditLinkV133(yestSum.vehicleTypeExcluded, 'yest_vehicle_type_excl')}</span>` : ''}`;
       }
       if (yClear) yClear.classList.remove('hidden');
     } else {
@@ -33914,20 +34704,23 @@ initV81SequentialWa();
     const portsFoot = document.getElementById('mr-ports-tfoot');
     if (portsBody) {
       portsBody.innerHTML = snap.portsList.length ? snap.portsList.map(g => `
-        <tr class="text-center">
-          <td class="py-2 px-2.5 text-right font-bold text-[#28544a] whitespace-nowrap">🌍 ${escV123(g.country)}</td>
-          <td class="py-2 px-2.5 text-right font-semibold text-slate-900">${escV123(g.statement)}</td>
-          <td class="py-2 px-2 font-bold whitespace-nowrap">${mrAuditLinkV133(g.count, 'port_trucks', g.key)} <span class="text-[9.2px] font-medium text-slate-600">(${escV123(g.truckType)})</span></td>
-          <td class="py-2 px-2 font-medium whitespace-nowrap" dir="ltr">${escV123(g.entryYmd)}</td>
-          <td class="py-2 px-2 font-bold ${g.days >= 6 ? 'text-rose-700 bg-rose-50/70' : 'text-slate-800'} whitespace-nowrap">${g.days} يوم</td>
-          <td class="py-2 px-2.5 text-right font-medium text-emerald-950 bg-emerald-50/35">${g.reportNotes ? escV123(g.reportNotes) : '<span class="text-slate-400">لا توجد ملاحظة مسجلة</span>'}</td>
-        </tr>`).join('') : `<tr><td colspan="6" class="py-5 text-center font-medium text-slate-500">لا توجد طلبات دولية مرفوعة حالياً</td></tr>`;
+        <tr class="text-center text-[9.5px]">
+          <td class="py-1.5 px-2 text-right font-bold text-[#28544a] whitespace-nowrap">🌍 ${escV123(g.country)}</td>
+          <td class="py-1.5 px-2 text-right font-semibold text-slate-900">${escV123(g.statement)}</td>
+          <td class="py-1.5 px-1.5 font-bold whitespace-nowrap">${mrAuditLinkV133(g.count, 'port_trucks', g.key)} <span class="text-[8.6px] font-medium text-slate-600">(${escV123(g.truckType)})</span></td>
+          <td class="py-1.5 px-1.5 font-medium whitespace-nowrap" dir="ltr">${escV123(g.entryYmd)}</td>
+          <td class="py-1.5 px-1 font-bold ${g.days >= 6 ? 'text-rose-700 bg-rose-50/70' : 'text-slate-800'} whitespace-nowrap">${g.days} يوم</td>
+          ${INTL_STAGE_DEFS_V140.map(sd => formatIntlStageCellHtmlV142(g.stageStats?.[sd.field], 'mr', `${sd.fullLabel}: ${g.stageStats?.[sd.field]?.done || 0}/${g.stageStats?.[sd.field]?.total || g.count}`)).join('')}
+          <td class="py-1.5 px-2 text-right font-medium text-emerald-950 bg-emerald-50/35">${g.reportNotes ? escV123(g.reportNotes) : '<span class="text-slate-400">لا توجد ملاحظة مسجلة</span>'}</td>
+        </tr>`).join('') : `<tr><td colspan="10" class="py-5 text-center font-medium text-slate-500">لا توجد طلبات دولية مرفوعة حالياً</td></tr>`;
     }
     if (portsFoot) {
       portsFoot.innerHTML = `<tr class="text-center">
-        <td colspan="2" class="py-2 px-2.5 text-right">الإجمالي (${mrAuditLinkV133(snap.portsList.length, 'ports_all')} بيان)</td>
-        <td class="py-2 px-2">${mrAuditLinkV133(sum.intlCount || 0, 'intl_all')} شاحنة</td>
-        <td colspan="3" class="py-2 px-2 text-right text-slate-300 font-medium text-[9.8px]">نقل سيارات: ${mrAuditLinkV133(sum.intlTrailers || 0, 'intl_tr')} | سطحات كبيرة: ${mrAuditLinkV133(sum.intlFlatbeds || 0, 'intl_fl')}</td>
+        <td colspan="2" class="py-1.5 px-2 text-right">الإجمالي (${mrAuditLinkV133(snap.portsList.length, 'ports_all')} بيان)</td>
+        <td class="py-1.5 px-1.5">${mrAuditLinkV133(sum.intlCount || 0, 'intl_all')} شاحنة</td>
+        <td colspan="2" class="py-1.5 px-1 text-slate-300 font-medium text-[8.8px] whitespace-nowrap">نقل: ${mrAuditLinkV133(sum.intlTrailers || 0, 'intl_tr')} | سطحات: ${mrAuditLinkV133(sum.intlFlatbeds || 0, 'intl_fl')}</td>
+        ${INTL_STAGE_DEFS_V140.map(sd => `<td class="py-1 px-0.5 text-[8.6px]" title="${sd.fullLabel}">${formatIntlStageFootHtmlV142(snap.portsList.reduce((s, g) => s + (g.stageStats?.[sd.field]?.done || 0), 0), snap.portsList.reduce((s, g) => s + (Number(g.count) || 0), 0), true)}</td>`).join('')}
+        <td></td>
       </tr>`;
     }
 
@@ -34011,7 +34804,7 @@ initV81SequentialWa();
       const eT = snap.emptyLocalTrucks.filter(t => t.truckCategory !== 'سطحة كبيرة').length;
       const eF = snap.emptyLocalTrucks.filter(t => t.truckCategory === 'سطحة كبيرة').length;
       const rs = snap.repoStats || { assignedTotal: 0, assignedT: 0, assignedF: 0, totalDefT: 0, totalDefF: 0, reserveCount: 0, maintCount: 0 };
-      emptySum.innerHTML = `الفارغ المحلي المؤهل: ${mrAuditLinkV133(snap.emptyLocalTrucks.length, 'kpi_empty_eligible')} (نقل سيارات: ${mrAuditLinkV133(eT, 'kpi_empty_tr')} | سطحات كبيرة: ${mrAuditLinkV133(eF, 'kpi_empty_fl')}) — المخصّص لتغطية العجز: ${mrAuditLinkV133(rs.assignedTotal, 'repo_assigned')} (نقل سيارات: ${mrAuditLinkV133(rs.assignedT, 'repo_assigned_tr')} من ${mrAuditLinkV133(rs.totalDefT, 'branches_deficit_tr')} | سطحات كبيرة: ${mrAuditLinkV133(rs.assignedF, 'repo_assigned_fl')} من ${mrAuditLinkV133(rs.totalDefF, 'branches_deficit_fl')}) | احتياطي بعد التغطية: ${mrAuditLinkV133(rs.reserveCount, 'repo_reserve')}${rs.maintCount > 0 ? ` | موقوفة بالصيانة: ${mrAuditLinkV133(rs.maintCount, 'repo_maint')}` : ''}`;
+      emptySum.innerHTML = `الفارغ المحلي المؤهل: ${mrAuditLinkV133(snap.emptyLocalTrucks.length, 'kpi_empty_eligible')} (نقل سيارات: ${mrAuditLinkV133(eT, 'kpi_empty_tr')} | سطحات كبيرة: ${mrAuditLinkV133(eF, 'kpi_empty_fl')}) — المخصّص لتغطية العجز: ${mrAuditLinkV133(rs.assignedTotal, 'repo_assigned')} (نقل سيارات: ${mrAuditLinkV133(rs.assignedT, 'repo_assigned_tr')} من ${mrAuditLinkV133(rs.totalDefT, 'branches_deficit_tr')} | سطحات كبيرة: ${mrAuditLinkV133(rs.assignedF, 'repo_assigned_fl')} من ${mrAuditLinkV133(rs.totalDefF, 'branches_deficit_fl')}) | احتياطي بعد التغطية: ${mrAuditLinkV133(rs.reserveCount, 'repo_reserve')}${rs.maintCount > 0 ? ` | موقوفة بالصيانة: ${mrAuditLinkV133(rs.maintCount, 'repo_maint')}` : ''}${(snap.emptyLocalVehicleTypeExcludedCount || 0) > 0 ? ` | مستبعد (Vehicle Type): ${mrAuditLinkV133(snap.emptyLocalVehicleTypeExcludedCount, 'kpi_empty_vehicle_type_excl')}` : ''}`;
     }
     const repMode = String(document.getElementById('mr-empty-limit-sel')?.value || 'PLAN_ALL');
     const repBody = document.getElementById('mr-reposition-tbody');
@@ -34093,7 +34886,7 @@ initV81SequentialWa();
         const tFl = yestSum.byType['سطحة كبيرة'];
         const topDeps = Object.values(yestSum.byBranchDep || {}).sort((a, b) => b.trips - a.trips).slice(0, 6);
         bdWrap.innerHTML = `
-          <div class="text-[11.5px] font-bold text-indigo-950">تفصيل رحلات يوم أمس (مع فصل المتأخر عن في الطريق)${(yestSum.intraClusterExcluded || 0) > 0 ? ` <span class="mr-2 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-950 text-[10px]">مستبعد فارغ بين فروع التجميع: ${mrAuditLinkV133(yestSum.intraClusterExcluded, 'yest_intra_cluster')}</span>` : ''}</div>
+          <div class="text-[11.5px] font-bold text-indigo-950">تفصيل رحلات يوم أمس (مع فصل المتأخر عن في الطريق)${(yestSum.intraClusterExcluded || 0) > 0 ? ` <span class="mr-2 px-2 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-amber-950 text-[10px]">مستبعد فارغ بين فروع التجميع: ${mrAuditLinkV133(yestSum.intraClusterExcluded, 'yest_intra_cluster')}</span>` : ''}${(yestSum.vehicleTypeExcluded || 0) > 0 ? ` <span class="mr-2 px-2 py-0.5 rounded-md bg-rose-50 border border-rose-300 text-rose-950 text-[10px]">مستبعد Vehicle Type: ${mrAuditLinkV133(yestSum.vehicleTypeExcluded, 'yest_vehicle_type_excl')}</span>` : ''}</div>
           <div class="overflow-x-auto">
             <table class="w-full text-[10.5px] border-collapse bg-white mr-table">
               <thead>
@@ -34679,7 +35472,7 @@ initV81SequentialWa();
       'الملخص_التنفيذي',
       '1_موازنة_الطلب_والقدرة',
       '2_المسارات_النشطة',
-      '3_الموانئ_والدولي',
+      'الدولي',
       '4_الطلبات_الخارجية',
       '5_الفائض_وتغطية_العجز',
       '6_إعادة_التمركز_الفارغ',
@@ -34721,7 +35514,14 @@ initV81SequentialWa();
     const rtTotR = rtLastR + 1;
 
     const portRows = (snap.portsList || []).length ? snap.portsList : [{
-      country: '—', statement: 'لا توجد بيانات دولية نشطة', count: 0, truckType: 'نقل سيارات', entryYmd: '-', days: 0, reportNotes: '—'
+      country: '—', statement: 'لا توجد بيانات دولية نشطة', count: 0, truckType: 'نقل سيارات', entryYmd: '-', days: 0, reportNotes: '—',
+      stages: { chkPortEntry: false, chkPortAccess: false, chkLoading: false, chkClearance: false },
+      stageStats: {
+        chkPortEntry: { done: 0, total: 0, rem: 0, status: 'none' },
+        chkPortAccess: { done: 0, total: 0, rem: 0, status: 'none' },
+        chkLoading: { done: 0, total: 0, rem: 0, status: 'none' },
+        chkClearance: { done: 0, total: 0, rem: 0, status: 'none' }
+      }
     }];
     const portLastR = 4 + portRows.length;
     const portTotR = portLastR + 1;
@@ -34796,7 +35596,7 @@ initV81SequentialWa();
     s0.mergeRange(2, 1, 2, 13, 2);
 
     const brS = q('1_موازنة_الطلب_والقدرة');
-    const portS = q('3_الموانئ_والدولي');
+    const portS = q('الدولي');
     const extS = q('4_الطلبات_الخارجية');
     const surS = q('5_الفائض_وتغطية_العجز');
     const yestS = q('8_ملخص_تنفيذ_أمس');
@@ -34898,7 +35698,7 @@ initV81SequentialWa();
     const guideItems = [
       ['1_موازنة_الطلب_والقدرة', 'جدول الموازنة الشامل (الطلبات المؤكدة، قاعدة الكبستي، الوصولات اليوم، الصافي)', `${allBr.length} فرعاً/مجموعة`],
       ['2_المسارات_النشطة', 'أبرز المسارات النشطة والطلب المؤكد والمغادرات والوصولات المتوقعة اليوم + رسم', `${(snap.topRoutes || []).length} مساراً`],
-      ['3_الموانئ_والدولي', 'بيانات النقل الدولي وحالة التأخير وملخص الدول والملاحظات', `${(snap.portsList || []).length} بيان`],
+      ['الدولي', 'بيانات النقل الدولي وحالة التأخير وملخص الدول والملاحظات', `${(snap.portsList || []).length} بيان`],
       ['4_الطلبات_الخارجية', 'متابعة عقود الشركات (أصلي / منفّذ / متبقي / عمر الطلب) + رسم', `${(snap.extActive || []).length} طلباً`],
       ['5_الفائض_وتغطية_العجز', 'الفروع المحلية ذات الفائض وخطة تغطية العجز مع قائمة حالة التنفيذ', `${(snap.surplusBranchesLocal || []).length} + ${(snap.coveragePlan || []).length} سطراً`],
       ['6_إعادة_التمركز_الفارغ', 'الشاحنات الفارغة المخصّصة بعدد العجز الفعلي فقط دون تكرار زائد', `${repList.length} شاحنة`],
@@ -35066,23 +35866,23 @@ initV81SequentialWa();
     s2.addCf(`H5:H${rtLastR}`, [{ op: 'greaterThanOrEqual', dxf: 0, f: ['5'] }, { op: 'between', dxf: 2, f: ['1', '4'] }]);
 
     // -------------------------------------------------------------------
-    // الورقة 4: 3_الموانئ_والدولي (13 عموداً A:M)
+    // الورقة 4: الدولي (15 عموداً A:O — بعد إخفاء مصدر الملاحظة وحالة التأخير)
     // -------------------------------------------------------------------
     const s3 = createSheetBuilderV130({
-      tabColor: '2B6CB0', freeze: 'D5', autoFilter: `A4:M${portLastR}`,
-      colWidths: [5, 16, 36, 12, 13, 13, 11, 28, 22, 16, 18, 18, 26]
+      tabColor: '2B6CB0', freeze: 'D5', autoFilter: `A4:O${portLastR}`,
+      colWidths: [5, 16, 36, 12, 13, 13, 11, 15, 16, 14, 17, 28, 17, 17, 25]
     });
-    s3.setRowH(1, 30); s3.setRowH(2, 20); s3.setRowH(3, 6); s3.setRowH(4, 34);
-    s3.put(1, 1, `ثالثاً: أعمال الموانئ والمعابر والطلبات الدولية — خطة يوم ${planDate}`, 1, 's'); s3.mergeRange(1, 1, 1, 13, 1);
-    s3.put(2, 1, `المصدر: لوحة البسامي — تقرير النقل الدولي (${(snap.portsList || []).length} بيان نشط)`, 2, 's'); s3.mergeRange(2, 1, 2, 13, 2);
+    s3.setRowH(1, 30); s3.setRowH(2, 20); s3.setRowH(3, 6); s3.setRowH(4, 38);
+    s3.put(1, 1, `ثالثاً: أعمال الموانئ والمعابر والطلبات الدولية — خطة يوم ${planDate}`, 1, 's'); s3.mergeRange(1, 1, 1, 15, 1);
+    s3.put(2, 1, `المصدر: لوحة البسامي — تقرير النقل الدولي (${(snap.portsList || []).length} بيان نشط)`, 2, 's'); s3.mergeRange(2, 1, 2, 15, 2);
 
-    ['#', 'الدولة / الوجهة', 'البيان / تفاصيل الدفعة', 'عدد الشاحنات', 'نوع الناقلة', 'تاريخ الدخول', 'المدة (يوم)', 'ملاحظات التقرير الحية', 'مصدر الملاحظة', 'حالة التأخير', 'المخلص / رقم البيان الجمركي', 'الموعد المتوقع للإفراج', 'الإجراء المطلوب والمسؤول']
-      .forEach((h, i) => s3.put(4, i + 1, h, i >= 10 && i <= 11 ? 10 : 9, 's'));
+    ['#', 'الدولة / الوجهة', 'البيان / تفاصيل الدفعة', 'عدد الشاحنات', 'نوع الناقلة', 'تاريخ الدخول', 'المدة (يوم)', 'الدخول من المنفذ', 'الدخول إلى الميناء', 'التحميل', 'إصدار البيانات والفسح', 'ملاحظات التقرير الحية', 'المخلص / رقم البيان الجمركي', 'الموعد المتوقع للإفراج', 'الإجراء المطلوب والمسؤول']
+      .forEach((h, i) => s3.put(4, i + 1, h, i >= 12 && i <= 13 ? 10 : 9, 's'));
     portRows.forEach((g, idx) => {
       const r = 5 + idx;
       const z = idx % 2 === 1;
       s3.setRowH(r, 32);
-      const hasNote = Boolean(g.reportNotes && g.reportNotes !== 'لا توجد ملاحظة مسجلة' && g.reportNotes !== '—');
+      const ss = g.stageStats || {};
       s3.put(r, 1, idx + 1, z ? 14 : 13, 'n');
       s3.put(r, 2, g.country, z ? 18 : 17, 's');
       s3.put(r, 3, g.statement, z ? 12 : 11, 's');
@@ -35090,19 +35890,30 @@ initV81SequentialWa();
       s3.put(r, 5, g.truckType || 'نقل سيارات', z ? 14 : 13, 's');
       s3.putDate(r, 6, g.entryYmd, z ? 33 : 32);
       s3.put(r, 7, Number(g.days) || 0, z ? 16 : 15, 'n');
-      s3.put(r, 8, g.reportNotes || 'لا توجد ملاحظة مسجلة', z ? 12 : 11, 's');
-      s3.put(r, 9, hasNote ? 'ملاحظات اللوحة المسجلة' : 'تحديث مطلوب', z ? 14 : 13, 's');
-      s3.putFormula(r, 10, `IF(G${r}>=6,"متأخر (≥6 أيام)",IF(G${r}>=3,"قيد المتابعة","ضمن المهلة"))`, z ? 14 : 13, true);
-      s3.put(r, 11, '—', 23, 's');
-      s3.put(r, 12, '—', 23, 's');
-      s3.put(r, 13, (Number(g.days) || 0) >= 6 ? 'استعجال الفسح والبيان — مشرف الدولي' : 'متابعة اعتيادية — مشرف الدولي', z ? 12 : 11, 's');
+      INTL_STAGE_DEFS_V140.forEach((sd, sIdx) => {
+        const stObj = ss[sd.field];
+        const stStyle = !stObj || stObj.status === 'none' ? (z ? 14 : 13) : (stObj.status === 'done' ? 40 : 41);
+        s3.put(r, 8 + sIdx, formatIntlStageExcelTextV142(stObj, '—'), stStyle, 's');
+      });
+      s3.put(r, 12, g.reportNotes || 'لا توجد ملاحظة مسجلة', z ? 12 : 11, 's');
+      s3.put(r, 13, '—', 23, 's');
+      s3.put(r, 14, '—', 23, 's');
+      s3.put(r, 15, (Number(g.days) || 0) >= 6 ? 'استعجال الفسح والبيان — مشرف الدولي' : 'متابعة اعتيادية — مشرف الدولي', z ? 12 : 11, 's');
     });
     s3.setRowH(portTotR, 26);
     s3.put(portTotR, 1, `إجمالي الأسطول الدولي (${(snap.portsList || []).length} بيان)`, 25, 's'); s3.mergeRange(portTotR, 1, portTotR, 3, 25);
     s3.putFormula(portTotR, 4, `SUM(D5:D${portLastR})`, 26);
     s3.putFormula(portTotR, 5, `"نقل: "&SUMIFS(D5:D${portLastR},E5:E${portLastR},"نقل سيارات")&" | سطحات: "&SUMIFS(D5:D${portLastR},E5:E${portLastR},"سطحة كبيرة")`, 25, true);
+    s3.put(portTotR, 6, '', 25, 'b');
     s3.putFormula(portTotR, 7, `SUMIFS(D5:D${portLastR},G5:G${portLastR},">=6")&" شاحنة ≥6 أيام"`, 25, true);
-    [6, 8, 9, 10, 11, 12, 13].forEach(c => s3.put(portTotR, c, '', 25, 'b'));
+    const s3RealPorts = (snap.portsList || []);
+    const s3TotTrucks = s3RealPorts.reduce((a, g) => a + (Number(g.count) || 0), 0);
+    INTL_STAGE_DEFS_V140.forEach((sd, sIdx) => {
+      const doneSum = s3RealPorts.reduce((a, g) => a + (g.stageStats?.[sd.field]?.done || 0), 0);
+      const remSum = Math.max(0, s3TotTrucks - doneSum);
+      s3.put(portTotR, 8 + sIdx, remSum > 0 ? `${doneSum}/${s3TotTrucks} (متبقي ${remSum})` : `${doneSum}/${s3TotTrucks}`, 25, 's');
+    });
+    [12, 13, 14, 15].forEach(c => s3.put(portTotR, c, '', 25, 'b'));
     s3.addCf(`G5:G${portLastR}`, [{ op: 'greaterThanOrEqual', dxf: 0, f: ['6'] }]);
 
     // ملخص حي للأسطول الدولي حسب الدولة (بصيغ SUMIFS/COUNTIFS)
@@ -35373,7 +36184,7 @@ initV81SequentialWa();
     const ySrcDesc = snap.yestSourceInfo?.source === 'auto_archive'
       ? 'مقارنة تلقائية من آخر ملف رحلات مرفوع أمس (محفوظ حتى نهاية اليوم التالي)'
       : (hasYest ? 'مقارنة فعلية مع ملف رحلات أمس المرفوع' : 'بانتظار رفع ملف رحلات أمس (أو يُحفظ تلقائياً من بيان الرحلات اليوم لغد)');
-    s8.put(2, 1, `المصدر: لوحة البسامي — ${ySrcDesc}${hasYest && (yestSum.intraClusterExcluded || 0) > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + yestSum.intraClusterExcluded + ' رحلة' : ''}`, 2, 's'); s8.mergeRange(2, 1, 2, 11, 2);
+    s8.put(2, 1, `المصدر: لوحة البسامي — ${ySrcDesc}${hasYest && (yestSum.intraClusterExcluded || 0) > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + yestSum.intraClusterExcluded + ' رحلة' : ''}${hasYest && (yestSum.vehicleTypeExcluded || 0) > 0 ? ' | مستبعد Vehicle Type: ' + yestSum.vehicleTypeExcluded + ' رحلة' : ''}`, 2, 's'); s8.mergeRange(2, 1, 2, 11, 2);
 
     s8.put(4, 1, `(7-1) مؤشرات الأداء — تنفيذ أمس (${prevDate}) مقابل موقف اليوم`, 7, 's'); s8.mergeRange(4, 1, 4, 11, 7);
     s8.put(5, 1, '#', 9, 's');
@@ -35492,7 +36303,7 @@ initV81SequentialWa();
       ['الطلب المؤكد والجديد والمتراكم حسب الفرع والمسار', 'مكتمل', '1_موازنة_الطلب_والقدرة + 2_المسارات_النشطة', `جميع الطلبات (${localTableCars} سيارة + ${extTotRem} خارجي) مؤكدة | المتراكم قبل اليوم: ${snap.totalBacklogCars || 0} سيارة + ${snap.totalBacklogExt || 0} خارجي.`, 'سجل المبيعات + الطلبات الخارجية', 'إدارة التشغيل'],
       ['الناقلات المتاحة فعلياً ومواقعها وسعتها (الكبستي)', 'مكتمل', '1_موازنة_الطلب_والقدرة + 6_إعادة_التمركز_الفارغ', `السعة مأخوذة مباشرة من قاعدة الكبستي النشطة: ${capCellText}.`, 'قاعدة الكبستي في الإعدادات', 'إدارة التشغيل'],
       ['التخصيص والحمولات والمغادرات والوصولات المتوقعة اليوم', 'مكتمل', '1_موازنة_الطلب_والقدرة + 2_المسارات_النشطة', `تم حساب الوصولات المتوقعة اليوم من tToday+fToday: ${allBr.reduce((a, b) => a + (b.arrivalsToday || 0), 0)} شاحنة.`, 'بيان الرحلات (تاريخ الوصول المتوقع)', 'متابعة الأسطول'],
-      ['أعمال الموانئ والمعابر والدولي', (snap.portsList || []).every(p => p.reportNotes && p.reportNotes !== 'لا توجد ملاحظة مسجلة') ? 'مكتمل' : 'جزئي', '3_الموانئ_والدولي', `${(snap.portsList || []).filter(p => !p.reportNotes || p.reportNotes === 'لا توجد ملاحظة مسجلة').length} بيان بدون ملاحظة مسجلة من أصل ${(snap.portsList || []).length}.`, 'تقرير النقل الدولي', 'مشرف الدولي'],
+      ['أعمال الموانئ والمعابر والدولي', (snap.portsList || []).every(p => p.reportNotes && p.reportNotes !== 'لا توجد ملاحظة مسجلة') ? 'مكتمل' : 'جزئي', 'الدولي', `${(snap.portsList || []).filter(p => !p.reportNotes || p.reportNotes === 'لا توجد ملاحظة مسجلة').length} بيان بدون ملاحظة مسجلة من أصل ${(snap.portsList || []).length}.`, 'تقرير النقل الدولي', 'مشرف الدولي'],
       ['إعادة التمركز الفارغ بحد عدد العجز الفعلي', 'مكتمل', '6_إعادة_التمركز_الفارغ', `مخصّص ${repList.length} شاحنة من أصل ${totalDefT + totalDefF} عجز (عزل ${rReserve} احتياطي و${rMaint} صيانة).`, 'لوحة البسامي (v127+)', 'الحركة'],
       ['التوقفات والقيود والصيانة', 'مكتمل مع متابعة', '7_التوقفات_والصيانة', `${maintRows.length} شاحنة بالصيانة + ${(snap.delayedBranchCount || 0)} متوقفة بالفرع.`, 'تقرير الصيانة والرحلات', 'مسؤول الصيانة'],
       ['مقارنة تنفيذ يوم أمس (مع فصل المتأخر عن بالطريق)', hasYest ? 'مكتمل' : 'بانتظار ملف أمس', '8_ملخص_تنفيذ_أمس', hasYest ? `مصدر أمس (${snap.yestSourceInfo?.source === 'auto_archive' ? 'أرشيف تلقائي' : 'مرفوع يدوياً'}): ${yestSum.totalRows} صفاً / ${yestSum.uniqueTrucks} شاحنة عاملة | بالطريق: ${yestSum.inTransitTrips} | متأخر: ${yestSum.delayedTrips}.` : 'يُحفظ آخر ملف رحلات مرفوع اليوم تلقائياً حتى نهاية اليوم التالي للمقارنة.', 'الأرشيف اليومي / ملف رحلات أمس', 'إدارة التشغيل'],
@@ -35851,6 +36662,7 @@ initV81SequentialWa();
       <td class="nw"><strong>${g.count}</strong> (${escV123(g.truckType)})</td>
       <td dir="ltr" class="nw">${escV123(g.entryYmd)}</td>
       <td class="nw ${g.days >= 6 ? 'neg' : ''}">${g.days} يوم</td>
+      ${INTL_STAGE_DEFS_V140.map(sd => formatIntlStageCellHtmlV142(g.stageStats?.[sd.field], 'pdf')).join('')}
       <td class="r">${escV123(g.reportNotes || 'لا توجد ملاحظة مسجلة')}</td>
     </tr>`).join('');
 
@@ -36230,7 +37042,7 @@ initV81SequentialWa();
     <table><thead><tr><th class="r">المسار</th><th>سيارات</th><th>سريع</th><th>متأخر</th><th>رحلات أمس</th><th>نوع الناقلة</th></tr></thead><tbody>${routesHtml || '<tr><td colspan="6">لا توجد مسارات</td></tr>'}</tbody></table>
 
     <h3 class="sec">3) الطلبات الدولية</h3>
-    <table><thead><tr><th class="r">الدولة / الوجهة</th><th class="r">البيان</th><th>العدد والنوع</th><th>تاريخ الدخول</th><th>المدة</th><th class="r">الملاحظات</th></tr></thead><tbody>${portsHtml || '<tr><td colspan="6">لا توجد طلبات دولية</td></tr>'}</tbody></table>
+    <table><thead><tr><th rowspan="2" class="r">الدولة / الوجهة</th><th rowspan="2" class="r">البيان</th><th rowspan="2">العدد والنوع</th><th rowspan="2">تاريخ الدخول</th><th rowspan="2">المدة</th><th colspan="4" style="background:#28544a;">مراحل الإجراء</th><th rowspan="2" class="r">الملاحظات</th></tr><tr><th style="font-size:6.8px;">الدخول من المنفذ</th><th style="font-size:6.8px;">الدخول إلى الميناء</th><th style="font-size:6.8px;">التحميل</th><th style="font-size:6.8px;">إصدار البيانات والفسح</th></tr></thead><tbody>${portsHtml || '<tr><td colspan="10">لا توجد طلبات دولية</td></tr>'}</tbody>${snap.portsList.length ? `<tfoot><tr><td colspan="2" class="r">الإجمالي (${snap.portsList.length} بيان)</td><td class="nw"><strong>${sum.intlCount || 0}</strong> شاحنة</td><td colspan="2"></td>${INTL_STAGE_DEFS_V140.map(sd => `<td>${formatIntlStageFootPdfHtmlV142(snap.portsList.reduce((s, g) => s + (g.stageStats?.[sd.field]?.done || 0), 0), snap.portsList.reduce((s, g) => s + (Number(g.count) || 0), 0))}</td>`).join('')}<td></td></tr></tfoot>` : ''}</table>
 
     <h3 class="sec">4) الطلبات الخارجية</h3>
     <table><thead><tr><th>#</th><th class="r">اسم العميل</th><th>نوع الشاحنة</th><th>الفرع</th><th>تاريخ الطلب</th><th>العدد الأصلي</th><th>المنفّذ</th><th>المتبقي</th><th class="r">الملاحظات</th></tr></thead><tbody>${extHtml}</tbody></table>
@@ -36330,6 +37142,519 @@ initV81SequentialWa();
       return res;
     };
   }
+})();
+</script>
+<style id="albassami-v142-intl-stages-styles">
+.v142-intl-stage-th {
+  background: #ecfdf5 !important;
+  color: #065f46 !important;
+  border-right: 1px solid #a7f3d0 !important;
+  border-left: 1px solid #a7f3d0 !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+  padding: 2px 2px !important;
+  min-width: 44px !important;
+  max-width: 62px !important;
+  white-space: normal !important;
+  line-height: 1.1 !important;
+}
+.v142-intl-stage-th.v142-stage-hl {
+  background: #fef3c7 !important;
+  color: #92400e !important;
+  box-shadow: inset 0 0 0 2px #f59e0b !important;
+}
+.v142-intl-stage-th .v142-th-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5px;
+}
+.v142-intl-stage-th .v142-th-lbl {
+  font-size: 7px !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  white-space: normal !important;
+}
+.v142-intl-stage-th .v142-th-stat {
+  font-size: 7px !important;
+  font-weight: 900 !important;
+  color: #047857 !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+}
+.v142-intl-stage-th .v142-th-rem {
+  font-size: 6.5px !important;
+  font-weight: 900 !important;
+  color: #dc2626 !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+}
+.v142-intl-stage-td {
+  text-align: center !important;
+  vertical-align: middle !important;
+  padding: 1.5px 2px !important;
+  border-right: 1px solid #f1f5f9 !important;
+  border-left: 1px solid #f1f5f9 !important;
+  width: 46px !important;
+}
+.v142-intl-stage-chk {
+  width: 13px !important;
+  height: 13px !important;
+  accent-color: #009e49 !important;
+  cursor: pointer !important;
+  vertical-align: middle !important;
+}
+</style>
+<script id="albassami-v142-intl-truck-stages">
+(function () {
+  if (typeof INTL_STAGE_DEFS_V140 === 'undefined') return;
+
+  function buildStageThInnerV142(sd, scope, done, total) {
+    const rem = Math.max(0, total - done);
+    const allChecked = total > 0 && done >= total;
+    const lblSafe = String(sd.shortLabel || '');
+    const remHtml = rem > 0 ? `<span class="v142-th-rem">متبقي ${rem}</span>` : '';
+    return `<div class="v142-th-wrap">
+      <span class="v142-th-lbl">${lblSafe}</span>
+      <input type="checkbox" class="v142-intl-stage-chk v142-intl-stage-master allow-user-edit" data-stage-field="${sd.field}" data-scope="${scope}" ${allChecked ? 'checked' : ''} onchange="toggleAllIntlDetailStageV142('${sd.field}', this.checked, '${scope}')" title="تحديد / إلغاء تحديد الكل لـ (${lblSafe})" />
+      <span class="v142-th-stat">${done}/${total}</span>
+      ${remHtml}
+    </div>`;
+  }
+
+  function computeListStageCountsV142(trucks) {
+    const list = Array.isArray(trucks) ? trucks : [];
+    const counts = {};
+    INTL_STAGE_DEFS_V140.forEach(sd => { counts[sd.field] = 0; });
+    list.forEach(t => {
+      if (!t) return;
+      const st = resolveIntlTruckStagesV142(t, null);
+      INTL_STAGE_DEFS_V140.forEach(sd => { if (st[sd.field]) counts[sd.field]++; });
+    });
+    return { counts, total: list.length };
+  }
+
+  function refreshIntlDetailStageHeadersV142(scope = 'page') {
+    const hlActive = window.__highlightIntlStageFieldV142 && Date.now() < (window.__highlightIntlStageUntilV142 || 0)
+      ? window.__highlightIntlStageFieldV142 : '';
+    if (scope === 'page') {
+      const headTr = document.querySelector('#intl-page-detail-section table thead tr');
+      if (!headTr) return;
+      const { counts, total } = computeListStageCountsV142(window.__currentFilteredIntlPageTrucks || []);
+      INTL_STAGE_DEFS_V140.forEach(sd => {
+        const th = headTr.querySelector(`th.v142-intl-stage-th[data-stage-field="${sd.field}"]`);
+        if (!th) return;
+        const done = counts[sd.field] || 0;
+        th.innerHTML = buildStageThInnerV142(sd, 'page', done, total);
+        th.classList.toggle('v142-stage-hl', hlActive === sd.field);
+        const master = th.querySelector('input.v142-intl-stage-master');
+        if (master) master.indeterminate = done > 0 && done < total;
+      });
+    } else {
+      const modalBody = document.getElementById('modal-body');
+      if (!modalBody) return;
+      const list = (state.modalFilteredRows || state.modalRows || []).filter(t => t && (t.isIntlTagged || state.modalOpts?.isIntlDetails));
+      const { counts, total } = computeListStageCountsV142(list);
+      modalBody.querySelectorAll('table').forEach(tbl => {
+        const headTr = tbl.querySelector('thead tr');
+        if (!headTr) return;
+        const tblTrucks = [];
+        tbl.querySelectorAll('tbody tr').forEach(tr => {
+          const chk = tr.querySelector('input.v142-intl-stage-chk');
+          if (!chk) return;
+          const tk = chk.getAttribute('data-truck-key');
+          const found = list.find(x => getIntlTruckStageStorageKeyV142(x) === tk);
+          if (found) tblTrucks.push(found);
+        });
+        const useStats = tblTrucks.length ? computeListStageCountsV142(tblTrucks) : { counts, total };
+        INTL_STAGE_DEFS_V140.forEach(sd => {
+          const th = headTr.querySelector(`th.v142-intl-stage-th[data-stage-field="${sd.field}"]`);
+          if (!th) return;
+          const done = useStats.counts[sd.field] || 0;
+          th.innerHTML = buildStageThInnerV142(sd, 'modal', done, useStats.total);
+          th.classList.toggle('v142-stage-hl', hlActive === sd.field);
+          const master = th.querySelector('input.v142-intl-stage-master');
+          if (master) master.indeterminate = done > 0 && done < useStats.total;
+        });
+      });
+    }
+  }
+  window.refreshIntlDetailStageHeadersV142 = refreshIntlDetailStageHeadersV142;
+
+  function makeStageTdsForTruckV142(t, idx, inModal = false) {
+    const c = String(t?.country || 'دولي').trim();
+    const st = String(t?.statement || c).trim();
+    const tp = t?.truckCategory || 'نقل سيارات';
+    const gKey = `${c}__${st}__${tp}`;
+    const tk = getIntlTruckStageStorageKeyV142(t, `${inModal ? 'm' : 'p'}_${idx}`);
+    const safeTk = escapeJsAttrStr(tk);
+    const safeGk = escapeJsAttrStr(gKey);
+    const stages = resolveIntlTruckStagesV142(t, null, `${inModal ? 'm' : 'p'}_${idx}`);
+    const tds = [];
+    INTL_STAGE_DEFS_V140.forEach(sd => {
+      const done = Boolean(stages[sd.field]);
+      const td = document.createElement('td');
+      td.className = `v142-intl-stage-td${done ? ' bg-emerald-50/90' : ''}`;
+      td.title = `${sd.fullLabel} — شاحنة (${cleanCellStr(t?.truckCode) || '-'})`;
+      td.innerHTML = `<input type="checkbox" ${done ? 'checked' : ''} data-stage-field="${sd.field}" data-truck-key="${safeTk}" onchange="toggleIntlTruckStageV142('${safeTk}', '${safeGk}', '${sd.field}', this.checked, this, ${inModal ? 'true' : 'false'})" aria-label="${sd.fullLabel}" class="allow-user-edit v142-intl-stage-chk" />`;
+      tds.push(td);
+    });
+    return tds;
+  }
+
+  // (1) Wrap window.renderInternationalSection (runs AFTER v73, v77, v86 so v117 nth-child(10)/(11) stay exact!)
+  const prevRenderIntlV142 = window.renderInternationalSection;
+  if (typeof prevRenderIntlV142 === 'function') {
+    window.renderInternationalSection = function () {
+      const res = prevRenderIntlV142.apply(this, arguments);
+      const headTr = document.querySelector('#intl-page-detail-section table thead tr');
+      if (headTr && !headTr.querySelector('.v142-intl-stage-th')) {
+        const notesTh = Array.from(headTr.children).find(th => (th.textContent || '').includes('ملاحظات الشاحنة'));
+        INTL_STAGE_DEFS_V140.forEach(sd => {
+          const th = document.createElement('th');
+          th.className = 'v142-intl-stage-th';
+          th.setAttribute('data-stage-field', sd.field);
+          if (notesTh) headTr.insertBefore(th, notesTh);
+          else headTr.appendChild(th);
+        });
+      }
+      const tbody = document.getElementById('intl-page-trucks-tbody');
+      if (tbody) {
+        const trucks = window.__currentFilteredIntlPageTrucks || [];
+        const trs = Array.from(tbody.querySelectorAll('tr'));
+        if (trs.length === 1 && trs[0].children.length === 1 && trs[0].children[0].hasAttribute('colspan')) {
+          trs[0].children[0].setAttribute('colspan', '25');
+        } else {
+          trs.forEach((tr, idx) => {
+            if (tr.querySelector('.v142-intl-stage-td')) return;
+            const t = trucks[idx];
+            if (!t) return;
+            const refCell = Array.from(tr.children).find(td =>
+              td.querySelector('[data-intl-maint-note-input]') || td.querySelector('input[type="text"]')
+            ) || (tr.children.length >= 3 ? tr.children[tr.children.length - 3] : null);
+            const stageTds = makeStageTdsForTruckV142(t, idx, false);
+            stageTds.forEach(td => {
+              if (refCell) tr.insertBefore(td, refCell);
+              else tr.appendChild(td);
+            });
+          });
+        }
+        refreshIntlDetailStageHeadersV142('page');
+      }
+      return res;
+    };
+  }
+
+  // (2) Wrap window.renderDrilldownTable (for #drilldown-modal international details)
+  const prevRenderDrillV142 = window.renderDrilldownTable;
+  if (typeof prevRenderDrillV142 === 'function') {
+    window.renderDrilldownTable = function (rows) {
+      const res = prevRenderDrillV142.apply(this, arguments);
+      if (!Array.isArray(rows) || !rows.length || Boolean(rows[0]?.recordNo || rows[0]?.model)) return res;
+      const isIntlModal = Boolean(state.modalOpts?.isIntlDetails || rows.some(t => t?.isIntlTagged));
+      if (!isIntlModal) return res;
+      const modalBody = document.getElementById('modal-body');
+      if (!modalBody) return res;
+      const byKey = new Map();
+      rows.forEach((t, i) => {
+        const k = getIntlTruckStageStorageKeyV142(t, `m_${i}`);
+        if (k) byKey.set(k, t);
+      });
+      const waRows = Array.isArray(window.__modalDrilldownWaRows) ? window.__modalDrilldownWaRows : [];
+      modalBody.querySelectorAll('table').forEach(tbl => {
+        const headTr = tbl.querySelector('thead tr');
+        if (headTr && !headTr.querySelector('.v142-intl-stage-th')) {
+          const notesTh = Array.from(headTr.children).find(th => (th.textContent || '').trim() === 'ملاحظات');
+          INTL_STAGE_DEFS_V140.forEach(sd => {
+            const th = document.createElement('th');
+            th.className = 'v142-intl-stage-th';
+            th.setAttribute('data-stage-field', sd.field);
+            if (notesTh) headTr.insertBefore(th, notesTh);
+            else headTr.appendChild(th);
+          });
+        }
+        tbl.querySelectorAll('tbody tr').forEach((tr, idx) => {
+          if (tr.querySelector('.v142-intl-stage-td')) return;
+          let tObj = null;
+          const noteInp = tr.querySelector('[data-intl-maint-note-input]');
+          if (noteInp) {
+            const nk = noteInp.getAttribute('data-intl-maint-note-input') || '';
+            tObj = byKey.get(nk) || null;
+          }
+          if (!tObj) {
+            const waChk = tr.querySelector('.modal-drill-wa-chk');
+            if (waChk) {
+              const wi = Number(waChk.getAttribute('data-modal-wa-idx'));
+              if (wi >= 0 && waRows[wi]) tObj = waRows[wi];
+            }
+          }
+          if (!tObj && rows[idx]) tObj = rows[idx];
+          if (!tObj) return;
+          const refCell = Array.from(tr.children).find(td =>
+            td.querySelector('[data-intl-maint-note-input]') || td.querySelector('input[type="text"]')
+          ) || (tr.children.length >= 3 ? tr.children[tr.children.length - 3] : null);
+          const stageTds = makeStageTdsForTruckV142(tObj, idx, true);
+          stageTds.forEach(td => {
+            if (refCell) tr.insertBefore(td, refCell);
+            else tr.appendChild(td);
+          });
+        });
+      });
+      refreshIntlDetailStageHeadersV142('modal');
+      return res;
+    };
+  }
+})();
+</script>
+<style id="albassami-v143-intl-partial-styles">
+table.intl-summary-tbl-v143 {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+table.intl-summary-tbl-v143 th.intl-stmt-col-v143,
+table.intl-summary-tbl-v143 td.intl-stmt-col-v143 {
+  width: 1% !important;
+  white-space: nowrap !important;
+}
+table.intl-summary-tbl-v143 th.v143-stage-th,
+table.intl-summary-tbl-v143 td.v143-stage-td {
+  width: 1% !important;
+  min-width: 56px !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+table.intl-summary-tbl-v143 th.v143-stage-th-wide {
+  min-width: 72px !important;
+}
+table.intl-summary-tbl-v143 th.intl-notes-col-v143,
+table.intl-summary-tbl-v143 td.intl-notes-col-v143 {
+  width: 99% !important;
+}
+.v143-stage-cell-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.v143-partial-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 2.5px;
+  height: 15px;
+  line-height: 1;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 8px !important;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+.v143-partial-btn:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+.v143-partial-btn.is-done {
+  border-color: #86efac;
+  background: #ffffff;
+  color: #047857;
+  font-size: 8px !important;
+  padding: 0 2.5px;
+}
+.v143-partial-btn.is-done:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+#v143-partial-stage-popover {
+  position: fixed;
+  z-index: 99999;
+  width: 248px;
+  background: #ffffff;
+  border: 1.5px solid #345773;
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.24);
+  overflow: hidden;
+  direction: rtl;
+  font-family: 'Cairo', sans-serif;
+}
+#v143-partial-stage-popover .v143-pop-hdr {
+  background: linear-gradient(270deg, #28544a 0%, #345773 52%, #426b8d 100%);
+  color: #ffffff;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+#v143-partial-stage-popover .v143-pop-close {
+  background: rgba(255,255,255,0.18);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+#v143-partial-stage-popover .v143-pop-close:hover {
+  background: #e11d48;
+}
+#v143-partial-stage-popover .v143-pop-body {
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+#v143-partial-stage-popover .v143-pop-inp {
+  width: 72px;
+  height: 30px;
+  border: 1.5px solid #345773;
+  border-radius: 7px;
+  text-align: center;
+  font-size: 13px !important;
+  font-weight: 900;
+  color: #0f172a;
+  background: #f8fafc;
+}
+#v143-partial-stage-popover .v143-pop-inp:focus {
+  outline: none;
+  border-color: #009e49;
+  background: #ffffff;
+}
+</style>
+<script id="albassami-v143-intl-partial-popover">
+(function () {
+  let activePopCtxV143 = null;
+
+  function closeIntlPartialStagePopoverV143() {
+    const el = document.getElementById('v143-partial-stage-popover');
+    if (el) el.remove();
+    activePopCtxV143 = null;
+  }
+  window.closeIntlPartialStagePopoverV143 = closeIntlPartialStagePopoverV143;
+
+  function updatePopPreviewV143(val) {
+    if (!activePopCtxV143) return;
+    const prevEl = document.getElementById('v143-pop-preview');
+    if (!prevEl) return;
+    const total = activePopCtxV143.total;
+    const num = Number(val);
+    const done = isNaN(num) ? 0 : Math.min(total, Math.max(0, Math.round(num)));
+    const rem = Math.max(0, total - done);
+    if (done === 0) {
+      prevEl.innerHTML = `<span style="color:#dc2626;font-weight:900;">لم يبدأ — متبقي ${total}</span>`;
+    } else if (done >= total) {
+      prevEl.innerHTML = `<span style="color:#047857;font-weight:900;">✓ مكتمل بالكامل (${total}/${total})</span>`;
+    } else {
+      prevEl.innerHTML = `<span style="color:#92400e;font-weight:900;">${done}/${total}</span> <span style="color:#dc2626;font-weight:900;margin-right:4px;">متبقي ${rem}</span>`;
+    }
+  }
+  window.updatePopPreviewV143 = updatePopPreviewV143;
+
+  async function submitIntlPartialStagePopoverV143(forcedVal = null) {
+    if (!activePopCtxV143) return;
+    const ctx = { ...activePopCtxV143 };
+    const inp = document.getElementById('v143-pop-count-inp');
+    const raw = forcedVal !== null ? forcedVal : (inp ? inp.value : '0');
+    closeIntlPartialStagePopoverV143();
+    if (typeof setIntlGroupStageCountV143 === 'function') {
+      await setIntlGroupStageCountV143(ctx.groupKey, ctx.stageField, raw);
+    }
+  }
+  window.submitIntlPartialStagePopoverV143 = submitIntlPartialStagePopoverV143;
+
+  function openDetailsFromPartialPopoverV143() {
+    if (!activePopCtxV143) return;
+    const ctx = { ...activePopCtxV143 };
+    closeIntlPartialStagePopoverV143();
+    if (typeof openIntlGroupStageDetailsV142 === 'function') {
+      openIntlGroupStageDetailsV142(ctx.groupKey, ctx.stageField, ctx.targetMode || 'page');
+    }
+  }
+  window.openDetailsFromPartialPopoverV143 = openDetailsFromPartialPopoverV143;
+
+  window.openIntlPartialStagePopoverV143 = function (ev, groupKey, stageField, anchorEl, targetMode = 'page') {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    if (ev && ev.preventDefault) ev.preventDefault();
+    if (typeof INTL_STAGE_DEFS_V140 === 'undefined') return;
+    const grp = window.__intlGroupTrucksMap?.[groupKey];
+    const parts = String(groupKey || '').split('__');
+    const country = cleanCellStr(grp?.country || parts[0] || 'دولي');
+    const statement = cleanCellStr(grp?.statement || parts[1] || parts[0] || '');
+    const truckType = cleanCellStr(grp?.truckType || parts[2] || 'نقل سيارات');
+    const trucks = typeof getIntlGroupTrucksForKeyV142 === 'function' ? getIntlGroupTrucksForKeyV142(groupKey) : (grp?.trucks || []);
+    const total = trucks.length;
+    if (!total) return;
+    const stStats = resolveIntlGroupStageStatsV142(country, statement, truckType, trucks);
+    const curr = stStats[stageField] || { done: 0, total, rem: total, status: 'none' };
+    const stDef = INTL_STAGE_DEFS_V140.find(s => s.field === stageField);
+    const stageLbl = stDef ? stDef.shortLabel : '';
+
+    closeIntlPartialStagePopoverV143();
+    activePopCtxV143 = { groupKey, stageField, total, targetMode };
+
+    const escStmt = String(statement || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const pop = document.createElement('div');
+    pop.id = 'v143-partial-stage-popover';
+    pop.className = 'allow-user-edit';
+    pop.innerHTML = `
+      <div class="v143-pop-hdr">
+        <span>🔢 ${stageLbl}</span>
+        <button type="button" onclick="closeIntlPartialStagePopoverV143()" class="allow-user-edit v143-pop-close" title="إغلاق">✕</button>
+      </div>
+      <div class="v143-pop-body">
+        <div style="font-size:9.2px;font-weight:800;color:#334155;line-height:1.3;">${escStmt} <span style="color:#0f766e;">(${total} شاحنة)</span></div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:6px;">
+          <span style="font-size:10px;font-weight:900;color:#0f172a;">تم إنجاز:</span>
+          <input id="v143-pop-count-inp" type="number" min="0" max="${total}" step="1" value="${curr.done}" oninput="updatePopPreviewV143(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();submitIntlPartialStagePopoverV143();}else if(event.key==='Escape'){closeIntlPartialStagePopoverV143();}" class="allow-user-edit v143-pop-inp" />
+          <span style="font-size:10px;font-weight:900;color:#475569;">من ${total}</span>
+        </div>
+        <div id="v143-pop-preview" style="text-align:center;font-size:10px;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;padding:3px 6px;"></div>
+        <div style="display:flex;gap:4px;">
+          <button type="button" onclick="submitIntlPartialStagePopoverV143()" class="allow-user-edit" style="flex:1;height:26px;border:none;border-radius:7px;background:#009e49;color:#fff;font-size:10px;font-weight:900;cursor:pointer;">✓ حفظ</button>
+          <button type="button" onclick="submitIntlPartialStagePopoverV143(${total})" class="allow-user-edit" style="padding:0 7px;height:26px;border:1px solid #86efac;border-radius:7px;background:#ecfdf5;color:#047857;font-size:9px;font-weight:900;cursor:pointer;">الكل (${total})</button>
+          <button type="button" onclick="submitIntlPartialStagePopoverV143(0)" class="allow-user-edit" style="padding:0 7px;height:26px;border:1px solid #fecaca;border-radius:7px;background:#fef2f2;color:#b91c1c;font-size:9px;font-weight:900;cursor:pointer;">تصفير</button>
+        </div>
+        <button type="button" onclick="openDetailsFromPartialPopoverV143()" class="allow-user-edit" style="width:100%;height:24px;border:1px dashed #64748b;border-radius:7px;background:#f8fafc;color:#1e293b;font-size:9px;font-weight:800;cursor:pointer;">📋 اختيار أرقام الشاحنات المحددة</button>
+      </div>
+    `;
+    pop.addEventListener('click', e => e.stopPropagation());
+    document.body.appendChild(pop);
+    updatePopPreviewV143(curr.done);
+
+    const rect = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : { left: 200, right: 260, top: 200, bottom: 230 };
+    const popW = pop.offsetWidth || 248;
+    const popH = pop.offsetHeight || 195;
+    let left = rect.left + (rect.width / 2) - (popW / 2);
+    let top = rect.bottom + 6;
+    if (left < 8) left = 8;
+    if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8;
+    if (top + popH > window.innerHeight - 8) top = Math.max(8, rect.top - popH - 6);
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+
+    setTimeout(() => {
+      const inp = document.getElementById('v143-pop-count-inp');
+      if (inp) { inp.focus(); inp.select(); }
+    }, 15);
+  };
+
+  document.addEventListener('click', function (e) {
+    const pop = document.getElementById('v143-partial-stage-popover');
+    if (pop && !pop.contains(e.target) && !(e.target.closest && e.target.closest('.v143-partial-btn'))) {
+      closeIntlPartialStagePopoverV143();
+    }
+  });
 })();
 </script>
 </body>
