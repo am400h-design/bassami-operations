@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v144-20261231" />
+<meta name="albassami-build-id" content="v145-20261231" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -1991,7 +1991,7 @@ page-break-inside: avoid !important;
 </div>
 </div>
 <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
-<input type="text" id="ext-page-search-input" oninput="renderExternalSection()" placeholder="بحث باسم العميل أو الفرع..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500 flex-1 sm:flex-initial sm:min-w-[185px]" />
+<input type="text" id="ext-page-search-input" oninput="renderExternalSection()" placeholder="بحث بالمنطقة أو الفرع أو العميل..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-500 flex-1 sm:flex-initial sm:min-w-[185px]" />
 <select id="ext-page-type-filter" onchange="setExternalPageTypeFilter(this.value)" class="allow-user-edit bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[10.5px] font-extrabold text-slate-800 focus:outline-none focus:border-teal-500 cursor-pointer">
 <option value="ALL">كل الأنواع</option>
 <option value="TRAILER">🚚 نقل سيارات فقط</option>
@@ -2804,7 +2804,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v144-20261231 — استبدال كلمة (جزئي) بأيقونة التعديل (✎) فقط بجانب المربع الفارغ في مراحل الإجراء الأربع لتوحيد الشكل وتقليص العرض، مع المحافظة التامة على بقية الأكواد كما هي</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v145-20261231 — تجميع جدول الطلبات الخارجية (الشركات) بحسب المنطقة التابع لها الفرع وترتيب طلبات كل فرع تحت بعضها البعض مع المحافظة التامة على بقية الأكواد كما هي</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -9853,11 +9853,15 @@ function exportExternalRequestsExcel() {
 const rawList = state.computed.externalRows || [];
 if (!rawList.length) return showToast('⚠️ لا توجد طلبات خارجية للتصدير', 'error');
 const extSt = computeExternalRequestsBreakdown(rawList);
-const rows = rawList.map((e, i) => ({
+const groupedExt = groupAndSortExternalRowsV145(rawList);
+const orderedExt = [];
+groupedExt.forEach(grp => grp.items.forEach(it => orderedExt.push({ ...it, __regionName: grp.regionName })));
+const rows = orderedExt.map((e, i) => ({
 '#': i + 1,
 'اسم العميل': e.clientName || '-',
 'عدد الشاحنات': Number(e.truckCount) || 0,
 'نوع الشاحنات': e.truckType || '-',
+'المنطقة': e.__regionName || resolveExternalOrderRegionV145(e.branchName),
 'الفرع': e.branchName || '-',
 'تاريخ الطلب': e.requestDate || '-',
 'تم التنفيذ': e.isCompleted ? '✓' : '',
@@ -9871,6 +9875,7 @@ rows.push({
 'اسم العميل': `الإجمالي النشط (${extSt.totalOrdersCount} طلب)`,
 'عدد الشاحنات': extSt.totalTrucks,
 'نوع الشاحنات': `نقل سيارات: ${extSt.trailerTrucks} (${extSt.trailerOrdersCount} طلب) | سطحات كبيرة: ${extSt.flatbedTrucks} (${extSt.flatbedOrdersCount} طلب)`,
+'المنطقة': '',
 'الفرع': '',
 'تاريخ الطلب': '',
 'تم التنفيذ': '',
@@ -10065,16 +10070,26 @@ bodyHtml = `<table>
 } else if (pageKey === 'external') {
 const extSt = computeExternalRequestsBreakdown(externalRows || []);
 pageTitle = `الطلبات الخارجية (الشركات) — المتبقي النشط: ${extSt.totalTrucks} (نقل سيارات: ${extSt.trailerTrucks} | سطحات كبيرة: ${extSt.flatbedTrucks})`;
+const pdfExtGroups = groupAndSortExternalRowsV145(externalRows || []);
+let pdfExtSeq = 0;
 bodyHtml = `<table>
           <thead><tr><th>#</th><th>اسم العميل</th><th>عدد الشاحنات (المتبقي)</th><th>نوع الشاحنات</th><th>الفرع</th><th>تاريخ الطلب</th><th>تم التنفيذ</th><th>تفصيل التنفيذ / المتبقي</th><th>ملاحظات</th></tr></thead>
-          <tbody>${(externalRows || []).map((e, i) => `<tr>
-            <td>${i + 1}</td><td style="text-align:right;font-weight:900;">${e.clientName || '-'}</td>
-            <td><strong>${e.truckCount || 0}</strong></td><td>${e.truckType || '-'}</td><td>${e.branchName || '-'}</td>
-            <td dir="ltr">${e.requestDate || '-'}</td>
-            <td style="font-weight:900;color:${e.isCompleted ? '#047857' : '#94a3b8'};">${e.isCompleted ? '☑' : '☐'}</td>
-            <td>الأصل: ${e.originalCount || e.truckCount || 0} | منفذ: ${e.executedCount || 0} | <strong>المتبقي: ${e.isCompleted ? 0 : (e.truckCount || 0)}</strong></td>
-            <td style="text-align:right;">${e.notes || '-'}</td>
-          </tr>`).join('')}</tbody>
+          <tbody>${pdfExtGroups.map(grp => {
+            const gs = grp.stats;
+            const gHdr = `<tr style="background:#edf2f7;font-weight:900;color:#0f172a;"><td colspan="9" style="text-align:right;border-right:3px solid #009e49;padding:5px 8px;">📍 ${grp.regionName} &nbsp;<span style="background:#345773;color:#fff;padding:1px 7px;border-radius:10px;font-size:9px;">إجمالي: ${gs.totalTrucks} شاحنة</span> &nbsp;<span style="color:#334155;font-size:9px;">(${gs.branchCount} ${gs.branchCount === 1 ? 'فرع' : 'فروع'} • نقل سيارات: ${gs.trailerTrucks} | سطحات كبيرة: ${gs.flatbedTrucks})</span></td></tr>`;
+            const gRows = grp.items.map(e => {
+              pdfExtSeq++;
+              return `<tr>
+                <td>${pdfExtSeq}</td><td style="text-align:right;font-weight:900;">${e.clientName || '-'}</td>
+                <td><strong>${e.truckCount || 0}</strong></td><td>${e.truckType || '-'}</td><td>${e.branchName || '-'}</td>
+                <td dir="ltr">${e.requestDate || '-'}</td>
+                <td style="font-weight:900;color:${e.isCompleted ? '#047857' : '#94a3b8'};">${e.isCompleted ? '☑' : '☐'}</td>
+                <td>الأصل: ${e.originalCount || e.truckCount || 0} | منفذ: ${e.executedCount || 0} | <strong>المتبقي: ${e.isCompleted ? 0 : (e.truckCount || 0)}</strong></td>
+                <td style="text-align:right;">${e.notes || '-'}</td>
+              </tr>`;
+            }).join('');
+            return gHdr + gRows;
+          }).join('')}</tbody>
           <tfoot>
             <tr style="background:#ccfbf1;font-weight:900;">
               <td colspan="2" style="text-align:right;">الإجمالي النشط (${extSt.totalOrdersCount} طلب)</td>
@@ -14105,6 +14120,129 @@ if (sel && sel.value !== clean) sel.value = clean;
 renderExternalSection();
 }
 window.setExternalPageTypeFilter = setExternalPageTypeFilter;
+function resolveExternalOrderRegionV145(branchName) {
+const clean = cleanCellStr(branchName);
+if (!clean || clean === '-' || clean === 'undefined' || clean === 'null' || clean === 'غير محدد') return 'غير محدد';
+const direct = getRegionForBranch(clean);
+if (direct && direct !== 'غير محدد') return direct;
+const norm = normalizeArabicText(clean);
+const stripped = norm.replace(/^(ميناء|مينا|فرع|فروع|منفذ|مستودع|ساحه|محطه)\s+/, '').trim();
+if (stripped && stripped !== norm) {
+const byStripped = getRegionForBranch(stripped);
+if (byStripped && byStripped !== 'غير محدد') return byStripped;
+}
+const canon = normalizeBranchCanonicalKey(clean);
+const dirList = (state.branchDirectory || []).filter(b => b && b.name && b.region && b.region !== 'غير محدد');
+for (let i = 0; i < dirList.length; i++) {
+if (normalizeBranchCanonicalKey(dirList[i].name) === canon) return dirList[i].region;
+}
+const sortedDir = [...dirList].sort((a, b) => String(b.name || '').length - String(a.name || '').length);
+for (let i = 0; i < sortedDir.length; i++) {
+const dn = normalizeArabicText(sortedDir[i].name);
+if (dn.length >= 4 && (norm.includes(dn) || stripped.includes(dn))) return sortedDir[i].region;
+}
+if (norm.includes('الرياض') || norm.includes('الخرج') || norm.includes('القصيم') || norm.includes('حائل')) return 'المنطقة الوسطى';
+if (norm.includes('جده') || norm.includes('مكه') || norm.includes('الطائف') || norm.includes('المدينه') || norm.includes('ينبع') || norm.includes('رابغ')) return 'المنطقة الغربية';
+if (norm.includes('الدمام') || norm.includes('الخبر') || norm.includes('الجبيل') || norm.includes('الهفوف') || norm.includes('الاحساء') || norm.includes('حفر الباطن') || norm.includes('القطيف') || norm.includes('البطحاء')) return 'المنطقة الشرقية';
+if (norm.includes('خميس مشيط') || norm.includes('ابها') || norm.includes('جيزان') || norm.includes('جازان') || norm.includes('نجران') || norm.includes('شروره') || norm.includes('بيشه') || norm.includes('الباحه')) return 'المنطقة الجنوبية';
+if (norm.includes('تبوك') || norm.includes('الجوف') || norm.includes('سكاكا') || norm.includes('عرعر') || norm.includes('القريات')) return 'المنطقة الشمالية';
+return 'غير محدد';
+}
+function parseExtReqTimeMinutesV145(timeStr) {
+const s = normalizeDigitsAndMarks(cleanCellStr(timeStr));
+if (!s) return 0;
+const m = s.match(/(\d{1,2}):(\d{2})(?:\s*(AM|PM|ص|م))?/i);
+if (!m) return 0;
+const h = applyAmPmHour(Number(m[1]) || 0, m[3] || '');
+return h * 60 + (Number(m[2]) || 0);
+}
+function getExtBranchOrderMapV145() {
+const orderMap = new Map();
+(state.branchDirectory || []).forEach((b, idx) => {
+const k = normalizeBranchCanonicalKey(b?.name || '');
+if (k && !orderMap.has(k)) orderMap.set(k, idx);
+});
+return orderMap;
+}
+function groupAndSortExternalRowsV145(rowsInput) {
+const list = Array.isArray(rowsInput) ? rowsInput : [];
+const baseRegionOrder = ['المنطقة الوسطى', 'المنطقة الغربية', 'المنطقة الشرقية', 'المنطقة الجنوبية', 'المنطقة الشمالية', 'الفروع الدولية'];
+const branchOrderMap = getExtBranchOrderMapV145();
+const byRegion = new Map();
+list.forEach((item, origIdx) => {
+const region = resolveExternalOrderRegionV145(item?.branchName);
+if (!byRegion.has(region)) byRegion.set(region, []);
+byRegion.get(region).push({ item, origIdx });
+});
+const regionNames = Array.from(byRegion.keys()).sort((a, b) => {
+if (a === 'غير محدد') return 1;
+if (b === 'غير محدد') return -1;
+const ia = baseRegionOrder.indexOf(a);
+const ib = baseRegionOrder.indexOf(b);
+if (ia !== -1 && ib !== -1) return ia - ib;
+if (ia !== -1) return -1;
+if (ib !== -1) return 1;
+return String(a).localeCompare(String(b), 'ar');
+});
+return regionNames.map(regionName => {
+const entries = byRegion.get(regionName) || [];
+entries.sort((a, b) => {
+const bnA = cleanCellStr(a.item?.branchName);
+const bnB = cleanCellStr(b.item?.branchName);
+const kA = (!bnA || bnA === '-') ? '' : normalizeBranchCanonicalKey(bnA);
+const kB = (!bnB || bnB === '-') ? '' : normalizeBranchCanonicalKey(bnB);
+if (kA !== kB) {
+if (!kA) return 1;
+if (!kB) return -1;
+const oA = branchOrderMap.has(kA) ? branchOrderMap.get(kA) : Number.MAX_SAFE_INTEGER;
+const oB = branchOrderMap.has(kB) ? branchOrderMap.get(kB) : Number.MAX_SAFE_INTEGER;
+if (oA !== oB) return oA - oB;
+const cmp = String(bnA).localeCompare(String(bnB), 'ar');
+if (cmp !== 0) return cmp;
+return kA.localeCompare(kB);
+}
+const dtA = parseAnyDate(a.item?.requestDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+const dtB = parseAnyDate(b.item?.requestDate)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+if (dtA !== dtB) return dtA - dtB;
+const tmA = parseExtReqTimeMinutesV145(a.item?.requestTime);
+const tmB = parseExtReqTimeMinutesV145(b.item?.requestTime);
+if (tmA !== tmB) return tmA - tmB;
+return a.origIdx - b.origIdx;
+});
+const items = entries.map(e => e.item);
+const branchKeys = new Set(items.map(x => {
+const bn = cleanCellStr(x?.branchName);
+return (!bn || bn === '-') ? '__none__' : normalizeBranchCanonicalKey(bn);
+}));
+return {
+regionName,
+items,
+branchCount: branchKeys.size,
+stats: computeExternalRequestsBreakdown(items)
+};
+});
+}
+window.resolveExternalOrderRegionV145 = resolveExternalOrderRegionV145;
+window.groupAndSortExternalRowsV145 = groupAndSortExternalRowsV145;
+function buildExtRegionHeaderHtmlV145(grp, colspan) {
+const st = grp.stats;
+const typeParts = [];
+if (st.trailerTrucks > 0) typeParts.push(`<span class="ext-reg-pill-blue">نقل سيارات: ${st.trailerTrucks}</span>`);
+if (st.flatbedTrucks > 0) typeParts.push(`<span class="ext-reg-pill-amber">سطحات كبيرة: ${st.flatbedTrucks}</span>`);
+const ordLbl = st.totalOrdersCount > 0
+? `${st.totalOrdersCount} طلب نشط${st.completedOrdersCount > 0 ? ` + ${st.completedOrdersCount} مكتمل` : ''}`
+: `${st.completedOrdersCount} طلب مكتمل`;
+return `<tr class="ext-region-hdr-v145">
+  <td colspan="${colspan}" class="text-right">
+    <div class="ext-reg-bar-v145">
+      <span class="ext-reg-title-v145">📍 ${grp.regionName}</span>
+      <span class="ext-reg-pill-dark">إجمالي: ${st.totalTrucks} شاحنة</span>
+      ${typeParts.join('')}
+      <span class="ext-reg-pill-slate">${grp.branchCount} ${grp.branchCount === 1 ? 'فرع' : 'فروع'} • ${ordLbl}</span>
+    </div>
+  </td>
+</tr>`;
+}
 function renderExternalSection() {
 const sec = document.getElementById('sec-external');
 const tbody = document.getElementById('ext-table-body');
@@ -14134,6 +14272,7 @@ const searchMatchedPageList = list.filter(x =>
 !qPage ||
 normalizeArabicText(x.clientName).includes(qPage) ||
 normalizeArabicText(x.branchName).includes(qPage) ||
+normalizeArabicText(resolveExternalOrderRegionV145(x.branchName)).includes(qPage) ||
 normalizeArabicText(x.notes).includes(qPage) ||
 normalizeArabicText(x.truckType).includes(qPage) ||
 normalizeArabicText(x.requestDate).includes(qPage)
@@ -14175,7 +14314,7 @@ kpisEl.innerHTML = `
 `;
 }
 const branchOpts = Array.from(new Set((state.branchDirectory || []).map(b => b.name)));
-const buildExtRow = (item, idx, showDelete) => {
+const buildExtRow = (item, idx, showDelete, extraRowCls = '') => {
 const safeId = escapeJsAttrStr(item.id || idx);
 const isFlat = isExternalRowFlatbed(item);
 const isDone = Boolean(item.isCompleted || Number(item.truckCount) <= 0);
@@ -14203,7 +14342,7 @@ const partialCellHtml = isDone
      </div>
      ${execCnt > 0 ? `<div class="inline-flex items-center justify-center gap-1.5 text-[9.5px] font-extrabold text-amber-800 whitespace-nowrap"><span>الأصل: ${origCnt} | نُفّذ: ${execCnt} | متبقي: ${remCnt}</span>${canEditExt ? `<button type="button" onclick="resetExternalPartialExecution('${safeId}')" title="إلغاء التنفيذ الجزئي واستعادة العدد الأصلي (${origCnt})" class="allow-user-edit px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 text-[9px] font-black leading-none whitespace-nowrap">استعادة</button>` : ''}</div>` : ''}
    </div>`;
-return `<tr class="${rowBgCls} text-[10.5px] transition">
+return `<tr class="${rowBgCls}${extraRowCls ? ` ${extraRowCls}` : ''} text-[10.5px] transition">
           <td class="py-1.5 px-2 font-bold align-middle text-center">${idx + 1}</td>
           <td class="py-1.5 px-1.5 align-middle"><input type="text" value="${String(item.clientName || '').replace(/"/g, '&quot;')}" ${disAttr} onchange="updateExternalRequestField('${safeId}', 'clientName', this.value)" class="w-full min-w-[185px] px-2.5 py-0.5 h-7 rounded-md border border-slate-200 text-[10.5px] font-extrabold ${isDone ? 'line-through text-emerald-800 bg-emerald-50/40' : 'text-slate-900 bg-white'} ${lockCls}" /></td>
           <td class="py-1.5 px-1.5 text-center align-middle">
@@ -14237,9 +14376,26 @@ return `<tr class="${rowBgCls} text-[10.5px] transition">
           ${showDelete ? `<td class="py-1.5 px-1.5 text-center align-middle">${canEditExt ? `<button type="button" onclick="deleteExternalRequestById('${safeId}')" class="inline-flex items-center justify-center w-7 h-7 rounded-md bg-rose-100 hover:bg-rose-600 text-rose-700 hover:text-white text-[11px] font-black transition" title="حذف الطلب">🗑️</button>` : `<span class="text-[9.5px] font-bold text-slate-400">للاطلاع</span>`}</td>` : ''}
         </tr>`;
 };
-const filteredDash = list.filter(x => !qDash || normalizeArabicText(x.clientName).includes(qDash) || normalizeArabicText(x.branchName).includes(qDash));
+const buildGroupedExtRowsHtmlV145 = (rowsArr, showDelete, colspan) => {
+const groups = groupAndSortExternalRowsV145(rowsArr);
+let runningIdx = 0;
+return groups.map(grp => {
+let prevBranchKey = null;
+const rowsHtml = grp.items.map(item => {
+const bn = cleanCellStr(item?.branchName);
+const bKey = (!bn || bn === '-') ? '__none__' : normalizeBranchCanonicalKey(bn);
+const isNewBranchInRegion = prevBranchKey !== null && bKey !== prevBranchKey;
+prevBranchKey = bKey;
+const rowHtml = buildExtRow(item, runningIdx, showDelete, isNewBranchInRegion ? 'ext-branch-sep-v145' : '');
+runningIdx++;
+return rowHtml;
+}).join('');
+return buildExtRegionHeaderHtmlV145(grp, colspan) + rowsHtml;
+}).join('');
+};
+const filteredDash = list.filter(x => !qDash || normalizeArabicText(x.clientName).includes(qDash) || normalizeArabicText(x.branchName).includes(qDash) || normalizeArabicText(resolveExternalOrderRegionV145(x.branchName)).includes(qDash));
 const dashStats = computeExternalRequestsBreakdown(filteredDash);
-if (tbody) tbody.innerHTML = filteredDash.map((x, i) => buildExtRow(x, i, false)).join('');
+if (tbody) tbody.innerHTML = filteredDash.length ? buildGroupedExtRowsHtmlV145(filteredDash, false, 9) : '';
 if (tfoot) tfoot.innerHTML = `<tr>
   <td colspan="2" class="py-2.5 px-2.5 text-right align-middle">الإجمالي</td>
   <td class="py-2 px-2 text-center align-middle text-teal-800 font-black text-xs">${dashStats.totalTrucks}</td>
@@ -14253,7 +14409,7 @@ return true;
 const pageStats = computeExternalRequestsBreakdown(filteredPage);
 if (pageBody) {
 pageBody.innerHTML = filteredPage.length
-? filteredPage.map((x, i) => buildExtRow(x, i, true)).join('')
+? buildGroupedExtRowsHtmlV145(filteredPage, true, 10)
 : `<tr><td colspan="10" class="py-8 text-center text-xs font-bold text-slate-400">لا توجد طلبات خارجية مطابقة للفلتر الحالي</td></tr>`;
 }
 if (pageFoot) {
@@ -16744,7 +16900,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v67.html / v144</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v68.html / v145</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -16808,7 +16964,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v144-20261231</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v145-20261231</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -16900,7 +17056,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v144-20261231';
+    const CURRENT_BUILD_ID = 'v145-20261231';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -29506,7 +29662,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v144-20261231';
+  const CURRENT_BUILD_V96 = 'v145-20261231';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -31592,7 +31748,7 @@ initV81SequentialWa();
   #mr-audit-modal tbody tr:nth-child(even) { background-color: #f8fafc; }
   #mr-audit-modal tbody tr:hover { background-color: #ecfdf5 !important; }
 </style>
-<script id="albassami-v144-manager-report-script">
+<script id="albassami-v145-manager-report-script">
 (function () {
   const MAX_CLOUD_YEST_JSON_BYTES = 320000;
 
@@ -37657,5 +37813,85 @@ table.intl-summary-tbl-v143 td.intl-notes-col-v143 {
   });
 })();
 </script>
+<style id="albassami-v145-ext-region-group-styles">
+#view-external table tbody tr.ext-region-hdr-v145,
+#sec-external table tbody tr.ext-region-hdr-v145 {
+  height: auto !important;
+  background-color: #edf2f7 !important;
+}
+#view-external table tbody tr.ext-region-hdr-v145 > td,
+#sec-external table tbody tr.ext-region-hdr-v145 > td {
+  background-color: #edf2f7 !important;
+  border-top: 1.5px solid #cbd5e1 !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  border-right: 3.5px solid #009e49 !important;
+  padding: 4px 9px !important;
+  text-align: right !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+}
+.ext-reg-bar-v145 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ext-reg-title-v145 {
+  font-size: 9.8px !important;
+  font-weight: 900 !important;
+  color: #0f172a !important;
+}
+.ext-reg-pill-dark {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background-color: #345773;
+  color: #ffffff;
+  font-size: 8.6px !important;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.ext-reg-pill-blue {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background-color: #dbeafe;
+  color: #1e3a8a;
+  border: 1px solid #bfdbfe;
+  font-size: 8.3px !important;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.ext-reg-pill-amber {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  font-size: 8.3px !important;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.ext-reg-pill-slate {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  font-size: 8.2px !important;
+  font-weight: 800;
+  line-height: 1.25;
+}
+#view-external table tbody tr.ext-branch-sep-v145 > td,
+#sec-external table tbody tr.ext-branch-sep-v145 > td {
+  border-top: 1.5px solid #cbd5e1 !important;
+}
+</style>
 </body>
 </html>
