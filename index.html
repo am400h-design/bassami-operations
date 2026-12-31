@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v145-20261231" />
+<meta name="albassami-build-id" content="v146-20261231" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -2804,7 +2804,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v145-20261231 — تجميع جدول الطلبات الخارجية (الشركات) بحسب المنطقة التابع لها الفرع وترتيب طلبات كل فرع تحت بعضها البعض مع المحافظة التامة على بقية الأكواد كما هي</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v146-20261231 — تطبيق تجميع الطلبات الخارجية بحسب المنطقة وترتيب طلبات كل فرع تحت بعضها داخل التقرير اليومي (الشاشة وPDF وورقة 4_الطلبات_الخارجية والورقة المرجعية في Excel) وداخل التقرير التنفيذي PDF، مع المحافظة التامة على بقية الأكواد كما هي</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -13064,16 +13064,44 @@ sheet.innerHTML = `
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                  ${(externalRows || []).length ? externalRows.map((x, idx) => `
-                    <tr class="pdf-keep-together">
-                      <td class="py-1.5 px-2.5 font-bold">${idx + 1}</td>
-                      <td class="py-1.5 px-2.5 text-right font-black text-slate-900">${x.clientName}</td>
-                      <td class="py-1.5 px-2 font-black text-teal-800">${x.truckCount}</td>
-                      <td class="py-1.5 px-2 font-bold">${x.truckType}</td>
-                      <td class="py-1.5 px-2 font-black text-slate-800">${x.branchName || '-'}</td>
-                      <td class="py-1.5 px-2.5 text-right text-slate-600 font-bold">${x.notes || '-'}</td>
-                    </tr>
-                  `).join('') : `<tr><td colspan="6" class="py-3 text-center font-bold text-slate-500">لا توجد طلبات خارجية مسجلة حالياً</td></tr>`}
+                  ${(externalRows || []).length ? (() => {
+                    const execExtGroups = groupAndSortExternalRowsV145(externalRows || []);
+                    let execExtSeq = 0;
+                    return execExtGroups.map(grp => {
+                      const gs = grp.stats;
+                      const gParts = [];
+                      if (gs.trailerTrucks > 0) gParts.push(`نقل سيارات: ${gs.trailerTrucks}`);
+                      if (gs.flatbedTrucks > 0) gParts.push(`سطحات كبيرة: ${gs.flatbedTrucks}`);
+                      const gOrdLbl = gs.totalOrdersCount > 0
+                        ? `${gs.totalOrdersCount} طلب نشط${gs.completedOrdersCount > 0 ? ` + ${gs.completedOrdersCount} مكتمل` : ''}`
+                        : `${gs.completedOrdersCount} طلب مكتمل`;
+                      const gHdr = `<tr class="pdf-keep-together" style="background:#edf2f7;border-top:1.5px solid #cbd5e1;border-bottom:1px solid #cbd5e1;">
+                        <td colspan="6" class="py-1.5 px-2.5 text-right font-black text-slate-900" style="border-right:3.5px solid #009e49;">
+                          <span>📍 ${grp.regionName}</span>
+                          <span style="display:inline-block;margin-right:6px;padding:1px 7px;border-radius:9999px;background:#345773;color:#ffffff;font-size:9px;font-weight:800;">إجمالي: ${gs.totalTrucks} شاحنة</span>
+                          ${gParts.length ? `<span style="display:inline-block;margin-right:5px;color:#0f766e;font-size:9px;font-weight:800;">(${gParts.join(' | ')})</span>` : ''}
+                          <span style="display:inline-block;margin-right:5px;color:#334155;font-size:9px;font-weight:700;">• ${grp.branchCount} ${grp.branchCount === 1 ? 'فرع' : 'فروع'} • ${gOrdLbl}</span>
+                        </td>
+                      </tr>`;
+                      let prevBrKey = null;
+                      const gRows = grp.items.map(x => {
+                        execExtSeq++;
+                        const bn = cleanCellStr(x?.branchName);
+                        const bKey = (!bn || bn === '-') ? '__none__' : normalizeBranchCanonicalKey(bn);
+                        const sepStyle = (prevBrKey !== null && bKey !== prevBrKey) ? ' style="border-top:1.5px solid #cbd5e1;"' : '';
+                        prevBrKey = bKey;
+                        return `<tr class="pdf-keep-together"${sepStyle}>
+                          <td class="py-1.5 px-2.5 font-bold">${execExtSeq}</td>
+                          <td class="py-1.5 px-2.5 text-right font-black text-slate-900">${x.clientName}</td>
+                          <td class="py-1.5 px-2 font-black text-teal-800">${x.truckCount}</td>
+                          <td class="py-1.5 px-2 font-bold">${x.truckType}</td>
+                          <td class="py-1.5 px-2 font-black text-slate-800">${x.branchName || '-'}</td>
+                          <td class="py-1.5 px-2.5 text-right text-slate-600 font-bold">${x.notes || '-'}</td>
+                        </tr>`;
+                      }).join('');
+                      return gHdr + gRows;
+                    }).join('');
+                  })() : `<tr><td colspan="6" class="py-3 text-center font-bold text-slate-500">لا توجد طلبات خارجية مسجلة حالياً</td></tr>`}
                 </tbody>
                 <tfoot>
                   <tr class="bg-teal-100 text-teal-950 font-black border-t-2 border-teal-300 pdf-keep-together">
@@ -16900,7 +16928,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v68.html / v145</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v69.html / v146</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -16964,7 +16992,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v145-20261231</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v146-20261231</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -17056,7 +17084,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v145-20261231';
+    const CURRENT_BUILD_ID = 'v146-20261231';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -29662,7 +29690,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v145-20261231';
+  const CURRENT_BUILD_V96 = 'v146-20261231';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -31748,7 +31776,7 @@ initV81SequentialWa();
   #mr-audit-modal tbody tr:nth-child(even) { background-color: #f8fafc; }
   #mr-audit-modal tbody tr:hover { background-color: #ecfdf5 !important; }
 </style>
-<script id="albassami-v145-manager-report-script">
+<script id="albassami-v146-manager-report-script">
 (function () {
   const MAX_CLOUD_YEST_JSON_BYTES = 320000;
 
@@ -32928,24 +32956,56 @@ initV81SequentialWa();
     const sum = comp.summary || {};
     const arr = Array.isArray(comp.arrivalRows) ? comp.arrivalRows : [];
     const extRowsAll = Array.isArray(comp.externalRows) ? comp.externalRows : [];
-    const extActive = extRowsAll
+    const extActiveRaw = extRowsAll
       .filter(x => !x.isCompleted && (Number(x.truckCount) || 0) > 0)
       .map(x => {
         const rem = Math.max(0, Number(x.truckCount) || 0);
         const orig = Math.max(rem, Number(x.originalCount) || rem);
         const exec = Math.max(0, Number(x.executedCount) || (orig - rem));
+        const brName = cleanCellStr(x.branchName) || '-';
+        const regName = (typeof resolveExternalOrderRegionV145 === 'function')
+          ? resolveExternalOrderRegionV145(brName)
+          : (typeof getRegionForBranch === 'function' ? getRegionForBranch(brName) : 'غير محدد');
         return {
           clientName: cleanCellStr(x.clientName) || '-',
           truckType: x.truckType === 'سطحات كبيرة' ? 'سطحات كبيرة' : 'نقل سيارات',
-          branchName: cleanCellStr(x.branchName) || '-',
+          region: regName,
+          branchName: brName,
           requestDate: cleanCellStr(x.requestDate) || '-',
+          requestTime: cleanCellStr(x.requestTime) || '',
+          truckCount: rem,
+          isCompleted: false,
           originalCount: orig,
           executedCount: exec,
           remainingCount: rem,
           notes: cleanCellStr(x.notes) || ''
         };
-      })
-      .sort((a, b) => (b.remainingCount - a.remainingCount) || String(a.branchName).localeCompare(String(b.branchName), 'ar'));
+      });
+    const extGroups = (typeof groupAndSortExternalRowsV145 === 'function')
+      ? groupAndSortExternalRowsV145(extActiveRaw)
+      : (() => {
+          const sorted = [...extActiveRaw].sort((a, b) => String(a.branchName).localeCompare(String(b.branchName), 'ar'));
+          const brSet = new Set(sorted.map(it => it.branchName));
+          return sorted.length ? [{
+            regionName: 'الطلبات الخارجية',
+            items: sorted,
+            branchCount: brSet.size,
+            stats: {
+              totalOrdersCount: sorted.length,
+              completedOrdersCount: 0,
+              totalTrucks: sorted.reduce((s, it) => s + it.remainingCount, 0),
+              trailerTrucks: sorted.filter(it => it.truckType !== 'سطحات كبيرة').reduce((s, it) => s + it.remainingCount, 0),
+              flatbedTrucks: sorted.filter(it => it.truckType === 'سطحات كبيرة').reduce((s, it) => s + it.remainingCount, 0)
+            }
+          }] : [];
+        })();
+    const extActive = [];
+    extGroups.forEach(grp => {
+      grp.items.forEach(it => {
+        it.region = grp.regionName;
+        extActive.push(it);
+      });
+    });
     const extTrailers = extActive.filter(x => x.truckType !== 'سطحات كبيرة').reduce((s, x) => s + x.remainingCount, 0);
     const extFlatbeds = extActive.filter(x => x.truckType === 'سطحات كبيرة').reduce((s, x) => s + x.remainingCount, 0);
     const extTotalOriginal = extActive.reduce((s, x) => s + x.originalCount, 0);
@@ -33770,7 +33830,7 @@ initV81SequentialWa();
     ];
 
     return {
-      mr, sum, arr, extActive, extTrailers, extFlatbeds, extTotalOriginal, extTotalExecuted,
+      mr, sum, arr, extActive, extGroups, extTrailers, extFlatbeds, extTotalOriginal, extTotalExecuted,
       totalTrCarsDemand, totalFlCarsDemand,
       latestCreatedYmd, localBranches, activeBranches: enrichedBranches,
       surplusBranchesLocal, excludedBorderBranches, coveragePlan: coverage.planRows,
@@ -34884,18 +34944,48 @@ initV81SequentialWa();
     const extBody = document.getElementById('mr-external-tbody');
     const extFoot = document.getElementById('mr-external-tfoot');
     if (extBody) {
-      extBody.innerHTML = snap.extActive.length ? snap.extActive.map((e, i) => `
-        <tr class="text-center">
-          <td class="py-2 px-2 font-semibold text-slate-500">${i + 1}</td>
-          <td class="py-2 px-2.5 text-right font-bold text-slate-900">${escV123(e.clientName)}</td>
-          <td class="py-2 px-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[9.8px] font-bold ${e.truckType === 'سطحات كبيرة' ? 'bg-amber-100 text-amber-950' : 'bg-blue-100 text-blue-950'}">${escV123(e.truckType)}</span></td>
-          <td class="py-2 px-2 font-semibold text-slate-800 whitespace-nowrap">${escV123(e.branchName)}</td>
-          <td class="py-2 px-2 font-medium text-slate-700 whitespace-nowrap" dir="ltr">${escV123(e.requestDate)}</td>
-          <td class="py-2 px-2 font-semibold bg-slate-50">${mrAuditLinkV133(e.originalCount, 'ext_row', i)}</td>
-          <td class="py-2 px-2 font-semibold text-emerald-800 bg-emerald-50/45">${mrAuditLinkV133(e.executedCount, 'ext_row', i)}</td>
-          <td class="py-2 px-2 font-bold text-teal-900 bg-teal-50/60 text-[11.5px]">${mrAuditLinkV133(e.remainingCount, 'ext_row', i)}</td>
-          <td class="py-2 px-2.5 text-right font-medium text-slate-700">${e.notes ? escV123(e.notes) : '<span class="text-slate-400">—</span>'}</td>
-        </tr>`).join('') : `<tr><td colspan="9" class="py-5 text-center font-medium text-slate-500">لا توجد طلبات خارجية نشطة حالياً</td></tr>`;
+      const mrExtGroups = Array.isArray(snap.extGroups) ? snap.extGroups : [];
+      if (snap.extActive.length && mrExtGroups.length) {
+        let mrExtIdx = 0;
+        extBody.innerHTML = mrExtGroups.map(grp => {
+          const st = grp.stats || {};
+          const typePills = [];
+          if ((st.trailerTrucks || 0) > 0) typePills.push(`<span class="ext-reg-pill-blue">نقل سيارات: ${st.trailerTrucks}</span>`);
+          if ((st.flatbedTrucks || 0) > 0) typePills.push(`<span class="ext-reg-pill-amber">سطحات كبيرة: ${st.flatbedTrucks}</span>`);
+          const gHdr = `<tr class="mr-ext-region-hdr-v146">
+            <td colspan="9" class="text-right">
+              <div class="ext-reg-bar-v145">
+                <span class="ext-reg-title-v145">📍 ${escV123(grp.regionName)}</span>
+                <span class="ext-reg-pill-dark">إجمالي: ${st.totalTrucks || 0} شاحنة</span>
+                ${typePills.join('')}
+                <span class="ext-reg-pill-slate">${grp.branchCount} ${grp.branchCount === 1 ? 'فرع' : 'فروع'} • ${grp.items.length} طلب نشط</span>
+              </div>
+            </td>
+          </tr>`;
+          let prevBrKey = null;
+          const gRows = grp.items.map(e => {
+            const curIdx = mrExtIdx++;
+            const bn = cleanCellStr(e.branchName);
+            const bKey = (!bn || bn === '-') ? '__none__' : normalizeBranchCanonicalKey(bn);
+            const sepCls = (prevBrKey !== null && bKey !== prevBrKey) ? ' mr-ext-branch-sep-v146' : '';
+            prevBrKey = bKey;
+            return `<tr class="text-center${sepCls}">
+              <td class="py-2 px-2 font-semibold text-slate-500">${curIdx + 1}</td>
+              <td class="py-2 px-2.5 text-right font-bold text-slate-900">${escV123(e.clientName)}</td>
+              <td class="py-2 px-2 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[9.8px] font-bold ${e.truckType === 'سطحات كبيرة' ? 'bg-amber-100 text-amber-950' : 'bg-blue-100 text-blue-950'}">${escV123(e.truckType)}</span></td>
+              <td class="py-2 px-2 font-semibold text-slate-800 whitespace-nowrap">${escV123(e.branchName)}</td>
+              <td class="py-2 px-2 font-medium text-slate-700 whitespace-nowrap" dir="ltr">${escV123(e.requestDate)}</td>
+              <td class="py-2 px-2 font-semibold bg-slate-50">${mrAuditLinkV133(e.originalCount, 'ext_row', curIdx)}</td>
+              <td class="py-2 px-2 font-semibold text-emerald-800 bg-emerald-50/45">${mrAuditLinkV133(e.executedCount, 'ext_row', curIdx)}</td>
+              <td class="py-2 px-2 font-bold text-teal-900 bg-teal-50/60 text-[11.5px]">${mrAuditLinkV133(e.remainingCount, 'ext_row', curIdx)}</td>
+              <td class="py-2 px-2.5 text-right font-medium text-slate-700">${e.notes ? escV123(e.notes) : '<span class="text-slate-400">—</span>'}</td>
+            </tr>`;
+          }).join('');
+          return gHdr + gRows;
+        }).join('');
+      } else {
+        extBody.innerHTML = `<tr><td colspan="9" class="py-5 text-center font-medium text-slate-500">لا توجد طلبات خارجية نشطة حالياً</td></tr>`;
+      }
     }
     if (extFoot) {
       extFoot.innerHTML = `<tr class="text-center">
@@ -35682,13 +35772,25 @@ initV81SequentialWa();
     const portLastR = 4 + portRows.length;
     const portTotR = portLastR + 1;
 
-    const extRows = (snap.extActive || []).length ? snap.extActive : [{
-      clientName: 'لا توجد طلبات خارجية نشطة', truckType: 'نقل سيارات', branchName: '—', requestDate: '-', originalCount: 0, executedCount: 0, remainingCount: 0, notes: '—'
+    const extHasData = Boolean((snap.extActive || []).length);
+    const extGroupsXlsx = (extHasData && Array.isArray(snap.extGroups) && snap.extGroups.length)
+      ? snap.extGroups
+      : (extHasData && typeof groupAndSortExternalRowsV145 === 'function' ? groupAndSortExternalRowsV145(snap.extActive) : []);
+    const extRows = extHasData ? snap.extActive : [{
+      clientName: 'لا توجد طلبات خارجية نشطة', truckType: 'نقل سيارات', region: '—', branchName: '—', requestDate: '-', originalCount: 0, executedCount: 0, remainingCount: 0, notes: '—'
     }];
     const extLastR = 4 + extRows.length;
     const extTotR = extLastR + 1;
     const extTrR = extLastR + 2;
     const extFlR = extLastR + 3;
+    const extRegList = extHasData
+      ? (extGroupsXlsx.length ? extGroupsXlsx.map(g => g.regionName) : Array.from(new Set(extRows.map(e => e.region || 'غير محدد'))))
+      : ['—'];
+    const extRegTitleR = extFlR + 2;
+    const extRegHdrR = extRegTitleR + 1;
+    const extRegStartR = extRegHdrR + 1;
+    const extRegLastR = extRegStartR - 1 + extRegList.length;
+    const extRegTotR = extRegLastR + 1;
 
     const surRows = (snap.surplusBranchesLocal || []).length ? snap.surplusBranchesLocal : [{
       name: 'لا يوجد فائض محلي', region: '—', surplusTrailers: 0, surplusFlatbeds: 0
@@ -35779,7 +35881,7 @@ initV81SequentialWa();
 
     kpiCard(8, 1, 3, 'الفائض المحلي (باستبعاد المنافذ)', `${surS}!F${surTotR}`, 43,
       `نقل: +${totalSurT} | سطحات: +${totalSurF} (${(snap.surplusBranchesLocal || []).length} فرع/مجموعة)`);
-    kpiCard(8, 4, 6, 'الطلبات الخارجية المتبقية (شاحنة)', `${extS}!H${extTotR}`, 44,
+    kpiCard(8, 4, 6, 'الطلبات الخارجية المتبقية (شاحنة)', `${extS}!I${extTotR}`, 44,
       `${(snap.extActive || []).length} طلب: نقل ${snap.extTrailers || 0} | سطحات ${snap.extFlatbeds || 0} (المنفّذ ${snap.extTotalExecuted || 0})`);
     kpiCard(8, 7, 10, 'الأسطول الدولي', `${portS}!D${portTotR}`, 45,
       `${(snap.portsList || []).length} بيان (نقل: ${sum.intlTrailers || 0} | سطحات: ${sum.intlFlatbeds || 0})`);
@@ -35855,7 +35957,7 @@ initV81SequentialWa();
       ['1_موازنة_الطلب_والقدرة', 'جدول الموازنة الشامل (الطلبات المؤكدة، قاعدة الكبستي، الوصولات اليوم، الصافي)', `${allBr.length} فرعاً/مجموعة`],
       ['2_المسارات_النشطة', 'أبرز المسارات النشطة والطلب المؤكد والمغادرات والوصولات المتوقعة اليوم + رسم', `${(snap.topRoutes || []).length} مساراً`],
       ['الدولي', 'بيانات النقل الدولي وحالة التأخير وملخص الدول والملاحظات', `${(snap.portsList || []).length} بيان`],
-      ['4_الطلبات_الخارجية', 'متابعة عقود الشركات (أصلي / منفّذ / متبقي / عمر الطلب) + رسم', `${(snap.extActive || []).length} طلباً`],
+      ['4_الطلبات_الخارجية', 'متابعة عقود الشركات مجمّعة بالمنطقة والفرع (أصلي / منفّذ / متبقي / عمر الطلب) + رسم', `${(snap.extActive || []).length} طلباً`],
       ['5_الفائض_وتغطية_العجز', 'الفروع المحلية ذات الفائض وخطة تغطية العجز مع قائمة حالة التنفيذ', `${(snap.surplusBranchesLocal || []).length} + ${(snap.coveragePlan || []).length} سطراً`],
       ['6_إعادة_التمركز_الفارغ', 'الشاحنات الفارغة المخصّصة بعدد العجز الفعلي فقط دون تكرار زائد', `${repList.length} شاحنة`],
       ['7_التوقفات_والصيانة', 'القيود والتوقفات والبدائل + تفصيل شاحنات الورش الحالية', `${(snap.autoConstraints || []).length} + ${maintRows.length} بنداً`],
@@ -36092,55 +36194,84 @@ initV81SequentialWa();
     });
 
     // -------------------------------------------------------------------
-    // الورقة 5: 4_الطلبات_الخارجية (13 عموداً A:M)
+    // الورقة 5: 4_الطلبات_الخارجية (14 عموداً A:N — مجمّعة بالمنطقة ومرتبة حسب الفرع مع ملخص حي للمناطق)
     // -------------------------------------------------------------------
     const s4 = createSheetBuilderV130({
-      tabColor: '1D6F72', freeze: 'C5', autoFilter: `A4:M${extLastR}`, hasDrawing: true,
-      colWidths: [5, 28, 13, 18, 13, 12, 10, 10, 12, 13, 30, 16, 16]
+      tabColor: '1D6F72', freeze: 'C5', autoFilter: `A4:N${extLastR}`, hasDrawing: true,
+      colWidths: [5, 28, 13, 17, 18, 13, 12, 10, 10, 12, 13, 30, 16, 14]
     });
     s4.setRowH(1, 30); s4.setRowH(2, 20); s4.setRowH(3, 6); s4.setRowH(4, 34);
-    s4.put(1, 1, `رابعاً: متابعة الطلبات الخارجية (الشركات) — خطة يوم ${planDate}`, 1, 's'); s4.mergeRange(1, 1, 1, 13, 1);
-    s4.put(2, 1, `المصدر: لوحة البسامي — إجمالي ${(snap.extActive || []).length} طلب نشط (${extTotRem} شاحنة متبقية) | جميع الطلبات مؤكدة`, 2, 's'); s4.mergeRange(2, 1, 2, 13, 2);
+    s4.put(1, 1, `رابعاً: متابعة الطلبات الخارجية (الشركات) — خطة يوم ${planDate}`, 1, 's'); s4.mergeRange(1, 1, 1, 14, 1);
+    s4.put(2, 1, `المصدر: لوحة البسامي — مجمّعة بحسب المنطقة ومرتبة حسب الفرع — إجمالي ${(snap.extActive || []).length} طلب نشط (${extTotRem} شاحنة متبقية) | جميع الطلبات مؤكدة`, 2, 's'); s4.mergeRange(2, 1, 2, 14, 2);
 
-    ['#', 'اسم العميل', 'نوع الشاحنة', 'الفرع المخصص', 'تاريخ الطلب', 'العدد الأصلي', 'المنفّذ', 'المتبقي', 'نسبة الإنجاز', `عمر الطلب\n(يوم حتى ${prevDDMM})`, 'الوجهة / الملاحظات', 'حالة التنفيذ', 'حالة التأكيد']
-      .forEach((h, i) => s4.put(4, i + 1, h, i === 12 ? 10 : 9, 's'));
+    ['#', 'اسم العميل', 'نوع الشاحنة', 'المنطقة', 'الفرع المخصص', 'تاريخ الطلب', 'العدد الأصلي', 'المنفّذ', 'المتبقي', 'نسبة الإنجاز', `عمر الطلب\n(يوم حتى ${prevDDMM})`, 'الوجهة / الملاحظات', 'حالة التنفيذ', 'حالة التأكيد']
+      .forEach((h, i) => s4.put(4, i + 1, h, i === 13 ? 10 : 9, 's'));
     extRows.forEach((e, idx) => {
       const r = 5 + idx;
       const z = idx % 2 === 1;
+      const regTxt = e.region || (typeof resolveExternalOrderRegionV145 === 'function' ? resolveExternalOrderRegionV145(e.branchName) : 'غير محدد');
       s4.setRowH(r, 24);
       s4.put(r, 1, idx + 1, z ? 14 : 13, 'n');
       s4.put(r, 2, e.clientName, z ? 18 : 17, 's');
       s4.put(r, 3, e.truckType, z ? 14 : 13, 's');
-      s4.put(r, 4, e.branchName, z ? 14 : 13, 's');
-      s4.putDate(r, 5, e.requestDate, z ? 33 : 32);
-      s4.put(r, 6, Number(e.originalCount) || 0, z ? 16 : 15, 'n');
-      s4.put(r, 7, Number(e.executedCount) || 0, z ? 16 : 15, 'n');
-      s4.putFormula(r, 8, `F${r}-G${r}`, z ? 20 : 19);
-      s4.putFormula(r, 9, `IFERROR(G${r}/F${r},0)`, z ? 35 : 34);
-      s4.putFormula(r, 10, `IF(ISNUMBER(E${r}),MAX(0,DATE(${planY},${planM},${planD})-E${r}),"—")`, z ? 16 : 15);
-      s4.put(r, 11, e.notes || '—', z ? 12 : 11, 's');
-      s4.putFormula(r, 12, `IF(H${r}=0,"مكتمل",IF(AND(ISNUMBER(J${r}),J${r}>=14),"متأخر (≥14 يوم)",IF(G${r}>0,"قيد التنفيذ","جديد / لم يبدأ")))`, z ? 14 : 13, true);
-      s4.put(r, 13, 'مؤكد', 23, 's');
+      s4.put(r, 4, regTxt, z ? 18 : 17, 's');
+      s4.put(r, 5, e.branchName, z ? 49 : 48, 's');
+      s4.putDate(r, 6, e.requestDate, z ? 33 : 32);
+      s4.put(r, 7, Number(e.originalCount) || 0, z ? 16 : 15, 'n');
+      s4.put(r, 8, Number(e.executedCount) || 0, z ? 16 : 15, 'n');
+      s4.putFormula(r, 9, `G${r}-H${r}`, z ? 20 : 19);
+      s4.putFormula(r, 10, `IFERROR(H${r}/G${r},0)`, z ? 35 : 34);
+      s4.putFormula(r, 11, `IF(ISNUMBER(F${r}),MAX(0,DATE(${planY},${planM},${planD})-F${r}),"—")`, z ? 16 : 15);
+      s4.put(r, 12, e.notes || '—', z ? 12 : 11, 's');
+      s4.putFormula(r, 13, `IF(I${r}=0,"مكتمل",IF(AND(ISNUMBER(K${r}),K${r}>=14),"متأخر (≥14 يوم)",IF(H${r}>0,"قيد التنفيذ","جديد / لم يبدأ")))`, z ? 14 : 13, true);
+      s4.put(r, 14, 'مؤكد', 23, 's');
     });
     s4.setRowH(extTotR, 24); s4.setRowH(extTrR, 21); s4.setRowH(extFlR, 21);
-    s4.put(extTotR, 1, `الإجمالي الكلي للطلبات الخارجية (${(snap.extActive || []).length} طلباً)`, 25, 's'); s4.mergeRange(extTotR, 1, extTotR, 5, 25);
-    s4.putFormula(extTotR, 6, `SUM(F5:F${extLastR})`, 26);
+    s4.put(extTotR, 1, `الإجمالي الكلي للطلبات الخارجية (${(snap.extActive || []).length} طلباً)`, 25, 's'); s4.mergeRange(extTotR, 1, extTotR, 6, 25);
     s4.putFormula(extTotR, 7, `SUM(G5:G${extLastR})`, 26);
     s4.putFormula(extTotR, 8, `SUM(H5:H${extLastR})`, 26);
-    s4.putFormula(extTotR, 9, `IFERROR(G${extTotR}/F${extTotR},0)`, 36);
-    [10,11,12,13].forEach(c => s4.put(extTotR, c, '', 25, 'b'));
+    s4.putFormula(extTotR, 9, `SUM(I5:I${extLastR})`, 26);
+    s4.putFormula(extTotR, 10, `IFERROR(H${extTotR}/G${extTotR},0)`, 36);
+    [11,12,13,14].forEach(c => s4.put(extTotR, c, '', 25, 'b'));
 
     const putExtSub = (rr, lbl, typeStr) => {
-      s4.put(rr, 1, lbl, 28, 's'); s4.mergeRange(rr, 1, rr, 5, 28);
-      s4.putFormula(rr, 6, `SUMIFS(F5:F${extLastR},C5:C${extLastR},"${typeStr}")`, 29);
+      s4.put(rr, 1, lbl, 28, 's'); s4.mergeRange(rr, 1, rr, 6, 28);
       s4.putFormula(rr, 7, `SUMIFS(G5:G${extLastR},C5:C${extLastR},"${typeStr}")`, 29);
       s4.putFormula(rr, 8, `SUMIFS(H5:H${extLastR},C5:C${extLastR},"${typeStr}")`, 29);
-      s4.putFormula(rr, 9, `IFERROR(G${rr}/F${rr},0)`, 36);
-      [10,11,12,13].forEach(c => s4.put(rr, c, '', 28, 'b'));
+      s4.putFormula(rr, 9, `SUMIFS(I5:I${extLastR},C5:C${extLastR},"${typeStr}")`, 29);
+      s4.putFormula(rr, 10, `IFERROR(H${rr}/G${rr},0)`, 36);
+      [11,12,13,14].forEach(c => s4.put(rr, c, '', 28, 'b'));
     };
     putExtSub(extTrR, 'تفصيل حسب النوع: نقل سيارات', 'نقل سيارات');
     putExtSub(extFlR, 'تفصيل حسب النوع: سطحات كبيرة', 'سطحات كبيرة');
-    s4.addCf(`J5:J${extLastR}`, [{ op: 'greaterThanOrEqual', dxf: 0, f: ['14'] }]);
+
+    // ملخص حي بمعادلات SUMIFS / COUNTIF لكل منطقة أسفل الجدول دون المساس بفلتر البيانات
+    s4.setRowH(extRegTitleR, 24); s4.setRowH(extRegHdrR, 28);
+    s4.put(extRegTitleR, 1, 'تفصيل الطلبات الخارجية حسب المنطقة (معادلات حية)', 7, 's'); s4.mergeRange(extRegTitleR, 1, extRegTitleR, 9, 7);
+    s4.put(extRegHdrR, 1, 'المنطقة', 9, 's'); s4.mergeRange(extRegHdrR, 1, extRegHdrR, 2, 9);
+    ['عدد الطلبات', 'العدد الأصلي', 'المنفّذ', 'المتبقي', 'نقل سيارات', 'سطحات كبيرة', 'نسبة الإنجاز']
+      .forEach((h, i) => s4.put(extRegHdrR, 3 + i, h, 9, 's'));
+    extRegList.forEach((rn, rIdx) => {
+      const rr = extRegStartR + rIdx;
+      const z = rIdx % 2 === 1;
+      s4.setRowH(rr, 22);
+      s4.put(rr, 1, rn, z ? 18 : 17, 's'); s4.mergeRange(rr, 1, rr, 2, z ? 18 : 17);
+      s4.putFormula(rr, 3, `COUNTIF($D$5:$D$${extLastR},A${rr})`, z ? 16 : 15);
+      s4.putFormula(rr, 4, `SUMIFS($G$5:$G$${extLastR},$D$5:$D$${extLastR},A${rr})`, z ? 16 : 15);
+      s4.putFormula(rr, 5, `SUMIFS($H$5:$H$${extLastR},$D$5:$D$${extLastR},A${rr})`, z ? 16 : 15);
+      s4.putFormula(rr, 6, `SUMIFS($I$5:$I$${extLastR},$D$5:$D$${extLastR},A${rr})`, z ? 20 : 19);
+      s4.putFormula(rr, 7, `SUMIFS($I$5:$I$${extLastR},$D$5:$D$${extLastR},A${rr},$C$5:$C$${extLastR},"نقل سيارات")`, z ? 16 : 15);
+      s4.putFormula(rr, 8, `SUMIFS($I$5:$I$${extLastR},$D$5:$D$${extLastR},A${rr},$C$5:$C$${extLastR},"سطحات كبيرة")`, z ? 16 : 15);
+      s4.putFormula(rr, 9, `IFERROR(E${rr}/D${rr},0)`, z ? 35 : 34);
+    });
+    s4.setRowH(extRegTotR, 24);
+    s4.put(extRegTotR, 1, 'الإجمالي (كافة المناطق)', 25, 's'); s4.mergeRange(extRegTotR, 1, extRegTotR, 2, 25);
+    for (let c = 3; c <= 8; c++) {
+      const cl = colLtrV130(c);
+      s4.putFormula(extRegTotR, c, `SUM(${cl}${extRegStartR}:${cl}${extRegLastR})`, 26);
+    }
+    s4.putFormula(extRegTotR, 9, `IFERROR(E${extRegTotR}/D${extRegTotR},0)`, 36);
+    s4.addCf(`K5:K${extLastR}`, [{ op: 'greaterThanOrEqual', dxf: 0, f: ['14'] }]);
 
     // -------------------------------------------------------------------
     // الورقة 6: 5_الفائض_وتغطية_العجز (9 أعمدة A:I)
@@ -36552,20 +36683,49 @@ initV81SequentialWa();
     s10.put(extRefTitleR + 1, 3, 'الفرع', 9, 's'); s10.put(extRefTitleR + 1, 4, 'نوع الشاحنة', 9, 's');
     s10.put(extRefTitleR + 1, 5, 'المتبقي', 9, 's'); s10.put(extRefTitleR + 1, 6, 'الوجهة / ملاحظات', 9, 's'); s10.mergeRange(extRefTitleR + 1, 6, extRefTitleR + 1, 10, 9);
     const eRefStart = extRefTitleR + 2;
-    extRows.forEach((e, idx) => {
-      const r = eRefStart + idx;
-      const z = idx % 2 === 1;
-      s10.setRowH(r, 20);
-      s10.put(r, 1, idx + 1, z ? 14 : 13, 'n');
-      s10.put(r, 2, e.clientName, z ? 12 : 11, 's');
-      s10.put(r, 3, e.branchName, z ? 14 : 13, 's');
-      s10.put(r, 4, e.truckType, z ? 14 : 13, 's');
-      s10.put(r, 5, Number(e.remainingCount) || 0, z ? 16 : 15, 'n');
-      s10.put(r, 6, e.notes || '—', z ? 12 : 11, 's'); s10.mergeRange(r, 6, r, 10, z ? 12 : 11);
-    });
-    const eRefTotR = eRefStart + extRows.length;
+    let eRefCurR = eRefStart;
+    const eRefSumRanges = [];
+    if (extHasData && extGroupsXlsx.length) {
+      let eRefSeq = 0;
+      extGroupsXlsx.forEach(grp => {
+        const gs = grp.stats || {};
+        const regLbl = `📍 ${grp.regionName} — إجمالي: ${gs.totalTrucks || 0} شاحنة (${grp.branchCount} ${grp.branchCount === 1 ? 'فرع' : 'فروع'} • نقل سيارات: ${gs.trailerTrucks || 0} | سطحات كبيرة: ${gs.flatbedTrucks || 0})`;
+        s10.setRowH(eRefCurR, 21);
+        s10.put(eRefCurR, 1, regLbl, 3, 's'); s10.mergeRange(eRefCurR, 1, eRefCurR, 10, 3);
+        eRefCurR++;
+        const grpStartR = eRefCurR;
+        grp.items.forEach((e, idxInGrp) => {
+          eRefSeq++;
+          const z = idxInGrp % 2 === 1;
+          s10.setRowH(eRefCurR, 20);
+          s10.put(eRefCurR, 1, eRefSeq, z ? 14 : 13, 'n');
+          s10.put(eRefCurR, 2, e.clientName, z ? 12 : 11, 's');
+          s10.put(eRefCurR, 3, e.branchName, z ? 14 : 13, 's');
+          s10.put(eRefCurR, 4, e.truckType, z ? 14 : 13, 's');
+          s10.put(eRefCurR, 5, Number(e.remainingCount) || 0, z ? 16 : 15, 'n');
+          s10.put(eRefCurR, 6, e.notes || '—', z ? 12 : 11, 's'); s10.mergeRange(eRefCurR, 6, eRefCurR, 10, z ? 12 : 11);
+          eRefCurR++;
+        });
+        if (eRefCurR > grpStartR) eRefSumRanges.push(`E${grpStartR}:E${eRefCurR - 1}`);
+      });
+    } else {
+      extRows.forEach((e, idx) => {
+        const z = idx % 2 === 1;
+        s10.setRowH(eRefCurR, 20);
+        s10.put(eRefCurR, 1, idx + 1, z ? 14 : 13, 'n');
+        s10.put(eRefCurR, 2, e.clientName, z ? 12 : 11, 's');
+        s10.put(eRefCurR, 3, e.branchName, z ? 14 : 13, 's');
+        s10.put(eRefCurR, 4, e.truckType, z ? 14 : 13, 's');
+        s10.put(eRefCurR, 5, Number(e.remainingCount) || 0, z ? 16 : 15, 'n');
+        s10.put(eRefCurR, 6, e.notes || '—', z ? 12 : 11, 's'); s10.mergeRange(eRefCurR, 6, eRefCurR, 10, z ? 12 : 11);
+        eRefCurR++;
+      });
+      eRefSumRanges.push(`E${eRefStart}:E${eRefCurR - 1}`);
+    }
+    const eRefTotR = eRefCurR;
+    s10.setRowH(eRefTotR, 24);
     s10.put(eRefTotR, 1, 'إجمالي الطلبات الخارجية المتبقية', 25, 's'); s10.mergeRange(eRefTotR, 1, eRefTotR, 4, 25);
-    s10.putFormula(eRefTotR, 5, `SUM(E${eRefStart}:E${eRefTotR - 1})`, 26);
+    s10.putFormula(eRefTotR, 5, `SUM(${eRefSumRanges.join(',')})`, 26);
     [6,7,8,9,10].forEach(c => s10.put(eRefTotR, c, '', 25, 'b'));
 
     const allRefTitleR = eRefTotR + 2;
@@ -36697,7 +36857,7 @@ initV81SequentialWa();
     entries.push({
       name: 'xl/charts/chart4.xml',
       data: chartBarXmlV130('المتبقي من الطلبات الخارجية (شاحنة) حسب العميل', 'bar', [
-        { nameRef: `'4_الطلبات_الخارجية'!$H$4`, catRef: `'4_الطلبات_الخارجية'!$B$5:$B$${extLastR}`, valRef: `'4_الطلبات_الخارجية'!$H$5:$H$${extLastR}`, color: '1D6F72' }
+        { nameRef: `'4_الطلبات_الخارجية'!$I$4`, catRef: `'4_الطلبات_الخارجية'!$B$5:$B$${extLastR}`, valRef: `'4_الطلبات_الخارجية'!$I$5:$I$${extLastR}`, color: '1D6F72' }
       ], 'شاحنة')
     });
 
@@ -36731,7 +36891,7 @@ initV81SequentialWa();
 
     entries.push({
       name: 'xl/drawings/drawing3.xml',
-      data: drawingXmlV130([{ col: 1, row: extFlR + 1, cx: 8640000, cy: 3960000 }])
+      data: drawingXmlV130([{ col: 1, row: extRegTotR + 2, cx: 8640000, cy: 3960000 }])
     });
     entries.push({
       name: 'xl/drawings/_rels/drawing3.xml.rels',
@@ -36822,18 +36982,38 @@ initV81SequentialWa();
       <td class="r">${escV123(g.reportNotes || 'لا توجد ملاحظة مسجلة')}</td>
     </tr>`).join('');
 
-    const extHtml = snap.extActive.length
-      ? snap.extActive.map((e, i) => `<tr>
-          <td>${i + 1}</td>
-          <td class="r"><strong>${escV123(e.clientName)}</strong></td>
-          <td class="nw">${escV123(e.truckType)}</td>
-          <td class="nw">${escV123(e.branchName)}</td>
-          <td dir="ltr" class="nw">${escV123(e.requestDate)}</td>
-          <td>${e.originalCount}</td>
-          <td>${e.executedCount}</td>
-          <td class="pos"><strong>${e.remainingCount}</strong></td>
-          <td class="r">${escV123(e.notes || '—')}</td>
-        </tr>`).join('') + `<tr class="tot-row"><td colspan="5" class="r">الإجمالي (${snap.extActive.length} طلب) — نقل سيارات: ${snap.extTrailers} | سطحات كبيرة: ${snap.extFlatbeds}</td><td>${snap.extTotalOriginal}</td><td>${snap.extTotalExecuted}</td><td>${snap.extTrailers + snap.extFlatbeds}</td><td></td></tr>`
+    const mrPdfExtGroups = Array.isArray(snap.extGroups) ? snap.extGroups : [];
+    const extHtml = (snap.extActive.length && mrPdfExtGroups.length)
+      ? (() => {
+          let pdfSeq = 0;
+          return mrPdfExtGroups.map(grp => {
+            const gs = grp.stats || {};
+            const gTypeParts = [];
+            if ((gs.trailerTrucks || 0) > 0) gTypeParts.push(`نقل سيارات: ${gs.trailerTrucks}`);
+            if ((gs.flatbedTrucks || 0) > 0) gTypeParts.push(`سطحات كبيرة: ${gs.flatbedTrucks}`);
+            const gHdr = `<tr class="mr-ext-reg-pdf"><td colspan="9" class="r">📍 ${escV123(grp.regionName)} &nbsp;<span class="reg-pill">إجمالي: ${gs.totalTrucks || 0} شاحنة</span>${gTypeParts.length ? ` &nbsp;<span class="reg-sub">(${gTypeParts.join(' | ')})</span>` : ''} &nbsp;<span class="reg-sub">• ${grp.branchCount} ${grp.branchCount === 1 ? 'فرع' : 'فروع'} • ${grp.items.length} طلب نشط</span></td></tr>`;
+            let prevBrKey = null;
+            const gRows = grp.items.map(e => {
+              pdfSeq++;
+              const bn = cleanCellStr(e.branchName);
+              const bKey = (!bn || bn === '-') ? '__none__' : normalizeBranchCanonicalKey(bn);
+              const sepCls = (prevBrKey !== null && bKey !== prevBrKey) ? ' class="mr-ext-branch-sep-pdf"' : '';
+              prevBrKey = bKey;
+              return `<tr${sepCls}>
+                <td>${pdfSeq}</td>
+                <td class="r"><strong>${escV123(e.clientName)}</strong></td>
+                <td class="nw">${escV123(e.truckType)}</td>
+                <td class="nw">${escV123(e.branchName)}</td>
+                <td dir="ltr" class="nw">${escV123(e.requestDate)}</td>
+                <td>${e.originalCount}</td>
+                <td>${e.executedCount}</td>
+                <td class="pos"><strong>${e.remainingCount}</strong></td>
+                <td class="r">${escV123(e.notes || '—')}</td>
+              </tr>`;
+            }).join('');
+            return gHdr + gRows;
+          }).join('') + `<tr class="tot-row"><td colspan="5" class="r">الإجمالي (${snap.extActive.length} طلب) — نقل سيارات: ${snap.extTrailers} | سطحات كبيرة: ${snap.extFlatbeds}</td><td>${snap.extTotalOriginal}</td><td>${snap.extTotalExecuted}</td><td>${snap.extTrailers + snap.extFlatbeds}</td><td></td></tr>`;
+        })()
       : `<tr><td colspan="9">لا توجد طلبات خارجية نشطة حالياً</td></tr>`;
 
     const surHtml = snap.surplusBranchesLocal.length
@@ -37160,6 +37340,31 @@ initV81SequentialWa();
     color: #475569;
     font-weight: 500;
   }
+  .mr-ext-reg-pdf, .mr-ext-reg-pdf td {
+    background: #edf2f7 !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    font-size: 7.8pt !important;
+    border-top: 1.2pt solid #cbd5e1 !important;
+    border-bottom: 0.9pt solid #cbd5e1 !important;
+    padding: 3.5pt 6pt !important;
+  }
+  .mr-ext-reg-pdf td { border-right: 3pt solid #009e49 !important; }
+  .mr-ext-reg-pdf .reg-pill {
+    display: inline-block;
+    padding: 0.5pt 6pt;
+    border-radius: 99px;
+    background: #345773;
+    color: #ffffff;
+    font-size: 6.9pt;
+    font-weight: 700;
+  }
+  .mr-ext-reg-pdf .reg-sub {
+    color: #334155;
+    font-size: 6.9pt;
+    font-weight: 600;
+  }
+  .mr-ext-branch-sep-pdf td { border-top: 1.2pt solid #94a3b8 !important; }
   .pb { break-before: page; page-break-before: always; }
   tr { break-inside: avoid; page-break-inside: avoid; }
 </style></head><body>
@@ -37891,6 +38096,24 @@ table.intl-summary-tbl-v143 td.intl-notes-col-v143 {
 #view-external table tbody tr.ext-branch-sep-v145 > td,
 #sec-external table tbody tr.ext-branch-sep-v145 > td {
   border-top: 1.5px solid #cbd5e1 !important;
+}
+</style>
+<style id="albassami-v146-mr-ext-region-styles">
+#view-managerreport .mr-table tbody tr.mr-ext-region-hdr-v146,
+#view-managerreport .mr-table tbody tr.mr-ext-region-hdr-v146:hover,
+#view-managerreport .mr-table tbody tr.mr-ext-region-hdr-v146 > td {
+  background-color: #edf2f7 !important;
+}
+#view-managerreport .mr-table tbody tr.mr-ext-region-hdr-v146 > td {
+  border-top: 1.5px solid #cbd5e1 !important;
+  border-bottom: 1px solid #cbd5e1 !important;
+  border-right: 3.5px solid #009e49 !important;
+  padding: 5px 10px !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+#view-managerreport .mr-table tbody tr.mr-ext-branch-sep-v146 > td {
+  border-top: 1.5px solid #94a3b8 !important;
 }
 </style>
 </body>
