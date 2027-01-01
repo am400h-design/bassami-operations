@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v146-20261231" />
+<meta name="albassami-build-id" content="v149-20261231" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -780,10 +780,10 @@ page-break-inside: avoid !important;
 </div>
 </section>
 <!-- 3. متابعة الطلبات الدولي -->
-<section id="sec-intl" class="hidden bg-white rounded-2xl border border-slate-300 shadow-xs overflow-hidden scroll-mt-20" style="display: none !important;" aria-hidden="true">
+<section id="sec-intl" class="bg-white rounded-2xl border border-slate-300 shadow-xs overflow-hidden scroll-mt-20">
 <div class="border-b-2 border-[#009e49] px-3 sm:px-4 lg:px-5 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5" style="background: linear-gradient(270deg, #28544a 0%, #345773 52%, #426b8d 100%);">
 <div class="flex items-center gap-2">
-<span class="w-6 h-6 rounded-lg bg-[#009e49] text-white font-black flex items-center justify-center text-[11px] shadow-xs border border-emerald-300/40 shrink-0">3</span>
+<span class="w-6 h-6 rounded-lg bg-[#009e49] text-white font-black flex items-center justify-center text-[11px] shadow-xs border border-emerald-300/40 shrink-0">🌐</span>
 <div>
 <h2 class="text-xs sm:text-sm font-black text-white">متابعة الطلبات الدولي (خارج المملكة)</h2>
 <p class="text-[10px] text-slate-200 font-semibold">مجمعة حسب الدولة والبيان ونوع الشاحنة مع احتساب مدة البقاء بالخارج</p>
@@ -1115,7 +1115,10 @@ page-break-inside: avoid !important;
     <!-- بيانات التقرير التعريفية -->
     <div class="p-3.5 bg-slate-50/90 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 items-end text-[11.5px]">
       <div>
-        <label class="block text-[10.5px] font-semibold text-slate-600 mb-1">تاريخ الخطة</label>
+        <label class="flex items-center justify-between gap-1 text-[10.5px] font-semibold text-slate-600 mb-1">
+          <span>تاريخ الخطة</span>
+          <span id="mr-plan-date-mode-badge" onclick="syncManagerReportDatesV148('upload')" class="cursor-pointer px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[8.5px] font-bold whitespace-nowrap" title="تحديث تاريخ الخطة تلقائياً حسب تاريخ رفع أحدث ملف">تلقائي مع الرفع</span>
+        </label>
         <input type="date" id="mr-meta-planDate" onchange="updateManagerReportMetaV122('planDate', this.value)" class="mr-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-900 text-[11.5px]" />
       </div>
       <div>
@@ -1136,6 +1139,14 @@ page-break-inside: avoid !important;
       </div>
       <div class="flex flex-col justify-end">
         <div id="mr-last-saved-stamp" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-[10.5px] font-semibold text-center truncate">جاهز</div>
+      </div>
+    </div>
+    <div id="mr-date-mismatch-banner" class="hidden px-4 py-2.5 bg-amber-50 border-b border-amber-300 text-amber-950 text-[11px] font-bold flex flex-wrap items-center justify-between gap-2">
+      <div id="mr-date-mismatch-text" class="flex-1 min-w-[240px]"></div>
+      <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+        <button type="button" onclick="syncManagerReportDatesV148('upload')" class="mr-edit-only allow-user-edit px-2.5 py-1 rounded-lg bg-[#009e49] hover:bg-emerald-700 text-white text-[10.5px] font-black transition">مزامنة مع تاريخ الرفع</button>
+        <button type="button" onclick="syncManagerReportDatesV148('today')" class="mr-edit-only allow-user-edit px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[10.5px] font-black transition">تاريخ اليوم</button>
+        <button type="button" onclick="syncManagerReportDatesV148('tomorrow')" class="mr-edit-only allow-user-edit px-2.5 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-400 text-amber-950 text-[10.5px] font-bold transition">خطة الغد</button>
       </div>
     </div>
 
@@ -1168,6 +1179,46 @@ page-break-inside: avoid !important;
 
   <!-- الخلاصة التنفيذية -->
   <section id="mr-auto-exec-summary" class="bg-slate-900 text-slate-100 rounded-2xl px-4 py-3.5 text-[11.5px] sm:text-xs font-medium leading-relaxed shadow-sm border-r-4 border-[#009e49]"></section>
+
+  <!-- مطابقة نطاق الأسطول (اختياري — اللوحة مقابل الجرد العام) + شريط تنبيه الشاسيه والحمولات الكاملة -->
+  <section id="mr-audit-highlights-v148" class="hidden rounded-2xl border border-rose-200 bg-rose-50/70 px-4 py-2.5 text-[11px] font-bold text-rose-950 flex flex-wrap items-center justify-between gap-2"></section>
+  <details id="mr-scope-reconcile-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <summary class="cursor-pointer select-none px-4 py-2.5 bg-slate-50 hover:bg-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-slate-900">
+      <span>🧭 مطابقة نطاق الأسطول (اللوحة مقابل الجرد العام — اختياري)</span>
+      <span id="mr-scope-live-summary" class="text-[10.5px] font-semibold text-slate-600">اضغط لإدخال أرقام الجرد العام وتوضيح الفارق عن أسطول اللوحة</span>
+    </summary>
+    <div class="p-3.5 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 items-end text-[11px]">
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-600 mb-1">إجمالي الجرد العام</label>
+        <input type="number" min="0" id="mr-scope-totalInventory" oninput="updateMrScopeFieldV148('totalInventory', this.value)" placeholder="مثال: 910" class="mr-input w-full px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center text-[11px]" />
+      </div>
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-600 mb-1">غير متاحة خارج التشغيل</label>
+        <input type="number" min="0" id="mr-scope-unavailableCount" oninput="updateMrScopeFieldV148('unavailableCount', this.value)" placeholder="مثال: 154" class="mr-input w-full px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center text-[11px]" />
+      </div>
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-600 mb-1">سطحة سيارة واحدة</label>
+        <input type="number" min="0" id="mr-scope-singleCarFlatbeds" oninput="updateMrScopeFieldV148('singleCarFlatbeds', this.value)" placeholder="مثال: 159" class="mr-input w-full px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center text-[11px]" />
+      </div>
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-600 mb-1">شاحنات إيجار</label>
+        <input type="number" min="0" id="mr-scope-rentedTrucks" oninput="updateMrScopeFieldV148('rentedTrucks', this.value)" placeholder="مثال: 31" class="mr-input w-full px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center text-[11px]" />
+      </div>
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-600 mb-1">نقل سيارات الإمارات</label>
+        <input type="number" min="0" id="mr-scope-uaeTrailers" oninput="updateMrScopeFieldV148('uaeTrailers', this.value)" placeholder="مثال: 10" class="mr-input w-full px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center text-[11px]" />
+      </div>
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-600 mb-1">سطحات الإمارات</label>
+        <input type="number" min="0" id="mr-scope-uaeFlatbeds" oninput="updateMrScopeFieldV148('uaeFlatbeds', this.value)" placeholder="مثال: 7" class="mr-input w-full px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center text-[11px]" />
+      </div>
+      <div>
+        <label class="block text-[10px] font-semibold text-slate-600 mb-1">ملاحظة / تاريخ الجرد</label>
+        <input type="text" id="mr-scope-scopeNote" oninput="updateMrScopeFieldV148('scopeNote', this.value)" placeholder="مرجع الجرد..." class="mr-input w-full px-2 py-1 rounded-lg border border-slate-300 bg-white font-medium text-[11px]" />
+      </div>
+    </div>
+    <div id="mr-scope-calc-bar" class="hidden px-4 py-2 bg-indigo-50/60 border-t border-indigo-200 text-[10.8px] font-semibold text-indigo-950 flex flex-wrap items-center gap-3"></div>
+  </details>
 
   <!-- 1) موازنة الطلب بالقدرة -->
   <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -1271,6 +1322,49 @@ page-break-inside: avoid !important;
           <tfoot id="mr-ports-tfoot" class="bg-slate-900 text-white font-bold text-[10.5px]"></tfoot>
         </table>
       </div>
+      <div id="mr-duqm-alloc-card" class="p-3 bg-amber-50/50 border-t border-amber-200 space-y-2 text-[10.5px]">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-bold text-amber-950">🚢 تخصيص الدقم والبطحاء (حي من اللوحة + إفادة العميل)</span>
+          <div id="mr-duqm-live-pills" class="flex flex-wrap items-center gap-1.5 font-semibold"></div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+          <div>
+            <label class="block text-[9.5px] font-semibold text-slate-600 mb-0.5">حصة الخطة الجديدة</label>
+            <input type="number" min="0" id="mr-duqm-planQuota" oninput="updateMrDuqmFieldV148('planQuota', this.value)" placeholder="مثال: 200" class="mr-input w-full px-2 py-1 rounded border border-amber-300 bg-white font-bold text-center text-[10.5px]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold text-slate-600 mb-0.5">دفعة سابقة خارج الخطة</label>
+            <input type="number" min="0" id="mr-duqm-priorBatchCount" oninput="updateMrDuqmFieldV148('priorBatchCount', this.value)" placeholder="مثال: 40" class="mr-input w-full px-2 py-1 rounded border border-amber-300 bg-white font-bold text-center text-[10.5px]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold text-slate-600 mb-0.5">المرسل من الخطة</label>
+            <input type="number" min="0" id="mr-duqm-dispatchedCount" oninput="updateMrDuqmFieldV148('dispatchedCount', this.value)" placeholder="تلقائي أو يدوي" class="mr-input w-full px-2 py-1 rounded border border-amber-300 bg-white font-bold text-center text-[10.5px]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold text-slate-600 mb-0.5">ضمنها دفعة البطحاء</label>
+            <input type="number" min="0" id="mr-duqm-bathaIncludedCount" oninput="updateMrDuqmFieldV148('bathaIncludedCount', this.value)" placeholder="مثال: 48" class="mr-input w-full px-2 py-1 rounded border border-amber-300 bg-white font-bold text-center text-[10.5px]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold text-slate-600 mb-0.5">المغادر الفعلي من الميناء</label>
+            <input type="number" min="0" id="mr-duqm-actualDepartedPort" oninput="updateMrDuqmFieldV148('actualDepartedPort', this.value)" placeholder="إفادة العميل" class="mr-input w-full px-2 py-1 rounded border border-slate-300 bg-white font-bold text-center text-[10.5px]" />
+          </div>
+          <div>
+            <label class="block text-[9.5px] font-semibold text-slate-600 mb-0.5">المسلّم الفعلي</label>
+            <input type="number" min="0" id="mr-duqm-actualDelivered" oninput="updateMrDuqmFieldV148('actualDelivered', this.value)" placeholder="إفادة العميل" class="mr-input w-full px-2 py-1 rounded border border-slate-300 bg-white font-bold text-center text-[10.5px]" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[9.5px] font-semibold text-slate-600 mb-0.5">موعد جاهزية الباقي (حسب إفادة العميل)</label>
+            <input type="text" id="mr-duqm-remainingReadyEta" oninput="updateMrDuqmFieldV148('remainingReadyEta', this.value)" placeholder="مثال: بانتظار إفادة العميل / الأحد القادم..." class="mr-input w-full px-2 py-1 rounded border border-slate-300 bg-white font-medium text-[10.5px]" />
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <label class="inline-flex items-center gap-1.5 font-bold text-amber-950 cursor-pointer">
+            <input type="checkbox" id="mr-duqm-bathaConfirmedNotSeparate" onchange="updateMrDuqmFieldV148('bathaConfirmedNotSeparate', this.checked)" class="mr-input w-3.5 h-3.5 accent-amber-600" />
+            <span>مؤكد أن دفعة البطحاء ضمن المرسلة وليست فائضاً مستقلاً</span>
+          </label>
+          <input type="text" id="mr-duqm-duqmNote" oninput="updateMrDuqmFieldV148('duqmNote', this.value)" placeholder="ملاحظة تخصيص إضافية..." class="mr-input flex-1 min-w-[180px] px-2 py-1 rounded border border-slate-300 bg-white font-medium text-[10.5px]" />
+        </div>
+      </div>
     </section>
   </div>
 
@@ -1298,6 +1392,19 @@ page-break-inside: avoid !important;
         <tbody id="mr-external-tbody" class="divide-y divide-slate-200"></tbody>
         <tfoot id="mr-external-tfoot" class="bg-teal-900 text-white font-bold text-[10.5px]"></tfoot>
       </table>
+    </div>
+    <div id="mr-ext-reconcile-panel" class="p-3 bg-teal-50/45 border-t border-teal-200 space-y-2 text-[10.8px]">
+      <div id="mr-ext-diff-strip" class="hidden rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-950 font-semibold space-y-1"></div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-start">
+        <div class="lg:col-span-4">
+          <label class="block text-[10px] font-bold text-teal-950 mb-1">مرجع دمج / تأكيد قسم الشركات</label>
+          <input type="text" id="mr-ext-merge-ref" oninput="updateMrExtNoteV148('extMergeRefNote', this.value)" placeholder="مثال: دمج طلب سكانيا 90 مع العليان بمرجع رقم..." class="mr-input w-full px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white font-medium text-[10.8px]" />
+        </div>
+        <div class="lg:col-span-8">
+          <label class="block text-[10px] font-bold text-teal-950 mb-1">ملاحظات مواءمة الطلبات الخارجية مع البريد</label>
+          <textarea id="mr-ext-email-recon" rows="2" oninput="updateMrExtNoteV148('extEmailReconNote', this.value)" placeholder="توثيق أي فرق بين الإيميل والنظام (مثل اختلاف كمية طلب أو نوع ناقلة أو حالة تخليص)..." class="mr-input w-full px-2.5 py-1.5 rounded-lg border border-teal-300 bg-white font-medium text-[10.8px] leading-snug"></textarea>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -1408,6 +1515,7 @@ page-break-inside: avoid !important;
       <span class="w-6 h-6 rounded-lg bg-[#009e49] text-white font-bold flex items-center justify-center text-[11px] shrink-0">7</span>
       <h3 class="text-xs sm:text-sm font-bold text-white">ملخص تنفيذ يوم أمس</h3>
     </div>
+    <div id="mr-partial-day-banner" class="hidden px-4 py-2 bg-amber-50 border-b border-amber-300 text-amber-950 text-[10.8px] font-bold"></div>
     <div class="overflow-x-auto custom-scroll">
       <table class="w-full text-[10.8px] border-collapse mr-table">
         <thead>
@@ -2804,7 +2912,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v146-20261231 — تطبيق تجميع الطلبات الخارجية بحسب المنطقة وترتيب طلبات كل فرع تحت بعضها داخل التقرير اليومي (الشاشة وPDF وورقة 4_الطلبات_الخارجية والورقة المرجعية في Excel) وداخل التقرير التنفيذي PDF، مع المحافظة التامة على بقية الأكواد كما هي</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v149-20261231 — ربط وتحديث تاريخ الخطة (ويوم المقارنة) تلقائياً مع تاريخ رفع أحدث ملف إكسل فور الرفع أو المزامنة السحابية مع إبقاء إمكانية التعديل اليدوي وزر المزامنة السريعة والمحافظة الكاملة على بقية الأكواد كما هي</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -5765,7 +5873,7 @@ return cleanCopy;
 return mapTripsRows([r])[0];
 }).filter(Boolean);
 }
-if (Array.isArray(data.intlRaw)) {
+if (Array.isArray(data.intlRaw) && (data.intlRaw.length > 0 || data.fileMeta?.intl?.cleared === true || !Array.isArray(state.intlRaw) || state.intlRaw.length === 0)) {
 const needsRawMapping = data.intlRaw.some(r => r && typeof r === 'object' && !r.isIntlTagged && !r.country && !r.statement);
 if (needsRawMapping) {
 state.intlRaw = mapIntlRows(data.intlRaw);
@@ -5924,6 +6032,9 @@ const mgrCands = [dedicatedMgrRpt, state.managerReportData, data.managerReportDa
 if (mgrCands.length) {
   mgrCands.sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
   state.managerReportData = mgrCands[0];
+}
+if (typeof window.syncPlanDateWithLatestUploadV149 === 'function') {
+  window.syncPlanDateWithLatestUploadV149(0, { persist: false, skipCloudBump: true });
 }
 if (Array.isArray(data.branchDirectory) && data.branchDirectory.length) state.branchDirectory = data.branchDirectory;
 if (Array.isArray(data.capacityRules) && data.capacityRules.length) state.capacityRules = data.capacityRules;
@@ -6140,6 +6251,9 @@ purgedCompletedExtCount += Math.max(0, allWithCompletedForExtCheck.length - next
 state.extRaw = filteredExtUpload;
 mappedCount = filteredExtUpload.length;
 state.fileMeta.ext = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
+if (typeof window.recordDailyExtArchiveUploadV148 === 'function') {
+try { await window.recordDailyExtArchiveUploadV148([...filteredExtUpload, ...(state.extManualRows || [])], file.name, nowMs); } catch (extArchErr) { console.warn('Ext archive save warn:', extArchErr); }
+}
 } else {
 // عند رفع أي من ملفات التحديث (الرحلات / الدولي / السيارات / الصيانة) يتم تلقائياً حذف كافة الطلبات الخارجية المكتملة التنفيذ من الصفحة
 const beforeExtRaw = (state.extRaw || []).length;
@@ -6176,6 +6290,11 @@ state.fileMeta.maint = { name: file.name, count: mappedCount, uploadedAt: stamp,
 state.fileMeta.lastUploadStamp = stamp;
 state.fileMeta.lastUploadMs = nowMs;
 window.__localLastUploadMs = nowMs;
+let syncedPlanDateToastV149 = '';
+if (typeof window.syncPlanDateWithLatestUploadV149 === 'function') {
+const syncResV149 = await window.syncPlanDateWithLatestUploadV149(nowMs, { force: true, persist: true, kind });
+if (syncResV149 && syncResV149.planDate) syncedPlanDateToastV149 = syncResV149.planDate;
+}
 if (kind === 'intl') {
 state.intlPageDetailFilter = { mode: 'NONE', key: '' };
 const gSearch = document.getElementById('intl-page-group-search');
@@ -6197,11 +6316,12 @@ await saveCurrentSnapshot(`رفع ملف: ${file.name}`);
 console.warn('Snapshot save warning:', snapErr);
 }
 const purgedExtSuffix = purgedCompletedExtCount > 0 ? `، وحذف (${purgedCompletedExtCount}) طلب خارجي مكتمل التنفيذ` : '';
+const planDtSuffixV149 = syncedPlanDateToastV149 ? ` | تاريخ الخطة: ${syncedPlanDateToastV149}` : '';
 showToast(kind === 'maint'
-? `✅ تم رفع ملف الصيانة (${file.name}) — إدراج (${mappedCount}) مركبة بحالة Maintenance تحت (صيانة البسامي)${purgedExtSuffix}`
+? `✅ تم رفع ملف الصيانة (${file.name}) — إدراج (${mappedCount}) مركبة بحالة Maintenance تحت (صيانة البسامي)${purgedExtSuffix}${planDtSuffixV149}`
 : (autoMaintAddedCount > 0
-? `✅ تم رفع (${file.name}) — ${mappedCount} سجل، وإدراج (${autoMaintAddedCount}) شاحنة تحت صيانة البسامي${purgedExtSuffix}`
-: `✅ تم رفع وتحديث البيانات من (${file.name}) — ${mappedCount} سجل بنجاح${purgedExtSuffix}`));
+? `✅ تم رفع (${file.name}) — ${mappedCount} سجل، وإدراج (${autoMaintAddedCount}) شاحنة تحت صيانة البسامي${purgedExtSuffix}${planDtSuffixV149}`
+: `✅ تم رفع وتحديث البيانات من (${file.name}) — ${mappedCount} سجل بنجاح${purgedExtSuffix}${planDtSuffixV149}`));
 } catch (err) {
 console.error(err);
 showToast('❌ تعذر قراءة ملف الإكسل', 'error');
@@ -6409,6 +6529,9 @@ ext: { name: 'الطلبات_الخارجية_تجريبي.xlsx', count: state.e
 lastUploadStamp: stamp,
 lastUploadMs: demoMs
 };
+if (typeof window.syncPlanDateWithLatestUploadV149 === 'function') {
+await window.syncPlanDateWithLatestUploadV149(demoMs, { force: true, persist: true, kind: 'trips' });
+}
 updateUploadStatusLabels();
 processAllData();
 renderFleetReportPage();
@@ -7861,7 +7984,8 @@ const allowedPages = state.currentUser
 : SYSTEM_PAGES_CATALOG.map(p => p.key);
 const intlAllowed = allowedPages.includes('intl');
 if (sec) {
-sec.classList.add('hidden');
+const hiddenByFocusV147 = Boolean(state.dashboardFocusedShortcut && state.dashboardFocusedShortcut !== 'all' && state.dashboardFocusedShortcut !== 'intl');
+sec.classList.toggle('hidden', !intlAllowed || hiddenByFocusV147);
 }
 if (roNoticeEl) roNoticeEl.classList.toggle('hidden', canEditIntl);
 const btnOpenReg = document.getElementById('btn-open-intl-registry-from-intl');
@@ -8079,9 +8203,16 @@ pageGroupsFoot.innerHTML = `<tr>
 }
 }
 if (pageDetailSection && pageTrucksBody) {
+const isOnIntlViewV147 = (state.activeViewKey || 'dashboard') === 'intl';
 if (!activeDetail || activeDetail.mode === 'NONE' || list.length === 0) {
 pageDetailSection.classList.add('hidden');
+if (list.length === 0 || !activeDetail || activeDetail.mode === 'NONE') {
 window.__currentFilteredIntlPageTrucks = [];
+}
+return;
+}
+if (!isOnIntlViewV147) {
+pageDetailSection.classList.add('hidden');
 return;
 }
 let baseDetailList = [];
@@ -11352,6 +11483,8 @@ state.dashboardFocusedShortcut = '';
 if (secSummary) secSummary.classList.remove('hidden');
 if (secAnalytics) secAnalytics.classList.remove('hidden');
 if (secArrival) secArrival.classList.remove('hidden');
+const _uPagesAllV147 = state.currentUser ? (Array.isArray(state.currentUser.pages) ? state.currentUser.pages : (state.currentUser.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard'])) : SYSTEM_PAGES_CATALOG.map(p => p.key);
+if (secIntl && _uPagesAllV147.includes('intl')) secIntl.classList.remove('hidden');
 if (secBranches) secBranches.classList.remove('hidden');
 renderInternationalSection();
 renderExternalSection();
@@ -12607,9 +12740,9 @@ window.groupAndSortBranchesByRegionV100 = groupAndSortBranchesByRegionV100;
 function groupMaintenanceByWorkshopV100(mList) {
   const list = Array.isArray(mList) ? mList : [];
   const styleMap = {
-    'صيانة البسامي': { title: 'ورشة البسامي (صيانة البسامي)', hdrBg: 'bg-emerald-700 text-white', subBg: 'bg-emerald-50 text-emerald-950 border-emerald-200', border: 'border-emerald-300', printHdrBg: '#047857', printSubBg: '#ecfdf5', printText: '#065f46' },
-    'صيانة الزاهد':  { title: 'ورشة الزاهد (صيانة الزاهد)',   hdrBg: 'bg-amber-600 text-white',   subBg: 'bg-amber-50 text-amber-950 border-amber-200',     border: 'border-amber-300',   printHdrBg: '#b45309', printSubBg: '#fffbeb', printText: '#92400e' },
-    'صيانة اسكانيا': { title: 'ورشة اسكانيا (صيانة اسكانيا)', hdrBg: 'bg-blue-700 text-white',    subBg: 'bg-blue-50 text-blue-950 border-blue-200',        border: 'border-blue-300',    printHdrBg: '#1d4ed8', printSubBg: '#eff6ff', printText: '#1e3a8a' }
+    'صيانة البسامي': { title: 'صيانة البسامي', hdrBg: 'bg-emerald-700 text-white', subBg: 'bg-emerald-50 text-emerald-950 border-emerald-200', border: 'border-emerald-300', printHdrBg: '#047857', printSubBg: '#ecfdf5', printText: '#065f46' },
+    'صيانة الزاهد':  { title: 'صيانة الزاهد',  hdrBg: 'bg-amber-600 text-white',   subBg: 'bg-amber-50 text-amber-950 border-amber-200',     border: 'border-amber-300',   printHdrBg: '#b45309', printSubBg: '#fffbeb', printText: '#92400e' },
+    'صيانة اسكانيا': { title: 'صيانة اسكانيا', hdrBg: 'bg-blue-700 text-white',    subBg: 'bg-blue-50 text-blue-950 border-blue-200',        border: 'border-blue-300',    printHdrBg: '#1d4ed8', printSubBg: '#eff6ff', printText: '#1e3a8a' }
   };
   const fallbackStyle = (nm) => ({ title: `ورشة ${nm}`, hdrBg: 'bg-slate-700 text-white', subBg: 'bg-slate-100 text-slate-900 border-slate-300', border: 'border-slate-300', printHdrBg: '#334155', printSubBg: '#f1f5f9', printText: '#0f172a' });
   const canonicalOrder = ['صيانة البسامي', 'صيانة الزاهد', 'صيانة اسكانيا'];
@@ -12625,7 +12758,13 @@ function groupMaintenanceByWorkshopV100(mList) {
     ...Array.from(bucketMap.keys()).filter(k => !canonicalOrder.includes(k) && bucketMap.get(k).length > 0)
   ];
   return orderedKeys.map(wsKey => {
-    const items = bucketMap.get(wsKey);
+    const items = [...bucketMap.get(wsKey)].sort((a, b) => {
+      const validDiff = (b.hasValidDowntime ? 1 : 0) - (a.hasValidDowntime ? 1 : 0);
+      if (validDiff !== 0) return validDiff;
+      if ((b.downtimeMs || 0) !== (a.downtimeMs || 0)) return (b.downtimeMs || 0) - (a.downtimeMs || 0);
+      if ((b.downtimeHours || 0) !== (a.downtimeHours || 0)) return (b.downtimeHours || 0) - (a.downtimeHours || 0);
+      return String(a.truckCode || '').localeCompare(String(b.truckCode || ''), 'ar', { numeric: true });
+    });
     const trailers = items.filter(x => classifyTruckCategory(x.truckType || '') === 'نقل سيارات').length;
     const flatbeds = items.length - trailers;
     const maintCheck = items.filter(x => x.maintStatus === 'Maintenance Check').length;
@@ -13349,6 +13488,7 @@ document.getElementById('intl-page-detail-section')?.scrollIntoView({ behavior: 
 }
 function closeIntlPageDetailFilter() {
 state.intlPageDetailFilter = { mode: 'NONE', key: '' };
+state.__pausedIntlPageDetailFilterV147 = null;
 renderInternationalSection();
 }
 function updateIntlGroupNoteLive(groupKey, val) {
@@ -16928,7 +17068,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v69.html / v146</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v72.html / v149</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -16992,7 +17132,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v146-20261231</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v149-20261231</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -17084,7 +17224,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v146-20261231';
+    const CURRENT_BUILD_ID = 'v149-20261231';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -17387,8 +17527,9 @@ async function setupCloudSyncConnection() {
       else if (Array.isArray(state.carsRaw) && state.carsRaw.length) parsedM.carsRaw = state.carsRaw;
 
       if (fm.intl?.cleared) parsedM.intlRaw = [];
+      else if (Array.isArray(intlRes.items) && intlRes.items.length > 0) parsedM.intlRaw = intlRes.items;
+      else if (Array.isArray(state.intlRaw) && state.intlRaw.length > 0) parsedM.intlRaw = state.intlRaw;
       else if (intlRes.items !== null) parsedM.intlRaw = intlRes.items;
-      else if (Array.isArray(state.intlRaw) && state.intlRaw.length) parsedM.intlRaw = state.intlRaw;
 
       if (typeof window.recomputeFileMetaLastStampV95 === 'function' && parsedM.fileMeta) {
         window.recomputeFileMetaLastStampV95(parsedM.fileMeta);
@@ -20320,7 +20461,6 @@ enhanceDelayedEmailControlsUI();
 <!-- منظومة النوافذ العائمة المستقلة وحرة السحب لجميع الصفحات + تسريع الفهرسة الفورية ومنع تعليق اللوحة (v69) -->
 <style id="albassami-v69-floating-windows-styles">
 /* 1) إخفاء أقسام (الدولي، الخارجية، الصيانة) من اللوحة الرئيسية والاكتفاء بصفحاتها التفصيلية، مع تثبيت قسم متابعة الفروع */
-#view-dashboard #sec-intl,
 #view-dashboard #sec-external,
 #view-dashboard #sec-maintenance {
 display: none !important;
@@ -20610,7 +20750,7 @@ resize: none !important;
    أولاً: محرك التسريع الفوري O(1) ومنع أي تعليق في المتصفح
    ========================================================================= */
 // إيقاف بناء صفوف DOM للجداول الثلاثة المخفية في اللوحة الرئيسية لتوفير الذاكرة والمعالج
-['intl-table-body', 'ext-table-body', 'maint-dash-table-body'].forEach(hiddenId => {
+['ext-table-body', 'maint-dash-table-body'].forEach(hiddenId => {
 const el = document.getElementById(hiddenId);
 if (el) {
 el.innerHTML = '';
@@ -21525,17 +21665,39 @@ if (typeof window.closeDrilldownModal === 'function') window.closeDrilldownModal
 if (nextView !== 'delayed' && nextView !== 'neardelayed' && typeof window.closeActiveDelayedSection === 'function') {
 window.closeActiveDelayedSection();
 }
-if (nextView !== 'intl' && typeof window.closeIntlPageDetailFilter === 'function') {
-window.closeIntlPageDetailFilter();
+if (nextView !== 'intl') {
+if (state.intlPageDetailFilter && state.intlPageDetailFilter.mode && state.intlPageDetailFilter.mode !== 'NONE') {
+state.__pausedIntlPageDetailFilterV147 = { ...state.intlPageDetailFilter };
+}
+const intlWinPauseV147 = document.getElementById('intl-page-detail-section');
+if (intlWinPauseV147) intlWinPauseV147.classList.add('hidden');
+} else if (state.__pausedIntlPageDetailFilterV147 && state.__pausedIntlPageDetailFilterV147.mode !== 'NONE') {
+state.intlPageDetailFilter = { ...state.__pausedIntlPageDetailFilterV147 };
+state.__pausedIntlPageDetailFilterV147 = null;
 }
 }
 const res = origSwitchMainView.apply(this, arguments);
+if (nextView === 'intl' && state.intlPageDetailFilter && state.intlPageDetailFilter.mode && state.intlPageDetailFilter.mode !== 'NONE' && (state.computed?.allIntlTrucks || []).length > 0) {
+const intlWinResumeV147 = document.getElementById('intl-page-detail-section');
+if (intlWinResumeV147) {
+intlWinResumeV147.classList.remove('hidden');
+setupSingleFloatingWindow(intlWinResumeV147);
+updateWindowControlLabels(intlWinResumeV147);
+ensureWindowPositionedAndFront(intlWinResumeV147);
+}
+}
 if (!viewKey || viewKey === 'dashboard') {
 state.dashboardFocusedShortcut = '';
-['sec-fleet-summary', 'sec-visual-analytics', 'sec-arrival', 'sec-branches'].forEach(id => {
+const _uPagesSwV147 = state.currentUser ? (Array.isArray(state.currentUser.pages) ? state.currentUser.pages : (state.currentUser.role === 'admin' ? SYSTEM_PAGES_CATALOG.map(p => p.key) : ['dashboard'])) : SYSTEM_PAGES_CATALOG.map(p => p.key);
+const _dashSecsV147 = ['sec-fleet-summary', 'sec-visual-analytics', 'sec-arrival', 'sec-branches'];
+if (_uPagesSwV147.includes('intl')) _dashSecsV147.push('sec-intl');
+_dashSecsV147.forEach(id => {
 const el = document.getElementById(id);
 if (el && el.classList.contains('hidden')) el.classList.remove('hidden');
 });
+if (typeof renderInternationalSection === 'function' && _uPagesSwV147.includes('intl')) {
+renderInternationalSection();
+}
 ensureBranchesTablePinnedStructure(true);
 }
 return res;
@@ -24323,7 +24485,7 @@ if (!printWin) return window.print();
 const mList = getEnrichedMaintenanceTrucks();
 const wsGroups = groupMaintenanceByWorkshopV100(mList);
 const escP = (typeof window.escHtmlV98 === 'function') ? window.escHtmlV98 : (v => String(v ?? ''));
-const theadHtml = `<thead><tr><th>#<\/th><th>رقم الشاحنة<\/th><th>نوع الشاحنة<\/th><th>اسم السائق<\/th><th>رقم الجوال<\/th><th>فرع الانطلاق<\/th><th>فرع الوصول<\/th><th>تاريخ بدء الجدولة<\/th><th>تاريخ الوصول المتوقع<\/th><th>الحالة<\/th><th>ورشة الصيانة<\/th><th>الموقع<\/th><th>تاريخ الدخول للورشة<\/th><th>ساعات التوقف<\/th><th>ملاحظات الصيانة<\/th>${renderTruckLoadTinyPrintThHtml()}<\/tr><\/thead>`;
+const theadHtml = `<thead><tr><th>#<\/th><th>رقم الشاحنة<\/th><th>نوع الشاحنة<\/th><th>اسم السائق<\/th><th>رقم الجوال<\/th><th>فرع الانطلاق<\/th><th>فرع الوصول<\/th><th>تاريخ بدء الجدولة<\/th><th>تاريخ الوصول المتوقع<\/th><th>الحالة<\/th><th>الموقع<\/th><th>تاريخ الدخول للورشة<\/th><th>ساعات التوقف<\/th><th>ملاحظات الصيانة<\/th>${renderTruckLoadTinyPrintThHtml()}<\/tr><\/thead>`;
 const tablesHtml = wsGroups.length ? wsGroups.map(g => {
 const rowsHtml = g.items.map((m, i) => {
 const tf = resolveTripOnlyFields(m);
@@ -24338,7 +24500,6 @@ return `<tr>
 <td>${formatDateYMD(tf.scheduleStartDate)}<\/td>
 <td>${formatDateYMD(tf.expectedDate)}<\/td>
 <td style="font-weight:900;color:${m.maintStatus === 'Maintenance Check' ? '#b45309' : '#be123c'};" ${m.maintStatus === 'Maintenance Check' ? 'dir="ltr"' : ''}>${escP(m.maintStatus || 'في الصيانة')}<\/td>
-<td style="font-weight:900;color:#dc2626;">${escP(m.workshop || '-')}<\/td>
 <td style="font-weight:800;">${escP(m.location || '-')}<\/td>
 <td>${escP(m.expectedDateStr)}<\/td>
 <td style="font-weight:900;color:#be123c;">${escP(m.downtimeLabel)}<\/td>
@@ -24346,8 +24507,8 @@ return `<tr>
 ${renderTruckLoadTinyPrintTdHtml(m)}
 <\/tr>`;
 }).join('');
-return `<div style="margin-bottom:12px;"><div style="background:${g.style.printHdrBg};color:#fff;font-weight:900;font-size:11.5px;padding:5px 10px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between;"><span>🏭 ${escP(g.style.title)}<\/span><span>الإجمالي: ${g.count} شاحنة (نقل سيارات: ${g.trailers} | سطحات كبيرة: ${g.flatbeds})<\/span><\/div><table>${theadHtml}<tbody>${rowsHtml}<\/tbody><tfoot><tr style="background:${g.style.printSubBg};color:${g.style.printText};font-weight:900;"><td colspan="16" style="text-align:right;padding:5px 8px;">إجمالي ${escP(g.style.title)}: ${g.count} شاحنة (في الصيانة: ${g.inMaint} | Maintenance Check: ${g.maintCheck})<\/td><\/tr><\/tfoot><\/table><\/div>`;
-}).join('') + `<div style="background:#0f172a;color:#fff;font-weight:900;font-size:11px;padding:6px 10px;border-radius:6px;display:flex;justify-content:space-between;"><span>الإجمالي العام لجميع شاحنات الصيانة: ${mList.length} شاحنة<\/span><span>${escP(wsGroups.map(g => `${g.key}: ${g.count}`).join(' | '))}<\/span><\/div>` : `<table>${theadHtml}<tbody><tr><td colspan="16">لا توجد شاحنات مسجلة في الصيانة حالياً<\/td><\/tr><\/tbody><\/table>`;
+return `<div style="margin-bottom:12px;"><div style="background:${g.style.printHdrBg};color:#fff;font-weight:900;font-size:11.5px;padding:5px 10px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between;"><span>🏭 ${escP(g.style.title)}<\/span><span>الإجمالي: ${g.count} شاحنة (نقل سيارات: ${g.trailers} | سطحات كبيرة: ${g.flatbeds})<\/span><\/div><table>${theadHtml}<tbody>${rowsHtml}<\/tbody><tfoot><tr style="background:${g.style.printSubBg};color:${g.style.printText};font-weight:900;"><td colspan="15" style="text-align:right;padding:5px 8px;">إجمالي ${escP(g.style.title)}: ${g.count} شاحنة (في الصيانة: ${g.inMaint} | Maintenance Check: ${g.maintCheck}) — مرتّبة من الأكثر توقفاً<\/td><\/tr><\/tfoot><\/table><\/div>`;
+}).join('') + `<div style="background:#0f172a;color:#fff;font-weight:900;font-size:11px;padding:6px 10px;border-radius:6px;display:flex;justify-content:space-between;"><span>الإجمالي العام لجميع شاحنات الصيانة: ${mList.length} شاحنة<\/span><span>${escP(wsGroups.map(g => `${g.key}: ${g.count}`).join(' | '))}<\/span><\/div>` : `<table>${theadHtml}<tbody><tr><td colspan="15">لا توجد شاحنات مسجلة في الصيانة حالياً<\/td><\/tr><\/tbody><\/table>`;
 printWin.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8" /><title>شاحنات متواجدة بالصيانة<\/title><style>@page { size: A4 landscape; margin: 6mm; } body { font-family: 'Cairo', Tahoma, Arial, sans-serif; direction: rtl; color: #0f172a; margin: 0; padding: 10px; } .hdr { display: flex; justify-content: space-between; align-items: center; background: linear-gradient(270deg, #28544a 0%, #345773 52%, #426b8d 100%); color: #ffffff; border-bottom: 3px solid #009e49; border-radius: 8px; padding: 9px 14px; margin-bottom: 10px; } .hdr h2 { margin: 0; font-size: 14.5px; color: #ffffff; } .hdr span { font-size: 11px; font-weight: bold; color: #e2e8f0; } table { width: 100%; border-collapse: collapse; font-size: 10px; text-align: center; } th, td { border: 1px solid #cbd5e1; padding: 5px 4px; } th { background-color: #f1f5f9; font-weight: 900; } tr:nth-child(even) { background-color: #f8fafc; }<\/style><\/head><body><div class="hdr"><h2>شاحنات متواجدة بالصيانة — مجموعة أعمال البسامي الدولية<\/h2><span>تاريخ التحديث: ${updateStamp}<\/span><\/div>${tablesHtml}<script>window.onload = function(){ window.print(); setTimeout(function(){ window.close(); }, 400); };<\/script><\/body><\/html>`);
 printWin.document.close();
 };
@@ -26626,29 +26787,72 @@ initV81SequentialWa();
   window.exportMaintenanceTrucksExcel = function () {
     const list = window.getEnrichedMaintenanceTrucks();
     if (!list.length) return showToast('⚠️ لا توجد شاحنات مسجلة في الصيانة للتصدير', 'error');
-    const rows = list.map((m, i) => {
-      const tf = window.resolveTripOnlyFields(m);
-      const isIntl = Boolean(m.isIntlTagged) || window.isInternationalRegisteredTruck(m);
-      return {
-        '#': i + 1,
-        'رقم الشاحنة': m.truckCode || '-',
-        'رقم اللوحة': resolveTruckPlateNo(m),
-        'التصنيف (دولي)': isIntl ? 'دولي' : '-',
-        'نوع الشاحنة': m.truckType || '-',
-        'اسم السائق': m.driverName || '-',
-        'رقم الجوال': m.driverPhone || '-',
-        'فرع الانطلاق': tf.originBranch,
-        'فرع الوصول': tf.destBranch,
-        'تاريخ بدء الجدولة': formatDateYMD(tf.scheduleStartDate),
-        'تاريخ الوصول المتوقع': formatDateYMD(tf.expectedDate),
-        'الحالة': m.maintStatus || 'في الصيانة',
-        'ورشة الصيانة': m.workshop || '-',
-        'الموقع': m.location || '-',
-        'تاريخ الدخول للورشة': m.isCustomDate ? `${m.expectedDateStr} (معدّل)` : m.expectedDateStr,
-        'ساعات التوقف': m.downtimeLabel,
-        'ملاحظات الصيانة': (typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(m) : '') || '-',
-        'الحمولة': resolveTruckTripLoadInfo(m).label
-      };
+    const wsGroups = (typeof groupMaintenanceByWorkshopV100 === 'function')
+      ? groupMaintenanceByWorkshopV100(list)
+      : [{ key: 'صيانة البسامي', style: { title: 'صيانة البسامي' }, items: list, count: list.length, trailers: list.filter(x => x.truckType !== 'سطحة كبيرة').length, flatbeds: list.filter(x => x.truckType === 'سطحة كبيرة').length, inMaint: list.filter(x => x.maintStatus !== 'Maintenance Check').length, maintCheck: list.filter(x => x.maintStatus === 'Maintenance Check').length }];
+    const rows = [];
+    wsGroups.forEach(g => {
+      rows.push({
+        '#': '',
+        'رقم الشاحنة': `=== ${g.key} (${g.count} شاحنة) ===`,
+        'رقم اللوحة': `نقل سيارات: ${g.trailers} | سطحات كبيرة: ${g.flatbeds}`,
+        'التصنيف (دولي)': `في الصيانة: ${g.inMaint}`,
+        'نوع الشاحنة': `Maintenance Check: ${g.maintCheck}`,
+        'اسم السائق': 'الترتيب: الأكثر توقفاً أولاً',
+        'رقم الجوال': '',
+        'فرع الانطلاق': '',
+        'فرع الوصول': '',
+        'تاريخ بدء الجدولة': '',
+        'تاريخ الوصول المتوقع': '',
+        'الحالة': '',
+        'الموقع': '',
+        'تاريخ الدخول للورشة': '',
+        'ساعات التوقف': '',
+        'ملاحظات الصيانة': '',
+        'الحمولة': ''
+      });
+      g.items.forEach((m, i) => {
+        const tf = window.resolveTripOnlyFields(m);
+        const isIntl = Boolean(m.isIntlTagged) || window.isInternationalRegisteredTruck(m);
+        rows.push({
+          '#': i + 1,
+          'رقم الشاحنة': m.truckCode || '-',
+          'رقم اللوحة': resolveTruckPlateNo(m),
+          'التصنيف (دولي)': isIntl ? 'دولي' : '-',
+          'نوع الشاحنة': m.truckType || '-',
+          'اسم السائق': m.driverName || '-',
+          'رقم الجوال': m.driverPhone || '-',
+          'فرع الانطلاق': tf.originBranch,
+          'فرع الوصول': tf.destBranch,
+          'تاريخ بدء الجدولة': formatDateYMD(tf.scheduleStartDate),
+          'تاريخ الوصول المتوقع': formatDateYMD(tf.expectedDate),
+          'الحالة': m.maintStatus || 'في الصيانة',
+          'الموقع': m.location || '-',
+          'تاريخ الدخول للورشة': m.isCustomDate ? `${m.expectedDateStr} (معدّل)` : m.expectedDateStr,
+          'ساعات التوقف': m.downtimeLabel,
+          'ملاحظات الصيانة': (typeof window.getMaintTruckCustomNoteTextV111 === 'function' ? window.getMaintTruckCustomNoteTextV111(m) : '') || '-',
+          'الحمولة': resolveTruckTripLoadInfo(m).label
+        });
+      });
+    });
+    rows.push({
+      '#': '',
+      'رقم الشاحنة': `الإجمالي العام: ${list.length} شاحنة`,
+      'رقم اللوحة': wsGroups.map(g => `${g.key}: ${g.count}`).join(' | '),
+      'التصنيف (دولي)': '',
+      'نوع الشاحنة': '',
+      'اسم السائق': '',
+      'رقم الجوال': '',
+      'فرع الانطلاق': '',
+      'فرع الوصول': '',
+      'تاريخ بدء الجدولة': '',
+      'تاريخ الوصول المتوقع': '',
+      'الحالة': '',
+      'الموقع': '',
+      'تاريخ الدخول للورشة': '',
+      'ساعات التوقف': '',
+      'ملاحظات الصيانة': '',
+      'الحمولة': ''
     });
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
@@ -29690,7 +29894,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v146-20261231';
+  const CURRENT_BUILD_V96 = 'v149-20261231';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
@@ -31776,7 +31980,7 @@ initV81SequentialWa();
   #mr-audit-modal tbody tr:nth-child(even) { background-color: #f8fafc; }
   #mr-audit-modal tbody tr:hover { background-color: #ecfdf5 !important; }
 </style>
-<script id="albassami-v146-manager-report-script">
+<script id="albassami-v149-manager-report-script">
 (function () {
   const MAX_CLOUD_YEST_JSON_BYTES = 320000;
 
@@ -32314,18 +32518,159 @@ initV81SequentialWa();
     return { todayYmd, yestYmd, yEnt, tEnt };
   }
 
+  // ===== ربط تاريخ الخطة تلقائياً بتاريخ رفع أحدث ملف إكسل (v149) =====
+  const FILE_KIND_LABELS_V149 = {
+    trips: 'بيان الرحلات',
+    intl: 'الطلبات الدولي',
+    cars: 'سجل السيارات',
+    ext: 'الطلبات الخارجية',
+    maint: 'شاحنات الصيانة'
+  };
+
+  function parseStampMsLocalV149(stampStr) {
+    const clean = cleanCellStr(stampStr);
+    if (!clean) return 0;
+    const normalized = clean.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim();
+    const dt = (typeof parseAnyDate === 'function') ? parseAnyDate(normalized) : new Date(normalized);
+    return (dt && !isNaN(dt.getTime())) ? dt.getTime() : 0;
+  }
+
+  function resolveLatestUploadedFileDateInfoV149() {
+    const fm = (typeof state !== 'undefined' && state.fileMeta && typeof state.fileMeta === 'object') ? state.fileMeta : {};
+    const entries = [];
+    ['trips', 'intl', 'cars', 'ext', 'maint'].forEach(k => {
+      const m = fm[k];
+      if (!m || m.cleared) return;
+      const hasContent = Number(m.count) > 0 || Boolean(m.uploadedAt);
+      if (!hasContent) return;
+      // تجنّب تحريك تاريخ الرفع عند حذف صف مفرد أو تعديل صيانة يدوي
+      const ms = k === 'maint'
+        ? (Number(m.maintFileUploadedAtMs) || Number(m.originalExcelUploadMs) || parseStampMsLocalV149(m.uploadedAt) || Number(m.uploadedAtMs) || 0)
+        : (Number(m.originalExcelUploadMs) || parseStampMsLocalV149(m.uploadedAt) || Number(m.uploadedAtMs) || 0);
+      const stampStr = cleanCellStr(m.uploadedAt);
+      const ymdMatch = stampStr.match(/^(\d{4}-\d{2}-\d{2})/);
+      const ymd = ymdMatch ? ymdMatch[1] : (ms > 0 ? formatYmdFromDateV131(new Date(ms)) : '');
+      if (!ymd) return;
+      entries.push({
+        kind: k,
+        label: FILE_KIND_LABELS_V149[k] || k,
+        name: cleanCellStr(m.name) || FILE_KIND_LABELS_V149[k] || k,
+        ms,
+        ymd,
+        stamp: stampStr || (ms > 0 ? formatYmdHmFromMsV131(ms) : ymd)
+      });
+    });
+    if (!entries.length) return null;
+    entries.sort((a, b) => (b.ms - a.ms) || b.ymd.localeCompare(a.ymd));
+    return entries[0];
+  }
+  window.resolveLatestUploadedFileDateInfoV149 = resolveLatestUploadedFileDateInfoV149;
+
+  function syncPlanDateWithLatestUploadCoreV149(mr, explicitUploadMs = 0, force = false, explicitKind = '') {
+    if (!mr || typeof mr !== 'object') return false;
+    let info = resolveLatestUploadedFileDateInfoV149();
+    if (explicitUploadMs > 0 && (force || !info || explicitUploadMs >= info.ms)) {
+      const expDt = new Date(Number(explicitUploadMs));
+      if (!isNaN(expDt.getTime())) {
+        const expYmd = formatYmdFromDateV131(expDt);
+        const k = explicitKind || info?.kind || 'trips';
+        info = {
+          kind: k,
+          label: FILE_KIND_LABELS_V149[k] || k,
+          name: (typeof state !== 'undefined' && state.fileMeta?.[k]?.name) || info?.name || FILE_KIND_LABELS_V149[k] || k,
+          ms: Number(explicitUploadMs),
+          ymd: expYmd,
+          stamp: (typeof state !== 'undefined' && state.fileMeta?.[k]?.uploadedAt) || formatYmdHmFromMsV131(explicitUploadMs)
+        };
+      }
+    }
+    if (!info || !info.ymd) return false;
+    const prevSyncedMs = Number(mr.planDateSyncedUploadMs) || 0;
+    const shouldSync = Boolean(force) || (info.ms > 0 && info.ms > prevSyncedMs) || (prevSyncedMs === 0 && !mr.planDate);
+    if (!shouldSync) return false;
+    const nextPrev = addDaysYmdV123(info.ymd, -1);
+    const changed = mr.planDate !== info.ymd || mr.prevDate !== nextPrev || mr.planDateAutoMode !== true || prevSyncedMs !== info.ms;
+    mr.planDate = info.ymd;
+    mr.prevDate = nextPrev;
+    mr.planDateAutoMode = true;
+    mr.planDateSyncedUploadMs = info.ms;
+    mr.planDateSyncedUploadYmd = info.ymd;
+    mr.planDateSyncedKind = info.kind || '';
+    mr.planDateSyncedStamp = info.stamp || '';
+    return changed;
+  }
+
+  function renderMrPlanDateBadgeV149(mr, latestInfo) {
+    const bEl = document.getElementById('mr-plan-date-mode-badge');
+    if (!bEl) return;
+    const info = latestInfo || resolveLatestUploadedFileDateInfoV149();
+    const isAuto = mr && mr.planDateAutoMode !== false && (!info || mr.planDate === info.ymd);
+    if (isAuto && info) {
+      bEl.className = 'cursor-pointer px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[8.5px] font-bold whitespace-nowrap';
+      bEl.textContent = 'تلقائي مع الرفع';
+      bEl.title = `مرتبط تلقائياً بأحدث ملف مرفوع: ${info.label} (${info.stamp}) — اضغط لإعادة المزامنة`;
+    } else if (!info) {
+      bEl.className = 'px-1.5 py-0.2 rounded-full bg-slate-100 text-slate-600 border border-slate-300 text-[8.5px] font-semibold whitespace-nowrap';
+      bEl.textContent = 'بانتظار رفع ملف';
+      bEl.title = 'عند رفع أي ملف إكسل سيتحدث تاريخ الخطة تلقائياً إلى تاريخ الرفع';
+    } else {
+      bEl.className = 'cursor-pointer px-1.5 py-0.2 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[8.5px] font-bold whitespace-nowrap';
+      bEl.textContent = 'يدوي • اضغط للمزامنة';
+      bEl.title = `تم تعديل التاريخ يدوياً. تاريخ أحدث ملف مرفوع (${info.label}): ${info.ymd} — اضغط للمزامنة`;
+    }
+  }
+
+  window.syncPlanDateWithLatestUploadV149 = async function (explicitUploadMs = 0, opts = {}) {
+    if (!state.managerReportData || typeof state.managerReportData !== 'object') {
+      state.managerReportData = getDefaultManagerReportDataV123();
+    }
+    const mr = state.managerReportData;
+    const changed = syncPlanDateWithLatestUploadCoreV149(mr, Number(explicitUploadMs) || 0, Boolean(opts.force), cleanCellStr(opts.kind));
+    const planEl = document.getElementById('mr-meta-planDate');
+    if (planEl && document.activeElement !== planEl) planEl.value = mr.planDate || '';
+    const prevEl = document.getElementById('mr-meta-prevDate');
+    if (prevEl && document.activeElement !== prevEl) prevEl.value = mr.prevDate || '';
+    const pLbl = document.getElementById('mr-prev-date-label');
+    if (pLbl) pLbl.textContent = mr.prevDate ? `(${mr.prevDate})` : '';
+    renderMrPlanDateBadgeV149(mr);
+    if (changed && opts.persist) {
+      mr.updatedAt = Date.now();
+      if (!opts.skipCloudBump && typeof window.bumpCloudFieldStampV94 === 'function') {
+        window.bumpCloudFieldStampV94(['managerReportData']);
+      }
+      if (typeof dbSet === 'function') {
+        await dbSet(STORAGE_KEYS.MANAGER_REPORT, mr);
+      }
+      if (opts.persistBundle && typeof persistActiveDataset === 'function') {
+        await persistActiveDataset(true);
+      }
+    }
+    return { changed, planDate: mr.planDate, prevDate: mr.prevDate };
+  };
+
   function getDefaultManagerReportDataV123() {
-    const baseRef = (typeof state !== 'undefined' && state.refDate) ? state.refDate : '2026-12-28';
+    const baseRef = (typeof state !== 'undefined' && state.refDate) ? state.refDate : getDeviceTodayYMD();
+    const latestUp = resolveLatestUploadedFileDateInfoV149();
+    const basePlan = (latestUp && latestUp.ymd) ? latestUp.ymd : baseRef;
     return {
       updatedAt: 0,
-      planDate: addDaysYmdV123(baseRef, 1),
-      prevDate: baseRef,
+      planDate: basePlan,
+      prevDate: addDaysYmdV123(basePlan, -1),
+      planDateAutoMode: true,
+      planDateSyncedUploadMs: latestUp ? latestUp.ms : 0,
+      planDateSyncedUploadYmd: latestUp ? latestUp.ymd : '',
+      planDateSyncedKind: latestUp ? latestUp.kind : '',
+      planDateSyncedStamp: latestUp ? latestUp.stamp : '',
       preparedBy: 'عمار',
       directedTo: 'علي عبدالله البسامي',
       cutoffTime: 'اليوم فترة الدوام',
       yesterdayTripsMeta: null,
       yesterdayTripsSummary: null,
-      yesterdayTripsRows: null
+      yesterdayTripsRows: null,
+      fleetScopeV148: { totalInventory: '', unavailableCount: '', singleCarFlatbeds: '', rentedTrucks: '', uaeTrailers: '', uaeFlatbeds: '', scopeNote: '' },
+      duqmAllocV148: { planQuota: '', priorBatchCount: '', dispatchedCount: '', bathaIncludedCount: '', bathaConfirmedNotSeparate: false, actualDepartedPort: '', actualDelivered: '', remainingReadyEta: '', duqmNote: '' },
+      extMergeRefNote: '',
+      extEmailReconNote: ''
     };
   }
 
@@ -32337,10 +32682,374 @@ initV81SequentialWa();
     const def = getDefaultManagerReportDataV123();
     if (!mr.planDate) mr.planDate = def.planDate;
     if (!mr.prevDate) mr.prevDate = def.prevDate;
+    if (typeof mr.planDateAutoMode !== 'boolean') mr.planDateAutoMode = true;
+    syncPlanDateWithLatestUploadCoreV149(mr, 0, false, '');
     if (typeof mr.preparedBy !== 'string') mr.preparedBy = def.preparedBy;
     if (typeof mr.directedTo !== 'string') mr.directedTo = def.directedTo;
     if (typeof mr.cutoffTime !== 'string' || mr.cutoffTime.includes('9:30')) mr.cutoffTime = def.cutoffTime;
+    if (!mr.fleetScopeV148 || typeof mr.fleetScopeV148 !== 'object') mr.fleetScopeV148 = { ...def.fleetScopeV148 };
+    if (!mr.duqmAllocV148 || typeof mr.duqmAllocV148 !== 'object') mr.duqmAllocV148 = { ...def.duqmAllocV148 };
+    if (typeof mr.extMergeRefNote !== 'string') mr.extMergeRefNote = '';
+    if (typeof mr.extEmailReconNote !== 'string') mr.extEmailReconNote = '';
     return mr;
+  }
+
+  // ===== أدوات سد الثغرات (v148 — بدون إخلاء طرف السائقين) =====
+  const EXT_ARCHIVE_KEY_V148 = 'bassami_ext_daily_archive_v148';
+
+  function parseOptionalNumV148(v) {
+    if (v === null || v === undefined) return null;
+    const s = String(v).trim();
+    if (!s) return null;
+    const n = Number(s);
+    return isNaN(n) ? null : Math.max(0, Math.round(n));
+  }
+
+  function getExtDailyArchiveStoreV148() {
+    try {
+      const raw = localStorage.getItem(EXT_ARCHIVE_KEY_V148);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveExtDailyArchiveStoreV148(store) {
+    try {
+      const keys = Object.keys(store || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+      while (keys.length > 3) {
+        const drop = keys.shift();
+        delete store[drop];
+      }
+      localStorage.setItem(EXT_ARCHIVE_KEY_V148, JSON.stringify(store));
+    } catch (e) {}
+    if (typeof dbSet === 'function') {
+      try { dbSet(EXT_ARCHIVE_KEY_V148, store); } catch (e) {}
+    }
+  }
+
+  function compactExtItemsForArchiveV148(rows) {
+    return (Array.isArray(rows) ? rows : []).filter(Boolean).map(x => {
+      const rem = Math.max(0, Number(x.remainingCount ?? x.truckCount) || 0);
+      const orig = Math.max(rem, Number(x.originalCount) || rem);
+      const exec = Math.max(0, Number(x.executedCount) || (orig - rem));
+      return {
+        clientName: cleanCellStr(x.clientName) || '-',
+        truckType: x.truckType === 'سطحات كبيرة' ? 'سطحات كبيرة' : 'نقل سيارات',
+        branchName: cleanCellStr(x.branchName) || '-',
+        requestDate: cleanCellStr(x.requestDate) || '-',
+        originalCount: orig,
+        executedCount: exec,
+        remainingCount: rem
+      };
+    });
+  }
+
+  window.recordDailyExtArchiveUploadV148 = async function (rows, fileName = '', uploadedAtMs = Date.now()) {
+    const dt = new Date(Number(uploadedAtMs) || Date.now());
+    const ymd = formatYmdFromDateV131(dt);
+    const items = compactExtItemsForArchiveV148(rows);
+    const store = getExtDailyArchiveStoreV148();
+    store[ymd] = {
+      ymd,
+      fileName: cleanCellStr(fileName) || 'الطلبات_الخارجية',
+      uploadedAtMs: Number(uploadedAtMs) || Date.now(),
+      uploadedAtStr: formatYmdHmFromMsV131(Number(uploadedAtMs) || Date.now()),
+      items
+    };
+    saveExtDailyArchiveStoreV148(store);
+    return store[ymd];
+  };
+
+  function ensureTodayExtArchiveSeededV148(extActive) {
+    if (!Array.isArray(extActive) || !extActive.length) return;
+    const todayYmd = (typeof getDeviceTodayYMD === 'function') ? getDeviceTodayYMD() : formatYmdFromDateV131(new Date());
+    const store = getExtDailyArchiveStoreV148();
+    if (!store[todayYmd] || !(store[todayYmd].items || []).length) {
+      store[todayYmd] = {
+        ymd: todayYmd,
+        fileName: state.fileMeta?.ext?.name || 'لقطة تلقائية',
+        uploadedAtMs: Number(state.fileMeta?.ext?.uploadedAtMs) || Date.now(),
+        uploadedAtStr: formatYmdHmFromMsV131(Number(state.fileMeta?.ext?.uploadedAtMs) || Date.now()),
+        items: compactExtItemsForArchiveV148(extActive)
+      };
+      saveExtDailyArchiveStoreV148(store);
+    }
+  }
+
+  function computeExtDailyDiffV148(extActive) {
+    const todayYmd = (typeof getDeviceTodayYMD === 'function') ? getDeviceTodayYMD() : formatYmdFromDateV131(new Date());
+    ensureTodayExtArchiveSeededV148(extActive);
+    const store = getExtDailyArchiveStoreV148();
+    const prevDates = Object.keys(store).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k) && k < todayYmd && Array.isArray(store[k]?.items) && store[k].items.length).sort();
+    if (!prevDates.length) {
+      return { hasPrev: false, prevYmd: '', vanished: [], jumped: [], added: [], summaryText: 'تم حفظ لقطة الطلبات الخارجية اليوم للمقارنة التلقائية غداً.' };
+    }
+    const prevYmd = prevDates[prevDates.length - 1];
+    const prevItems = store[prevYmd].items || [];
+    const curItems = compactExtItemsForArchiveV148(extActive);
+    const keyOf = (it) => `${normV123(it.clientName)}__${normV123(it.truckType)}__${canonBranchV123(it.branchName)}`;
+    const prevMap = new Map();
+    prevItems.forEach(it => {
+      const k = keyOf(it);
+      if (!prevMap.has(k)) prevMap.set(k, { ...it });
+      else {
+        const p = prevMap.get(k);
+        p.originalCount += it.originalCount;
+        p.executedCount += it.executedCount;
+        p.remainingCount += it.remainingCount;
+      }
+    });
+    const curMap = new Map();
+    curItems.forEach(it => {
+      const k = keyOf(it);
+      if (!curMap.has(k)) curMap.set(k, { ...it });
+      else {
+        const c = curMap.get(k);
+        c.originalCount += it.originalCount;
+        c.executedCount += it.executedCount;
+        c.remainingCount += it.remainingCount;
+      }
+    });
+    const vanished = [];
+    const jumped = [];
+    const added = [];
+    prevMap.forEach((p, k) => {
+      if (!curMap.has(k)) {
+        if (p.remainingCount > 0) vanished.push(p);
+      } else {
+        const c = curMap.get(k);
+        const dOrig = c.originalCount - p.originalCount;
+        const dExec = c.executedCount - p.executedCount;
+        const dRem = c.remainingCount - p.remainingCount;
+        if (Math.abs(dOrig) >= 10 || Math.abs(dExec) >= 10 || Math.abs(dRem) >= 25) {
+          jumped.push({ clientName: c.clientName, truckType: c.truckType, branchName: c.branchName, prevOrig: p.originalCount, curOrig: c.originalCount, dOrig, prevExec: p.executedCount, curExec: c.executedCount, dExec, prevRem: p.remainingCount, curRem: c.remainingCount, dRem });
+        }
+      }
+    });
+    curMap.forEach((c, k) => {
+      if (!prevMap.has(k) && c.remainingCount > 0) added.push(c);
+    });
+    const parts = [];
+    if (vanished.length) parts.push(`اختفى ${vanished.length} طلب (${vanished.map(v => `${v.clientName} ${v.remainingCount}`).slice(0, 3).join('، ')})`);
+    if (jumped.length) parts.push(`قفزة عددية في ${jumped.length} طلب (${jumped.map(j => `${j.clientName} أصلي ${j.dOrig >= 0 ? '+' + j.dOrig : j.dOrig} / منفّذ ${j.dExec >= 0 ? '+' + j.dExec : j.dExec}`).slice(0, 2).join('، ')})`);
+    if (added.length) parts.push(`طلب جديد: ${added.length}`);
+    return { hasPrev: true, prevYmd, vanished, jumped, added, summaryText: parts.length ? parts.join(' | ') : `لا توجد طلبات مختفية أو قفزات حادة مقارنة بيوم ${prevYmd}.` };
+  }
+
+  function detectDuplicateChassisAndFullLoadsV148(allCars) {
+    const list = Array.isArray(allCars) ? allCars : [];
+    const normVin = (v) => String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const fullMap = new Map();
+    const last7Map = new Map();
+    const fullLoadLowbedRows = [];
+    const fullLoadTrailerRows = [];
+
+    list.forEach(c => {
+      if (!c || typeof c !== 'object') return;
+      const textParts = [c.model, c.sizeRaw, c.shippingType].map(x => normV123(x || '')).join(' ');
+      const rawTxt = c.rawRow ? Object.values(c.rawRow).slice(0, 12).map(x => (typeof x === 'string' ? normV123(x) : '')).join(' ') : '';
+      const combined = textParts + ' ' + rawTxt;
+      if (combined.includes('حموله لوبد') || combined.includes('حمولة لوبد') || combined.includes('حموله لـوبد') || combined.includes('حموله لــوبد') || combined.includes('lowbed load')) {
+        fullLoadLowbedRows.push(c);
+      } else if (combined.includes('حموله تريلا') || combined.includes('حمولة تريلا') || combined.includes('trailer load')) {
+        fullLoadTrailerRows.push(c);
+      }
+      const vin = normVin(c.chassisNo);
+      if (!vin || vin.length < 7 || /^0+$/.test(vin)) return;
+      if (vin.length >= 10) {
+        if (!fullMap.has(vin)) fullMap.set(vin, []);
+        fullMap.get(vin).push(c);
+      }
+      const l7 = vin.slice(-7);
+      if (!last7Map.has(l7)) last7Map.set(l7, []);
+      last7Map.get(l7).push(c);
+    });
+
+    const dupSet = new Set();
+    const dupChassisRows = [];
+    const dupGroups = [];
+    const addGroup = (arr, matchLabel) => {
+      const uniqueRecs = new Set(arr.map(x => cleanCellStr(x.recordNo)));
+      if (uniqueRecs.size < 2) return;
+      dupGroups.push({ matchLabel, count: arr.length });
+      arr.forEach(x => {
+        const recKey = cleanCellStr(x.recordNo) + '|' + normVin(x.chassisNo);
+        if (dupSet.has(recKey)) return;
+        dupSet.add(recKey);
+        dupChassisRows.push({ ...x, __dupMatchTypeV148: matchLabel });
+      });
+    };
+    fullMap.forEach(arr => { if (arr.length > 1) addGroup(arr, 'تطابق شاسيه كامل'); });
+    last7Map.forEach(arr => {
+      if (arr.length > 1) {
+        const fullSet = new Set(arr.map(x => normVin(x.chassisNo)));
+        if (fullSet.size > 1 || arr.length > 1) addGroup(arr, 'تطابق آخر 7 خانات');
+      }
+    });
+    return { dupChassisRows, dupChassisGroupCount: dupGroups.length, fullLoadLowbedRows, fullLoadTrailerRows };
+  }
+
+  function computeDuqmLiveSummaryV148(portsList, mr) {
+    const duqmCfg = mr.duqmAllocV148 || {};
+    const duqmBatches = (Array.isArray(portsList) ? portsList : []).filter(g => {
+      const txt = normV123(`${g.country || ''} ${g.statement || ''}`);
+      return txt.includes('الدقم') || txt.includes('duqm');
+    });
+    const liveTotal = duqmBatches.reduce((s, g) => s + (Number(g.count) || 0), 0);
+    const liveEntered = duqmBatches.reduce((s, g) => s + (g.stageStats?.chkPortEntry?.done || 0), 0);
+    const liveAtPort = duqmBatches.reduce((s, g) => s + (g.stageStats?.chkPortAccess?.done || 0), 0);
+    const liveLoaded = duqmBatches.reduce((s, g) => s + (g.stageStats?.chkLoading?.done || 0), 0);
+    const liveCleared = duqmBatches.reduce((s, g) => s + (g.stageStats?.chkClearance?.done || 0), 0);
+    const liveAtCustoms = Math.max(0, liveTotal - liveEntered);
+    const planQuota = parseOptionalNumV148(duqmCfg.planQuota);
+    const priorBatchCount = parseOptionalNumV148(duqmCfg.priorBatchCount);
+    const dispatchedInput = parseOptionalNumV148(duqmCfg.dispatchedCount);
+    const dispatchedEff = dispatchedInput !== null ? dispatchedInput : (priorBatchCount !== null ? Math.max(0, liveTotal - priorBatchCount) : null);
+    const planRemaining = (planQuota !== null && dispatchedEff !== null) ? Math.max(0, planQuota - dispatchedEff) : null;
+    const bathaIncludedCount = parseOptionalNumV148(duqmCfg.bathaIncludedCount);
+    const actualDepartedPort = parseOptionalNumV148(duqmCfg.actualDepartedPort);
+    const actualDelivered = parseOptionalNumV148(duqmCfg.actualDelivered);
+    return {
+      batchesCount: duqmBatches.length,
+      liveTotal, liveEntered, liveAtCustoms, liveAtPort, liveLoaded, liveCleared,
+      planQuota, priorBatchCount, dispatchedEff, planRemaining,
+      bathaIncludedCount, bathaConfirmedNotSeparate: Boolean(duqmCfg.bathaConfirmedNotSeparate),
+      actualDepartedPort, actualDelivered,
+      remainingReadyEta: cleanCellStr(duqmCfg.remainingReadyEta),
+      duqmNote: cleanCellStr(duqmCfg.duqmNote),
+      hasAnyManual: Boolean(planQuota !== null || priorBatchCount !== null || dispatchedInput !== null || bathaIncludedCount !== null || duqmCfg.bathaConfirmedNotSeparate || actualDepartedPort !== null || actualDelivered !== null || cleanCellStr(duqmCfg.remainingReadyEta) || cleanCellStr(duqmCfg.duqmNote))
+    };
+  }
+
+  function computeFleetScopeReconcileV148(sum, mr) {
+    const sc = mr.fleetScopeV148 || {};
+    const totalInventory = parseOptionalNumV148(sc.totalInventory);
+    const unavailableCount = parseOptionalNumV148(sc.unavailableCount) || 0;
+    const singleCarFlatbeds = parseOptionalNumV148(sc.singleCarFlatbeds) || 0;
+    const rentedTrucks = parseOptionalNumV148(sc.rentedTrucks) || 0;
+    const uaeTrailers = parseOptionalNumV148(sc.uaeTrailers) || 0;
+    const uaeFlatbeds = parseOptionalNumV148(sc.uaeFlatbeds) || 0;
+    const scopeNote = cleanCellStr(sc.scopeNote);
+    const excludedOutsideBoard = singleCarFlatbeds + rentedTrucks + uaeTrailers + uaeFlatbeds;
+    const operatingOutsideUnavailable = totalInventory !== null ? Math.max(0, totalInventory - unavailableCount) : null;
+    const expectedDashboardFleet = operatingOutsideUnavailable !== null ? Math.max(0, operatingOutsideUnavailable - excludedOutsideBoard) : null;
+    const boardTotal = Number(sum?.totalUnique) || 0;
+    const scopeDiff = expectedDashboardFleet !== null ? (boardTotal - expectedDashboardFleet) : null;
+    const hasAny = Boolean(totalInventory !== null || unavailableCount > 0 || excludedOutsideBoard > 0 || scopeNote);
+    return { totalInventory, unavailableCount, singleCarFlatbeds, rentedTrucks, uaeTrailers, uaeFlatbeds, excludedOutsideBoard, operatingOutsideUnavailable, expectedDashboardFleet, boardTotal, scopeDiff, scopeNote, hasAny };
+  }
+
+  function checkDateMismatchV148(mr, todayRefYmd, tripsFileYmd, latestCreatedYmd, latestUploadInfo = null) {
+    const msgs = [];
+    const planDt = cleanCellStr(mr.planDate);
+    const prevDt = cleanCellStr(mr.prevDate);
+    const upYmd = latestUploadInfo?.ymd || '';
+    if (planDt && prevDt && planDt === prevDt) msgs.push(`تاريخ الخطة (${planDt}) مطابق لتاريخ المقارنة (${prevDt}) — يُرجى تصحيح التاريخ.`);
+    if (planDt && prevDt && prevDt > planDt) msgs.push(`يوم المقارنة (${prevDt}) أحدث من تاريخ الخطة (${planDt}).`);
+    if (planDt && upYmd && planDt !== upYmd) msgs.push(`تاريخ الخطة (${planDt}) يختلف عن تاريخ رفع أحدث ملف (${latestUploadInfo.label}: ${upYmd}).`);
+    if (planDt && todayRefYmd && planDt < todayRefYmd && planDt !== upYmd) msgs.push(`تاريخ الخطة (${planDt}) أقدم من تاريخ اليوم باللوحة (${todayRefYmd}).`);
+    if (planDt && tripsFileYmd && planDt < tripsFileYmd) msgs.push(`تاريخ الخطة (${planDt}) أقدم من تاريخ ملف الرحلات المرفوع (${tripsFileYmd}).`);
+    if (planDt && latestCreatedYmd && latestCreatedYmd !== '-' && planDt < latestCreatedYmd) msgs.push(`ملف المبيعات يحوي طلبات بتاريخ (${latestCreatedYmd}) أحدث من تاريخ الخطة (${planDt}).`);
+    return {
+      hasMismatch: msgs.length > 0,
+      messages: msgs,
+      tripsFileYmd: tripsFileYmd || '',
+      latestUploadYmd: upYmd,
+      todayRefYmd: todayRefYmd || ''
+    };
+  }
+
+  window.syncManagerReportDatesV148 = function (mode = 'upload') {
+    if (!canCurrentUserEditManagerReportV122()) return;
+    const mr = ensureManagerReportDataV123();
+    const latestInfo = resolveLatestUploadedFileDateInfoV149();
+    const baseRef = (typeof state !== 'undefined' && state.refDate) ? state.refDate : getDeviceTodayYMD();
+    if (mode === 'upload' && latestInfo && latestInfo.ymd) {
+      mr.planDate = latestInfo.ymd;
+      mr.prevDate = addDaysYmdV123(latestInfo.ymd, -1);
+      mr.planDateAutoMode = true;
+      mr.planDateSyncedUploadMs = latestInfo.ms;
+      mr.planDateSyncedUploadYmd = latestInfo.ymd;
+      mr.planDateSyncedKind = latestInfo.kind || '';
+      mr.planDateSyncedStamp = latestInfo.stamp || '';
+    } else if (mode === 'tomorrow') {
+      const anchor = (latestInfo && latestInfo.ymd) ? latestInfo.ymd : baseRef;
+      mr.planDate = addDaysYmdV123(anchor, 1);
+      mr.prevDate = anchor;
+      mr.planDateAutoMode = false;
+      mr.planDateSyncedUploadMs = latestInfo ? latestInfo.ms : (Number(mr.planDateSyncedUploadMs) || 0);
+    } else {
+      mr.planDate = baseRef;
+      mr.prevDate = addDaysYmdV123(baseRef, -1);
+      mr.planDateAutoMode = Boolean(latestInfo && latestInfo.ymd === baseRef);
+      mr.planDateSyncedUploadMs = latestInfo ? latestInfo.ms : (Number(mr.planDateSyncedUploadMs) || 0);
+    }
+    touchManagerReportSaveV123(true);
+    renderManagerReportPageV122();
+    if (typeof showToast === 'function') showToast(`✅ تم تحديث التواريخ: الخطة ${mr.planDate} | المقارنة ${mr.prevDate}`);
+  };
+
+  window.updateMrScopeFieldV148 = function (field, val) {
+    if (!canCurrentUserEditManagerReportV122()) return;
+    const mr = ensureManagerReportDataV123();
+    if (!mr.fleetScopeV148 || typeof mr.fleetScopeV148 !== 'object') mr.fleetScopeV148 = {};
+    mr.fleetScopeV148[field] = val;
+    touchManagerReportSaveV123(false);
+    const snap = collectManagerReportSnapshotV123();
+    updateMrScopeBarOnlyV148(snap);
+  };
+
+  window.updateMrDuqmFieldV148 = function (field, val) {
+    if (!canCurrentUserEditManagerReportV122()) return;
+    const mr = ensureManagerReportDataV123();
+    if (!mr.duqmAllocV148 || typeof mr.duqmAllocV148 !== 'object') mr.duqmAllocV148 = {};
+    mr.duqmAllocV148[field] = field === 'bathaConfirmedNotSeparate' ? Boolean(val) : val;
+    touchManagerReportSaveV123(false);
+    const snap = collectManagerReportSnapshotV123();
+    renderMrDuqmLivePillsV148(snap);
+  };
+
+  window.updateMrExtNoteV148 = function (field, val) {
+    if (!canCurrentUserEditManagerReportV122()) return;
+    const mr = ensureManagerReportDataV123();
+    mr[field] = String(val ?? '');
+    touchManagerReportSaveV123(false);
+  };
+
+  function updateMrScopeBarOnlyV148(snap) {
+    const sr = snap?.fleetScopeRecV148;
+    const sumEl = document.getElementById('mr-scope-live-summary');
+    const barEl = document.getElementById('mr-scope-calc-bar');
+    if (!sr) return;
+    if (sumEl) {
+      sumEl.textContent = sr.expectedDashboardFleet !== null
+        ? `الجرد: ${sr.totalInventory} | المتوقع باللوحة: ${sr.expectedDashboardFleet} | الفعلي: ${sr.boardTotal} | الفارق: ${sr.scopeDiff === 0 ? 'مطابق (0)' : (sr.scopeDiff > 0 ? '+' + sr.scopeDiff : sr.scopeDiff)}`
+        : 'اضغط لإدخال أرقام الجرد العام وتوضيح الفارق عن أسطول اللوحة';
+    }
+    if (barEl) {
+      if (sr.expectedDashboardFleet !== null) {
+        barEl.classList.remove('hidden');
+        const diffCls = sr.scopeDiff === 0 ? 'text-emerald-700' : 'text-rose-700';
+        barEl.innerHTML = `<span>الجرد العام: <strong>${sr.totalInventory}</strong> − غير متاحة: <strong>${sr.unavailableCount}</strong> = تعمل: <strong>${sr.operatingOutsideUnavailable}</strong></span><span>خارج نطاق اللوحة (سطحة سيارة واحدة + إيجار + الإمارات): <strong>${sr.excludedOutsideBoard}</strong></span><span>المتوقع باللوحة: <strong>${sr.expectedDashboardFleet}</strong> | الفعلي: <strong>${sr.boardTotal}</strong> | الفارق: <strong class="${diffCls}">${sr.scopeDiff > 0 ? '+' + sr.scopeDiff : sr.scopeDiff}</strong></span>${sr.scopeNote ? `<span class="text-slate-600">(${escV123(sr.scopeNote)})</span>` : ''}`;
+      } else {
+        barEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function renderMrDuqmLivePillsV148(snap) {
+    const pillsEl = document.getElementById('mr-duqm-live-pills');
+    const dq = snap?.duqmSummaryV148;
+    if (!pillsEl || !dq) return;
+    pillsEl.innerHTML = [
+      `<span class="px-2 py-0.5 rounded bg-white border border-amber-300 text-amber-950">إجمالي الدقم باللوحة: <strong>${dq.liveTotal}</strong></span>`,
+      `<span class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-emerald-900">دخلت عُمان: <strong>${dq.liveEntered}</strong></span>`,
+      `<span class="px-2 py-0.5 rounded bg-white border border-rose-300 text-rose-800">بالجمارك: <strong>${dq.liveAtCustoms}</strong></span>`,
+      `<span class="px-2 py-0.5 rounded bg-white border border-blue-300 text-blue-900">بالميناء: <strong>${dq.liveAtPort}</strong> | محمّلة: <strong>${dq.liveLoaded}</strong></span>`,
+      `<span class="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-800">مفسوحة: <strong>${dq.liveCleared}</strong></span>`,
+      dq.planRemaining !== null ? `<span class="px-2 py-0.5 rounded bg-indigo-100 border border-indigo-300 text-indigo-950">متبقي من الخطة: <strong>${dq.planRemaining}</strong></span>` : '',
+      (dq.bathaIncludedCount !== null && dq.bathaConfirmedNotSeparate) ? `<span class="px-2 py-0.5 rounded bg-emerald-100 border border-emerald-400 text-emerald-950">✓ ${dq.bathaIncludedCount} البطحاء ضمن المرسلة</span>` : ''
+    ].filter(Boolean).join('');
   }
 
   function getActiveYesterdaySourceMetaV131() {
@@ -33048,6 +33757,28 @@ initV81SequentialWa();
 
     const coverage = buildDeficitCoveragePlanV125(coverageEligibleBranches);
 
+    const proofTruckObjsSetV148 = new Set(Array.isArray(comp.proofArrivalTrucks) ? comp.proofArrivalTrucks : []);
+    const proofTruckKeysSetV148 = new Set();
+    (Array.isArray(comp.proofArrivalTrucks) ? comp.proofArrivalTrucks : []).forEach(pt => {
+      const tk = (typeof normalizeCodeOrPlateKey === 'function') ? normalizeCodeOrPlateKey(pt?.truckCode) : '';
+      if (tk) proofTruckKeysSetV148.add(tk);
+    });
+    const classifyAtBrListV148 = (arrList) => {
+      const out = { clean: [], loaded: [], maint: [], proof: [] };
+      (Array.isArray(arrList) ? arrList : []).forEach(t => {
+        if (!t || typeof t !== 'object') return;
+        const mInfo = (typeof getTruckMaintenanceInfo === 'function') ? getTruckMaintenanceInfo(t) : null;
+        if (mInfo) { out.maint.push(t); return; }
+        const tk = (typeof normalizeCodeOrPlateKey === 'function') ? normalizeCodeOrPlateKey(t.truckCode) : '';
+        const isProof = proofTruckObjsSetV148.has(t) || (tk && proofTruckKeysSetV148.has(tk));
+        if (isProof) { out.proof.push(t); return; }
+        const isEmpty = (typeof isTripEmptySafeV139 === 'function') ? isTripEmptySafeV139(t) : !(typeof resolveTruckTripLoadInfo === 'function' && resolveTruckTripLoadInfo(t).isLoaded);
+        if (isEmpty) out.clean.push(t);
+        else out.loaded.push(t);
+      });
+      return out;
+    };
+
     const enrichedBranches = activeBranches.map(b => {
       const isBorderExcl = isInternationalOrBorderBranchV125(b);
       const nb = getBranchNewAndBacklogV123(b, latestCreatedYmd);
@@ -33055,6 +33786,8 @@ initV81SequentialWa();
       const depToday = getBranchDeparturesTodayV123(b, localTrucks);
       const depYest = yestSum?.byBranchDep?.[canonBranchV123(b.name)] || null;
       const maintCnt = getMaintCountForBranchV123(b, maintList);
+      const tBrSplit = classifyAtBrListV148(b.tBranch || []);
+      const fBrSplit = classifyAtBrListV148(b.fBranch || []);
       const tBr = (b.tBranch || []).length;
       const tTr = Math.max(0, (Number(b.tTotal) || 0) - tBr);
       const fBr = (b.fBranch || []).length;
@@ -33113,7 +33846,7 @@ initV81SequentialWa();
         ...b,
         isBorderExcl,
         trCars, flCars, extTr, extFl,
-        tBr, tTr, fBr, fTr, tTodayCnt, fTodayCnt, arrivalsToday, extTot, defT, defF,
+        tBr, tTr, fBr, fTr, tBrSplit, fBrSplit, tTodayCnt, fTodayCnt, arrivalsToday, extTot, defT, defF,
         newCars: nb.newCars, newCarsTr: nb.newCarsTr, newCarsFl: nb.newCarsFl,
         extNew: nb.extNew, extNewTr: nb.extNewTr, extNewFl: nb.extNewFl,
         delayedCnt: nb.delayedCnt, delayedTr: nb.delayedTr, delayedFl: nb.delayedFl,
@@ -33542,6 +34275,45 @@ initV81SequentialWa();
       || Number(state.fileMeta?.trips?.uploadedAtMs)
       || Date.now();
     const todayTripsUploadStr = formatYmdHmFromMsV131(todayTripsUploadMs);
+    const todayTripsDtV148 = new Date(todayTripsUploadMs);
+    const todayTripsFileYmdV148 = formatYmdFromDateV131(todayTripsDtV148);
+    const todayTripsHHMMV148 = `${String(todayTripsDtV148.getHours()).padStart(2, '0')}:${String(todayTripsDtV148.getMinutes()).padStart(2, '0')}`;
+    const isPartialDaySnapshotV148 = Boolean(
+      (todayTripsFileYmdV148 === todayRefYmd || todayTripsFileYmdV148 === cleanCellStr(mr.planDate)) &&
+      todayTripsDtV148.getHours() < 22 &&
+      (state.tripsRaw || []).length > 0
+    );
+    const latestUploadInfoV149 = resolveLatestUploadedFileDateInfoV149();
+    const latestUploadYmdV149 = latestUploadInfoV149?.ymd || '';
+    const dateCheckV148 = checkDateMismatchV148(mr, todayRefYmd, todayTripsFileYmdV148, latestCreatedYmd, latestUploadInfoV149);
+    const carAuditV148 = detectDuplicateChassisAndFullLoadsV148(allCars);
+    const extDiffV148 = computeExtDailyDiffV148(extActive);
+    const duqmSummaryV148 = computeDuqmLiveSummaryV148(portsList, mr);
+    const fleetScopeRecV148 = computeFleetScopeReconcileV148(sum, mr);
+    const maintOverlapRowsV148 = [];
+    const seenOverlapV148 = new Set();
+    localTrucks.forEach(t => {
+      const mInfo = (typeof getTruckMaintenanceInfo === 'function') ? getTruckMaintenanceInfo(t) : null;
+      if (!mInfo) return;
+      const isAtBr = (typeof isTruckCurrentlyAtBranch === 'function') ? isTruckCurrentlyAtBranch(t) : false;
+      const expDt = t.expectedDate instanceof Date ? t.expectedDate : (t.expectedDate ? parseAnyDate(t.expectedDate) : null);
+      const expDay = (expDt && !isNaN(expDt.getTime())) ? new Date(expDt.getFullYear(), expDt.getMonth(), expDt.getDate()) : refStart;
+      const diffD = Math.round((expDay.getTime() - refStart.getTime()) / 86400000);
+      if (isAtBr || diffD <= 0) {
+        const key = `${normalizeCodeOrPlateKey(t.truckCode)}__${isAtBr ? 'BR' : 'ARR'}`;
+        if (seenOverlapV148.has(key)) return;
+        seenOverlapV148.add(key);
+        maintOverlapRowsV148.push({
+          truckCode: cleanCellStr(t.truckCode) || '-',
+          truckType: t.truckCategory || 'نقل سيارات',
+          destBranch: displayBranchV123(t.destBranch || '-'),
+          workshop: cleanCellStr(mInfo.workshop) || 'صيانة البسامي',
+          location: cleanCellStr(mInfo.location) || '-',
+          downtimeLabel: cleanCellStr(mInfo.downtimeLabel) || '-',
+          boardState: isAtBr ? 'ظاهرة بالفرع' : 'ظاهرة وصول اليوم/متأخر'
+        });
+      }
+    });
 
     // 1) إجمالي الرحلات (اليوم): الشاحنات المحلية غير الدولية المتواجدة بالفروع + المتوقع وصولها اليوم فقط (diff === 0)
     const nonIntlLocalTrucks = localTrucks.filter(t => {
@@ -33684,10 +34456,11 @@ initV81SequentialWa();
     };
 
     const comparisonRows = [];
-    const mkCmp = (label, yVal, tVal, isNegGood, reason, action, owner, due, yAuditKey = '', tAuditKey = '') => {
+    const mkCmp = (label, yVal, tVal, isNegGood, reason, action, owner, due, yAuditKey = '', tAuditKey = '', isPartialRow = false) => {
       const hasY = yVal !== null && yVal !== undefined && yVal !== '';
       const diff = (hasY && !isNaN(Number(yVal)) && !isNaN(Number(tVal))) ? (Number(tVal) - Number(yVal)) : null;
-      comparisonRows.push({ label, yVal: hasY ? yVal : '—', tVal, diff, isNegGood, reason, action, owner, due, yAuditKey, tAuditKey });
+      const finalReason = isPartialRow ? `⚠️ لقطة جزئية حتى ${todayTripsHHMMV148} (غير قابلة للمقارنة بيوم كامل 24س) — ${reason}` : reason;
+      comparisonRows.push({ label, yVal: hasY ? yVal : '—', tVal, diff, isNegGood, reason: finalReason, action, owner, due, yAuditKey, tAuditKey, isPartialRow });
     };
     const hasYest = Boolean(yestSum && (Number(yestSum.rawTotalRows ?? yestSum.totalRows) || 0) > 0);
     const ySrcTag = yestSourceInfo.source === 'auto_archive' ? 'الأرشيف التلقائي لأمس' : 'ملف أمس المرفوع';
@@ -33706,7 +34479,7 @@ initV81SequentialWa();
       `محلي غير دولي: بالفرع (${todayLocalAtBranchCnt}) + متوقع وصولها اليوم فقط (${todayLocalArrTodayOnlyCnt}) = ${todayEstTripsLocalOnly} (مستبعد: متأخر ${todayLocalOverdueArrCnt} | غداً+ ${todayLocalFutureArrCnt}${todayIntraClusterLocalCnt > 0 ? ' | فارغ بين فروع التجميع: ' + todayIntraClusterLocalCnt : ''}${todayVehicleTypeLocalCnt > 0 ? ' | فارغ كود Vehicle Type: ' + todayVehicleTypeLocalCnt : ''})`,
       hasYest ? 'مواءمة التخصيص مع الطلب المؤكد' : 'يُحفظ آخر ملف رحلات مرفوع اليوم تلقائياً للمقارنة غداً',
       'إدارة التشغيل', 'اليوم',
-      'yest_all', 'cmp_today_trips_local'
+      'yest_all', 'cmp_today_trips_local', isPartialDaySnapshotV148
     );
     mkCmp(
       'إجمالي الشاحنات العاملة',
@@ -33762,7 +34535,7 @@ initV81SequentialWa();
         : `لم يُقرأ عمود (تاريخ بداية الجدولة) من بيان الرحلات المرفوع`,
       'توثيق التحميل الكامل ومتابعة إغلاق إثبات الوصول',
       'مشرفو تشغيل المناطق', 'اليوم',
-      'yest_loaded', 'cmp_today_completed_loaded'
+      'yest_loaded', 'cmp_today_completed_loaded', isPartialDaySnapshotV148
     );
     mkCmp(
       'الرحلات المتأخرة',
@@ -33772,7 +34545,7 @@ initV81SequentialWa();
       `تاريخ بداية الجدولة = ${todayRefYmd} فقط (لا زالت بالطريق قبل وقت الرفع ${todayTripsUploadStr}): محلي ${todayOverdueLocalCnt} | دولي ${todayOverdueIntlCnt} | دولي (+6 أيام): ${(comp.delayedIntlTrucks || []).length}${todaySchedIntraClusterRows.length > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + todaySchedIntraClusterRows.length : ''}${todaySchedVehicleTypeRows.length > 0 ? ' | مستبعد Vehicle Type: ' + todaySchedVehicleTypeRows.length : ''}${hasYest && yestSum.topDelayReasons ? ' | أسباب أمس: ' + yestSum.topDelayReasons : ''}`,
       'التواصل الفوري مع السائقين ومعالجة التأخير',
       'المتابعة والدولي', 'اليوم',
-      'yest_delayed', 'cmp_today_arr_overdue'
+      'yest_delayed', 'cmp_today_arr_overdue', isPartialDaySnapshotV148
     );
     mkCmp(
       'الرحلات الملغاة',
@@ -33782,7 +34555,7 @@ initV81SequentialWa();
       hasYest && yestSum.topCancelReasons ? `أسباب/حالات أمس: ${yestSum.topCancelReasons}` : 'مراقبة الإلغاءات من عمود حالة الرحلة',
       'توثيق أسباب الإلغاء وتقليل الفاقد',
       'التشغيل', 'اليوم',
-      'yest_cancelled', 'cmp_today_cancelled'
+      'yest_cancelled', 'cmp_today_cancelled', isPartialDaySnapshotV148
     );
     mkCmp(
       'الشاحنات الفارغة',
@@ -33794,7 +34567,7 @@ initV81SequentialWa();
         : `لم يُقرأ عمود (تاريخ بداية الجدولة) من بيان الرحلات المرفوع | جاهزة لإعادة التمركز: ${emptyLocalTrucksEligible.length}`,
       'توجيه الفارغ مباشرة لأقرب فرع عجز محلي مطابق',
       'الحركة', 'اليوم',
-      'yest_empty', 'cmp_today_empty_created'
+      'yest_empty', 'cmp_today_empty_created', isPartialDaySnapshotV148
     );
 
     const deficitTrailers = eligibleEnriched.reduce((s, b) => s + b.defT, 0);
@@ -33846,7 +34619,10 @@ initV81SequentialWa();
       delayedTrucksCount: (comp.delayedTrucks || []).length,
       delayedBranchCount: (comp.delayedBranchTrucks || []).length,
       proofArrivalCount: (comp.proofArrivalTrucks || []).length,
-      autoExecSummary, gapRows
+      autoExecSummary, gapRows,
+      todayTripsUploadStr, todayTripsFileYmdV148, todayTripsHHMMV148, isPartialDaySnapshotV148,
+      latestUploadInfoV149, latestUploadYmdV149,
+      dateCheckV148, carAuditV148, extDiffV148, duqmSummaryV148, fleetScopeRecV148, maintOverlapRowsV148
     };
   }
 
@@ -34636,6 +35412,84 @@ initV81SequentialWa();
     }
 
     // ------------------- 7) Reposition / Assigned / Reserve -------------------
+    if (key === 'dup_chassis_v148') {
+      const rows = (snap.carAuditV148?.dupChassisRows || []).map(c => ({ ...mapCarAuditRowV133(c, isCarFlatGlobal), matchType: c.__dupMatchTypeV148 || '—' }));
+      return showMrAuditModalV133({
+        title: `تكرار رقم الشاسيه بين السجلات (${rows.length} صف / ${snap.carAuditV148?.dupChassisGroupCount || 0} مجموعة)`,
+        formula: 'المصدر: فحص تطابق chassisNo الكامل أو آخر 7 خانات بين اتفاقيتين/سجلّين مختلفين في سجل المبيعات.',
+        cols: [
+          { k: 'matchType', label: 'نوع التطابق' },
+          { k: 'recordNo', label: 'رقم السجل', ltr: true, cellCls: 'font-bold text-rose-800' },
+          { k: 'chassisNo', label: 'رقم الشاسيه', ltr: true },
+          { k: 'customerName', label: 'العميل', align: 'r' },
+          { k: 'model', label: 'الموديل', align: 'r' },
+          { k: 'loadBranch', label: 'التحميل' },
+          { k: 'destBranch', label: 'الوصول' },
+          { k: 'expectedDate', label: 'الوصول المتوقع', ltr: true }
+        ],
+        rows
+      });
+    }
+    if (key === 'full_load_lowbed_v148' || key === 'full_load_trailer_v148') {
+      const srcList = key === 'full_load_lowbed_v148' ? (snap.carAuditV148?.fullLoadLowbedRows || []) : (snap.carAuditV148?.fullLoadTrailerRows || []);
+      const rows = srcList.map(c => mapCarAuditRowV133(c, isCarFlatGlobal));
+      return showMrAuditModalV133({
+        title: `${key === 'full_load_lowbed_v148' ? 'سجلات حمولة لوبد كاملة' : 'سجلات حمولة تريلا كاملة'} (${rows.length})`,
+        formula: 'المصدر: السجلات الموسومة بـ (حمولة لوبد / حمولة تريلا) لفصلها عن عدّ السيارات الفردية.',
+        cols: [
+          { k: 'recordNo', label: 'رقم السجل', ltr: true, cellCls: 'font-bold' },
+          { k: 'customerName', label: 'العميل', align: 'r' },
+          { k: 'model', label: 'الموديل / الوصف', align: 'r' },
+          { k: 'sizeRaw', label: 'الحجم' },
+          { k: 'shippingType', label: 'نوع الشحن' },
+          { k: 'loadBranch', label: 'التحميل' },
+          { k: 'destBranch', label: 'الوصول' },
+          { k: 'chassisNo', label: 'الشاسيه', ltr: true }
+        ],
+        rows
+      });
+    }
+    if (key === 'maint_overlap_v148') {
+      const rows = snap.maintOverlapRowsV148 || [];
+      return showMrAuditModalV133({
+        title: `تقاطع الصيانة مع المتاح بالفرع / الوصول اليوم (${rows.length} شاحنة)`,
+        formula: 'الشاحنات المسجّلة داخل ورشة صيانة ولا تزال تظهر في لقطة الأسطول على أنها (بالفرع) أو (وصول اليوم / متأخر).',
+        cols: [
+          { k: 'truckCode', label: 'كود الشاحنة', ltr: true, cellCls: 'font-bold text-rose-800' },
+          { k: 'truckType', label: 'النوع' },
+          { k: 'boardState', label: 'الظاهر باللوحة' },
+          { k: 'destBranch', label: 'فرع الوصول' },
+          { k: 'workshop', label: 'الورشة' },
+          { k: 'location', label: 'المدينة' },
+          { k: 'downtimeLabel', label: 'مدة التوقف' }
+        ],
+        rows
+      });
+    }
+    if (key.startsWith('br_t_br_') || key.startsWith('br_f_br_')) {
+      const b = findBranch(arg);
+      if (b) {
+        const isT = key.startsWith('br_t_br_');
+        const sp = isT ? (b.tBrSplit || { clean: [], loaded: [], maint: [], proof: [] }) : (b.fBrSplit || { clean: [], loaded: [], maint: [], proof: [] });
+        let sub = [], lbl = '';
+        if (key.endsWith('_clean')) { sub = sp.clean; lbl = 'فارغ وسليم (جاهز للتحميل)'; }
+        else if (key.endsWith('_loaded')) { sub = sp.loaded; lbl = 'محمّل بالفرع (بانتظار تفريغ)'; }
+        else { sub = [...sp.maint, ...sp.proof]; lbl = 'معزول صيانة / إثبات وصول غير مغلق'; }
+        return showMrAuditModalV133({
+          title: `${b.name} — ${isT ? 'نقل سيارات' : 'سطحات كبيرة'} بالفرع: ${lbl} (${sub.length})`,
+          formula: 'تفكيك دقيق للمتاح بالفرع إلى: فارغ وسليم / محمّل بانتظار التفريغ / معزول صيانة أو إثبات وصول غير مغلق.',
+          cols: [
+            { k: 'truckCode', label: 'كود الشاحنة', ltr: true, cellCls: 'font-bold' },
+            { k: 'tripNo', label: 'رقم الرحلة', ltr: true },
+            { k: 'driverName', label: 'السائق', align: 'r' },
+            { k: 'destBranch', label: 'الوصول' },
+            { k: 'status', label: 'الحالة' },
+            { k: 'tripCarsRaw', label: 'الحمولة', align: 'r' }
+          ],
+          rows: sub.map(mapTruckAuditRowV133)
+        });
+      }
+    }
     if (key.startsWith('repo_')) {
       let list = snap.autoRepositionAllRows || [];
       let ttl = 'الشاحنات الفارغة وإعادة التمركز';
@@ -34728,8 +35582,14 @@ initV81SequentialWa();
           <div class="font-semibold text-slate-900 text-[10.2px]">${escV123(b.routesText)}</div>
           <div class="text-[9.2px] font-medium text-sky-800 mt-0.5">${escV123(b.serviceText)}</div>
         </td>
-        <td class="py-2 px-2 font-semibold whitespace-nowrap">${mrAuditLinkV133(b.tBr, 'br_t_br', b.name)} / ${mrAuditLinkV133(b.tTr, 'br_t_tr', b.name)} = <strong class="text-blue-900 font-bold">${mrAuditLinkV133(b.tTotal || 0, 'br_t_tot', b.name)}</strong></td>
-        <td class="py-2 px-2 font-semibold whitespace-nowrap">${mrAuditLinkV133(b.fBr, 'br_f_br', b.name)} / ${mrAuditLinkV133(b.fTr, 'br_f_tr', b.name)} = <strong class="text-amber-900 font-bold">${mrAuditLinkV133(b.fTotal || 0, 'br_f_tot', b.name)}</strong></td>
+        <td class="py-2 px-2 font-semibold whitespace-nowrap">
+          <div>${mrAuditLinkV133(b.tBr, 'br_t_br', b.name)} / ${mrAuditLinkV133(b.tTr, 'br_t_tr', b.name)} = <strong class="text-blue-900 font-bold">${mrAuditLinkV133(b.tTotal || 0, 'br_t_tot', b.name)}</strong></div>
+          ${b.tBr > 0 ? `<div class="text-[8.1px] font-semibold text-slate-600 mt-0.5 leading-tight">سليم: ${mrAuditLinkV133(b.tBrSplit?.clean?.length || 0, 'br_t_br_clean', b.name)} | محمّل: ${mrAuditLinkV133(b.tBrSplit?.loaded?.length || 0, 'br_t_br_loaded', b.name)}${((b.tBrSplit?.maint?.length || 0) + (b.tBrSplit?.proof?.length || 0)) > 0 ? ` | <span class="text-rose-700">ص/إ: ${mrAuditLinkV133((b.tBrSplit?.maint?.length || 0) + (b.tBrSplit?.proof?.length || 0), 'br_t_br_maint_proof', b.name)}</span>` : ''}</div>` : ''}
+        </td>
+        <td class="py-2 px-2 font-semibold whitespace-nowrap">
+          <div>${mrAuditLinkV133(b.fBr, 'br_f_br', b.name)} / ${mrAuditLinkV133(b.fTr, 'br_f_tr', b.name)} = <strong class="text-amber-900 font-bold">${mrAuditLinkV133(b.fTotal || 0, 'br_f_tot', b.name)}</strong></div>
+          ${b.fBr > 0 ? `<div class="text-[8.1px] font-semibold text-slate-600 mt-0.5 leading-tight">سليم: ${mrAuditLinkV133(b.fBrSplit?.clean?.length || 0, 'br_f_br_clean', b.name)} | محمّل: ${mrAuditLinkV133(b.fBrSplit?.loaded?.length || 0, 'br_f_br_loaded', b.name)}${((b.fBrSplit?.maint?.length || 0) + (b.fBrSplit?.proof?.length || 0)) > 0 ? ` | <span class="text-rose-700">ص/إ: ${mrAuditLinkV133((b.fBrSplit?.maint?.length || 0) + (b.fBrSplit?.proof?.length || 0), 'br_f_br_maint_proof', b.name)}</span>` : ''}</div>` : ''}
+        </td>
         <td class="py-2 px-2 font-semibold whitespace-nowrap">
           <div>نقل: <strong>${mrAuditLinkV133(b.reqTrailers || 0, 'br_tr_cars', b.name)}</strong></div>
           <div>سطحات: <strong>${mrAuditLinkV133(b.reqFlatbeds || 0, 'br_fl_cars', b.name)}</strong></div>
@@ -34784,6 +35644,7 @@ initV81SequentialWa();
     const setVal = (id, v) => { const el = document.getElementById(id); if (el && document.activeElement !== el) el.value = v || ''; };
     setVal('mr-meta-planDate', mr.planDate);
     setVal('mr-meta-prevDate', mr.prevDate);
+    renderMrPlanDateBadgeV149(mr, snap.latestUploadInfoV149);
     setVal('mr-meta-directedTo', mr.directedTo);
     setVal('mr-meta-preparedBy', mr.preparedBy);
     setVal('mr-meta-cutoffTime', mr.cutoffTime);
@@ -34892,9 +35753,78 @@ initV81SequentialWa();
         </div>`;
     }
 
+    // v148 Date mismatch banner
+    const dmBanner = document.getElementById('mr-date-mismatch-banner');
+    const dmText = document.getElementById('mr-date-mismatch-text');
+    if (dmBanner && dmText) {
+      if (snap.dateCheckV148?.hasMismatch) {
+        dmBanner.classList.remove('hidden');
+        dmText.textContent = `⚠️ تنبيه توافق التواريخ: ${snap.dateCheckV148.messages.join(' | ')} (توقيت سحب ملف الرحلات: ${snap.todayTripsUploadStr || '—'})`;
+      } else {
+        dmBanner.classList.add('hidden');
+      }
+    }
+
     // Executive summary
     const execEl = document.getElementById('mr-auto-exec-summary');
     if (execEl) execEl.textContent = `📌 ${snap.autoExecSummary}`;
+
+    // v148 Audit highlights strip (dup chassis + full loads + maint overlap)
+    const ahEl = document.getElementById('mr-audit-highlights-v148');
+    if (ahEl) {
+      const ca = snap.carAuditV148 || { dupChassisRows: [], dupChassisGroupCount: 0, fullLoadLowbedRows: [], fullLoadTrailerRows: [] };
+      const ovCnt = (snap.maintOverlapRowsV148 || []).length;
+      const pills = [];
+      if (ca.dupChassisRows.length > 0) pills.push(`<span class="px-2.5 py-0.5 rounded-lg bg-white border border-rose-300 text-rose-800">⚠️ شاسيه مكرر محتمل: ${mrAuditLinkV133(ca.dupChassisRows.length, 'dup_chassis_v148')} سجل (${ca.dupChassisGroupCount} مجموعة)</span>`);
+      if (ca.fullLoadLowbedRows.length > 0) pills.push(`<span class="px-2.5 py-0.5 rounded-lg bg-white border border-amber-300 text-amber-950">🛻 حمولات لوبد كاملة: ${mrAuditLinkV133(ca.fullLoadLowbedRows.length, 'full_load_lowbed_v148')}</span>`);
+      if (ca.fullLoadTrailerRows.length > 0) pills.push(`<span class="px-2.5 py-0.5 rounded-lg bg-white border border-indigo-300 text-indigo-950">🚚 حمولات تريلا كاملة: ${mrAuditLinkV133(ca.fullLoadTrailerRows.length, 'full_load_trailer_v148')}</span>`);
+      if (ovCnt > 0) pills.push(`<span class="px-2.5 py-0.5 rounded-lg bg-white border border-red-400 text-red-900">🔧 تقاطع صيانة مع الفرع/الوصول اليوم: ${mrAuditLinkV133(ovCnt, 'maint_overlap_v148')} شاحنة</span>`);
+      if (pills.length) {
+        ahEl.classList.remove('hidden');
+        ahEl.innerHTML = `<div class="flex flex-wrap items-center gap-2"><span class="font-black text-rose-900">🔍 تنبيهات تدقيق آلي فوري:</span>${pills.join('')}</div>`;
+      } else {
+        ahEl.classList.add('hidden');
+        ahEl.innerHTML = '';
+      }
+    }
+
+    // v148 Fleet Scope Reconciliation inputs
+    const sc = mr.fleetScopeV148 || {};
+    ['totalInventory', 'unavailableCount', 'singleCarFlatbeds', 'rentedTrucks', 'uaeTrailers', 'uaeFlatbeds', 'scopeNote'].forEach(f => setVal(`mr-scope-${f}`, sc[f]));
+    updateMrScopeBarOnlyV148(snap);
+
+    // v148 Duqm & Batha allocation inputs + live pills
+    const dqCfg = mr.duqmAllocV148 || {};
+    ['planQuota', 'priorBatchCount', 'dispatchedCount', 'bathaIncludedCount', 'actualDepartedPort', 'actualDelivered', 'remainingReadyEta', 'duqmNote'].forEach(f => setVal(`mr-duqm-${f}`, dqCfg[f]));
+    const bathaChkEl = document.getElementById('mr-duqm-bathaConfirmedNotSeparate');
+    if (bathaChkEl) bathaChkEl.checked = Boolean(dqCfg.bathaConfirmedNotSeparate);
+    renderMrDuqmLivePillsV148(snap);
+
+    // v148 External orders diff strip + email reconciliation notes
+    setVal('mr-ext-merge-ref', mr.extMergeRefNote);
+    setVal('mr-ext-email-recon', mr.extEmailReconNote);
+    const extDiffEl = document.getElementById('mr-ext-diff-strip');
+    if (extDiffEl) {
+      const ed = snap.extDiffV148;
+      if (ed && ed.hasPrev && (ed.vanished.length || ed.jumped.length || ed.added.length)) {
+        extDiffEl.classList.remove('hidden');
+        extDiffEl.innerHTML = `<div>📊 مقارنة الطلبات الخارجية مع أمس (${escV123(ed.prevYmd)}): ${escV123(ed.summaryText)}</div>`;
+      } else {
+        extDiffEl.classList.add('hidden');
+        extDiffEl.textContent = '';
+      }
+    }
+
+    // v148 Partial-day warning banner on Section 7
+    const pdBanner = document.getElementById('mr-partial-day-banner');
+    if (pdBanner) {
+      if (snap.isPartialDaySnapshotV148) {
+        pdBanner.classList.remove('hidden');
+        pdBanner.textContent = `⚠️ تنبيه: ملف رحلات اليوم مسحوب الساعة ${snap.todayTripsHHMMV148} (${snap.todayTripsFileYmdV148}) — لقطة جزئية لا تُقارن مباشرة بيوم كامل 24 ساعة حتى إقفال اليوم.`;
+      } else {
+        pdBanner.classList.add('hidden');
+      }
+    }
 
     // Section 1
     renderManagerReportBranchesV122();
@@ -35107,9 +36037,13 @@ initV81SequentialWa();
         const tCellHtml = r.tAuditKey ? mrAuditLinkV133(r.tVal, r.tAuditKey, '', 'اضغط لعرض سجلات اليوم التي استُخرج منها هذا الرقم') : escV123(r.tVal);
         const dCellHtml = (r.diff !== null && r.tAuditKey) ? mrAuditLinkV133(r.diff > 0 ? '+' + r.diff : r.diff, r.tAuditKey, '', 'اضغط لمراجعة تفاصيل اليوم') : diffHtml;
         if (r.diff !== null && r.tAuditKey) {
-          const good = r.diff === 0 ? null : (r.isNegGood ? r.diff < 0 : r.diff > 0);
-          const cls = good === null ? 'text-slate-700' : (good ? 'text-emerald-700' : 'text-rose-700');
-          diffHtml = `<span class="font-bold ${cls}">${dCellHtml}</span>`;
+          if (r.isPartialRow) {
+            diffHtml = `<span class="font-bold text-amber-800">${dCellHtml}</span><div class="text-[7.8px] font-bold text-amber-700">(جزئي)</div>`;
+          } else {
+            const good = r.diff === 0 ? null : (r.isNegGood ? r.diff < 0 : r.diff > 0);
+            const cls = good === null ? 'text-slate-700' : (good ? 'text-emerald-700' : 'text-rose-700');
+            diffHtml = `<span class="font-bold ${cls}">${dCellHtml}</span>`;
+          }
         }
         return `<tr class="text-center">
           <td class="py-2 px-2.5 text-right font-bold text-slate-900">${escV123(r.label)}</td>
@@ -35226,6 +36160,12 @@ initV81SequentialWa();
     if (!canCurrentUserEditManagerReportV122()) return;
     const mr = ensureManagerReportDataV123();
     mr[field] = val;
+    if (field === 'planDate') {
+      const latestInfo = resolveLatestUploadedFileDateInfoV149();
+      mr.planDateAutoMode = Boolean(latestInfo && val === latestInfo.ymd);
+      if (latestInfo) mr.planDateSyncedUploadMs = latestInfo.ms;
+      renderMrPlanDateBadgeV149(mr, latestInfo);
+    }
     if (field === 'prevDate') {
       const lbl = document.getElementById('mr-prev-date-label');
       if (lbl) lbl.textContent = val ? `(${val})` : '';
@@ -35850,7 +36790,7 @@ initV81SequentialWa();
 
     s0.put(1, 1, 'مجموعة أعمال البسامي الدولية — قطاع نقل السيارات | نموذج خطة التشغيل اليومية وموازنة القدرة', 1, 's');
     s0.mergeRange(1, 1, 1, 13, 1);
-    s0.put(2, 1, `نسخة يوم ${planDate} | مقارنة تنفيذ أمس: ${prevDate} |`, 2, 's');
+    s0.put(2, 1, `نسخة يوم ${planDate} | مقارنة تنفيذ أمس: ${prevDate}${snap.latestUploadYmdV149 ? ` | رفع الملفات: ${snap.latestUploadYmdV149}` : ''} | سحب الرحلات: ${snap.todayTripsUploadStr || exportTimeStr}${snap.isPartialDaySnapshotV148 ? ' (لقطة جزئية)' : ''} | تصدير: ${exportTimeStr}${snap.dateCheckV148?.hasMismatch ? ' | ⚠️ راجع توافق التواريخ' : ''}`, 2, 's');
     s0.mergeRange(2, 1, 2, 13, 2);
 
     const brS = q('1_موازنة_الطلب_والقدرة');
@@ -35974,16 +36914,62 @@ initV81SequentialWa();
       s0.put(rr, 13, cntLbl, z ? 14 : 13, 's');
     });
 
+    // مساحة صريحة للرسوم البيانية (chart1 عند dHdr+11 وchart2 عند readyR3+2) ثم بطاقتا نطاق الأسطول وتخصيص الدقم أسفلها دون أي تداخل
+    for (let rr = dHdr + 11; rr <= dHdr + 31; rr++) s0.setRowH(rr, 19);
+    const s0ExtraTop = dHdr + 32;
+    s0.setRowH(s0ExtraTop, 24); s0.setRowH(s0ExtraTop + 1, 22);
+    const srV148 = snap.fleetScopeRecV148 || {};
+    s0.put(s0ExtraTop, 1, 'مطابقة نطاق الأسطول (اللوحة مقابل الجرد العام)', 8, 's'); s0.mergeRange(s0ExtraTop, 1, s0ExtraTop, 6, 8);
+    s0.put(s0ExtraTop + 1, 1, 'البند', 9, 's'); s0.mergeRange(s0ExtraTop + 1, 1, s0ExtraTop + 1, 4, 9);
+    s0.put(s0ExtraTop + 1, 5, 'العدد', 9, 's'); s0.put(s0ExtraTop + 1, 6, 'الملاحظة', 9, 's');
+    const s0ScopeRows = [
+      ['أسطول اللوحة الفعلي (التشغيلي)', srV148.boardTotal ?? totalFleet, 'من اللوحة'],
+      ['إجمالي الجرد العام', srV148.totalInventory !== null ? srV148.totalInventory : 'لم يُدخل', srV148.scopeNote || 'اختياري'],
+      ['غير متاحة خارج التشغيل', srV148.unavailableCount || 0, 'يُطرح من الجرد'],
+      ['خارج نطاق اللوحة (سطحة مفردة + إيجار + الإمارات)', srV148.excludedOutsideBoard || 0, 'يُطرح للوصول للّوحة'],
+      ['الفارق (فعلي اللوحة − المتوقع)', srV148.scopeDiff !== null ? srV148.scopeDiff : '—', srV148.scopeDiff === 0 ? 'مطابق' : (srV148.scopeDiff !== null ? 'يلزم مراجعة' : '—')]
+    ];
+    s0ScopeRows.forEach(([lbl, val, nt], idx) => {
+      const rr = s0ExtraTop + 2 + idx;
+      const z = idx % 2 === 1;
+      s0.setRowH(rr, 20);
+      s0.put(rr, 1, lbl, z ? 18 : 17, 's'); s0.mergeRange(rr, 1, rr, 4, z ? 18 : 17);
+      if (typeof val === 'number') s0.put(rr, 5, val, z ? 16 : 15, 'n');
+      else s0.put(rr, 5, val, z ? 14 : 13, 's');
+      s0.put(rr, 6, nt, z ? 12 : 11, 's');
+    });
+
+    const dqV148 = snap.duqmSummaryV148 || {};
+    s0.put(s0ExtraTop, 8, 'ملخص تخصيص الدقم والبطحاء (حي + إفادة العميل)', 8, 's'); s0.mergeRange(s0ExtraTop, 8, s0ExtraTop, 13, 8);
+    s0.put(s0ExtraTop + 1, 8, 'البند', 9, 's'); s0.mergeRange(s0ExtraTop + 1, 8, s0ExtraTop + 1, 11, 9);
+    s0.put(s0ExtraTop + 1, 12, 'القيمة', 9, 's'); s0.put(s0ExtraTop + 1, 13, 'التوضيح', 9, 's');
+    const s0DuqmRows = [
+      ['إجمالي شاحنات الدقم باللوحة', dqV148.liveTotal || 0, `${dqV148.batchesCount || 0} بيان`],
+      ['دخلت عُمان / بالجمارك', `${dqV148.liveEntered || 0} / ${dqV148.liveAtCustoms || 0}`, 'آلي من المراحل'],
+      ['بالميناء / محمّلة / مفسوحة', `${dqV148.liveAtPort || 0} / ${dqV148.liveLoaded || 0} / ${dqV148.liveCleared || 0}`, 'آلي من المراحل'],
+      ['الخطة / المرسل / المتبقي', `${dqV148.planQuota ?? '—'} / ${dqV148.dispatchedEff ?? '—'} / ${dqV148.planRemaining ?? '—'}`, dqV148.bathaConfirmedNotSeparate && dqV148.bathaIncludedCount !== null ? `${dqV148.bathaIncludedCount} البطحاء ضمن المرسلة` : 'يدوي/حي'],
+      ['المغادر فعلياً / المسلّم / جاهزية الباقي', `${dqV148.actualDepartedPort ?? '—'} / ${dqV148.actualDelivered ?? '—'}`, dqV148.remainingReadyEta || 'بانتظار إفادة العميل']
+    ];
+    s0DuqmRows.forEach(([lbl, val, nt], idx) => {
+      const rr = s0ExtraTop + 2 + idx;
+      const z = idx % 2 === 1;
+      s0.setRowH(rr, 20);
+      s0.put(rr, 8, lbl, z ? 18 : 17, 's'); s0.mergeRange(rr, 8, rr, 11, z ? 18 : 17);
+      if (typeof val === 'number') s0.put(rr, 12, val, z ? 16 : 15, 'n');
+      else s0.put(rr, 12, val, z ? 14 : 13, 's');
+      s0.put(rr, 13, nt, z ? 12 : 11, 's');
+    });
+
     // -------------------------------------------------------------------
-    // الورقة 2: 1_موازنة_الطلب_والقدرة (39 عموداً A:AM)
+    // الورقة 2: 1_موازنة_الطلب_والقدرة (46 عموداً A:AT — إلحاق AO:AT لتفكيك المتاح بالفرع دون إزاحة A:AN)
     // -------------------------------------------------------------------
     const s1 = createSheetBuilderV130({
-      tabColor: '2C5282', freeze: 'C5', autoFilter: `A4:AN${brLastR}`,
-      colWidths: [5, 19, 25, 15, 9, 11, 11, 10, 11, 11, 11, 9, 8, 8, 10, 9, 8, 8, 34, 9, 8, 8, 9, 9, 9, 8, 8, 9, 9, 9, 9, 9, 9, 36, 20, 17, 22, 24, 14, 14]
+      tabColor: '2C5282', freeze: 'C5', autoFilter: `A4:AT${brLastR}`,
+      colWidths: [5, 19, 25, 15, 9, 11, 11, 10, 11, 11, 11, 9, 8, 8, 10, 9, 8, 8, 34, 9, 8, 8, 9, 9, 9, 8, 8, 9, 9, 9, 9, 9, 9, 36, 20, 17, 22, 24, 14, 14, 12, 12, 12, 12, 12, 12]
     });
     s1.setRowH(1, 30); s1.setRowH(2, 20); s1.setRowH(3, 6); s1.setRowH(4, 38);
-    s1.put(1, 1, `أولاً: موازنة الطلب بالقدرة — خطة يوم ${planDate} (تفصيل ${allBr.length} فرعاً ومجموعة)`, 1, 's'); s1.mergeRange(1, 1, 1, 40, 1);
-    s1.put(2, 1, `المصدر: لوحة البسامي (${planDate}) | جميع الطلبات مؤكدة | المتراكم من المبيعات والخارجية قبل اليوم | السعة من قاعدة الكبستي | الوصولات من tToday+fToday`, 2, 's'); s1.mergeRange(2, 1, 2, 40, 2);
+    s1.put(1, 1, `أولاً: موازنة الطلب بالقدرة — خطة يوم ${planDate} (تفصيل ${allBr.length} فرعاً ومجموعة)`, 1, 's'); s1.mergeRange(1, 1, 1, 46, 1);
+    s1.put(2, 1, `المصدر: لوحة البسامي (${planDate}) | سحب الرحلات: ${snap.todayTripsUploadStr || exportTimeStr} | الأعمدة AO:AT تفكك المتاح بالفرع (فارغ سليم / محمّل / صيانة وإثبات وصول)`, 2, 's'); s1.mergeRange(2, 1, 2, 46, 2);
 
     const s1Hdrs = [
       '#', 'الفرع / المجموعة', 'الفروع المشمولة / التصنيف', 'المنطقة', 'منفذ دولي؟',
@@ -35996,7 +36982,9 @@ initV81SequentialWa();
       'المطلوب سطحات\n(شاحنة)', 'المتاح سطحات\n(بالفرع)', 'المتاح سطحات\n(بالطريق)', 'إجمالي المتاح سطحات', 'صافي سطحات\n(فائض/عجز)',
       'إجمالي الصافي\n(شاحنة)', 'المغادرات\nاليوم', 'المغادرات\nأمس', 'الفرق عن أمس',
       'القيود / البديل المقترح', 'المسؤول (مشرف التشغيل)', 'الموعد / الأولوية',
-      'الطلب المؤكد\nحسب نوع الخدمة', 'سعة الناقلة\n(سيارة/ناقلة — الكبستي)', 'الوصولات\nالمتوقعة اليوم', 'المتراكم\nطلب خارجي (شاحنة)'
+      'الطلب المؤكد\nحسب نوع الخدمة', 'سعة الناقلة\n(سيارة/ناقلة — الكبستي)', 'الوصولات\nالمتوقعة اليوم', 'المتراكم\nطلب خارجي (شاحنة)',
+      'نقل بالفرع\nفارغ وسليم', 'نقل بالفرع\nمحمّل (تفريغ)', 'نقل بالفرع\nصيانة/إثبات',
+      'سطحات بالفرع\nفارغ وسليم', 'سطحات بالفرع\nمحمّل (تفريغ)', 'سطحات بالفرع\nصيانة/إثبات'
     ];
     s1Hdrs.forEach((h, i) => s1.put(4, i + 1, h, i >= 36 ? 10 : 9, 's'));
 
@@ -36049,9 +37037,17 @@ initV81SequentialWa();
       s1.put(r, 38, capCellText, 23, 's');
       s1.put(r, 39, Number(b.arrivalsToday) || 0, 24, 'n');
       s1.put(r, 40, Number(b.extBacklog) || 0, 24, 'n');
+      const _tbSp = b.tBrSplit || { clean: [], loaded: [], maint: [], proof: [] };
+      const _fbSp = b.fBrSplit || { clean: [], loaded: [], maint: [], proof: [] };
+      s1.put(r, 41, _tbSp.clean.length, 40, 'n');
+      s1.put(r, 42, _tbSp.loaded.length, 41, 'n');
+      s1.put(r, 43, _tbSp.maint.length + _tbSp.proof.length, (_tbSp.maint.length + _tbSp.proof.length) > 0 ? 39 : (z ? 16 : 15), 'n');
+      s1.put(r, 44, _fbSp.clean.length, 40, 'n');
+      s1.put(r, 45, _fbSp.loaded.length, 41, 'n');
+      s1.put(r, 46, _fbSp.maint.length + _fbSp.proof.length, (_fbSp.maint.length + _fbSp.proof.length) > 0 ? 39 : (z ? 16 : 15), 'n');
     });
 
-    const sumColsS1 = [6,7,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,26,27,28,29,30,31,32,33,39,40];
+    const sumColsS1 = [6,7,8,9,10,11,12,13,14,15,16,17,18,20,21,22,23,24,25,26,27,28,29,30,31,32,33,39,40,41,42,43,44,45,46];
     s1.setRowH(brTotR, 24); s1.setRowH(brLocR, 22); s1.setRowH(brDefR, 22); s1.setRowH(brSurR, 22);
     s1.put(brTotR, 1, `الإجمالي الكلي (${allBr.length} فرعاً ومجموعة شاملة المنافذ)`, 25, 's'); s1.mergeRange(brTotR, 1, brTotR, 5, 25);
     s1.put(brLocR, 1, 'الإجمالي المحلي (باستبعاد المنافذ الدولية)', 28, 's'); s1.mergeRange(brLocR, 1, brLocR, 5, 28);
@@ -36077,7 +37073,7 @@ initV81SequentialWa();
     const noteR1 = brSurR + 2;
     s1.setRowH(noteR1, 28);
     s1.put(noteR1, 1, `ملاحظة مطابقة: إجمالي الطلبات = ${localTableCars} سيارة (شامل المنافذ). المتراكم قبل اليوم: ${snap.totalBacklogCars || 0} سيارة مبيعات (أعمدة P–R) + ${snap.totalBacklogExt || 0} شاحنة خارجية (عمود AN). الطلبات الخارجية المتبقية = ${extTotRem} شاحنة. الوصولات المتوقعة اليوم (عمود AM) = الشاحنات المتوقع وصولها اليوم أو المتأخرة بالطريق. قاعدة الكبستي: ${capCellText}.`, 31, 's');
-    s1.mergeRange(noteR1, 1, noteR1, 40, 31);
+    s1.mergeRange(noteR1, 1, noteR1, 46, 31);
     s1.addCf(`X5:X${brLastR}`, [{ op: 'lessThan', dxf: 0, f: ['0'] }, { op: 'greaterThan', dxf: 1, f: ['0'] }]);
     s1.addCf(`AC5:AC${brLastR}`, [{ op: 'lessThan', dxf: 0, f: ['0'] }, { op: 'greaterThan', dxf: 1, f: ['0'] }]);
     s1.addCf(`AD5:AD${brLastR}`, [{ op: 'lessThan', dxf: 0, f: ['0'] }, { op: 'greaterThan', dxf: 1, f: ['0'] }]);
@@ -36192,6 +37188,33 @@ initV81SequentialWa();
       s3.putFormula(rr, 6, `SUMIFS($D$5:$D$${portLastR},$B$5:$B$${portLastR},B${rr},$E$5:$E$${portLastR},"سطحة كبيرة")`, z ? 16 : 15);
       s3.putFormula(rr, 7, `SUMIFS($D$5:$D$${portLastR},$B$5:$B$${portLastR},B${rr},$G$5:$G$${portLastR},">=6")`, z ? 16 : 15);
     });
+    const dqTopR = pSumTitleR + 2 + cRowsShow.length + 1;
+    const dq = snap.duqmSummaryV148 || {};
+    s3.setRowH(dqTopR, 24); s3.setRowH(dqTopR + 1, 22);
+    s3.put(dqTopR, 1, 'تخصيص الدقم والبطحاء (حي من اللوحة + إفادة العميل)', 7, 's'); s3.mergeRange(dqTopR, 1, dqTopR, 7, 7);
+    ['البند', 'القيمة', 'المصدر / الملاحظة'].forEach((h, i) => {
+      if (i === 0) { s3.put(dqTopR + 1, 1, h, 9, 's'); s3.mergeRange(dqTopR + 1, 1, dqTopR + 1, 3, 9); }
+      else if (i === 1) s3.put(dqTopR + 1, 4, h, 9, 's');
+      else { s3.put(dqTopR + 1, 5, h, 9, 's'); s3.mergeRange(dqTopR + 1, 5, dqTopR + 1, 7, 9); }
+    });
+    const dqRows3 = [
+      ['إجمالي شاحنات الدقم باللوحة', dq.liveTotal || 0, `${dq.batchesCount || 0} بيان`],
+      ['دخلت عُمان / لا تزال بالجمارك', `${dq.liveEntered || 0} / ${dq.liveAtCustoms || 0}`, 'آلي من مراحل النقل الدولي'],
+      ['بالميناء / محمّلة / مفسوحة', `${dq.liveAtPort || 0} / ${dq.liveLoaded || 0} / ${dq.liveCleared || 0}`, 'آلي من مراحل النقل الدولي'],
+      ['حصة الخطة / دفعة سابقة / المرسل / المتبقي', `${dq.planQuota ?? '—'} / ${dq.priorBatchCount ?? '—'} / ${dq.dispatchedEff ?? '—'} / ${dq.planRemaining ?? '—'}`, 'مُدخل أو محتسب آلياً'],
+      ['دفعة البطحاء ضمن المرسلة', dq.bathaIncludedCount !== null ? dq.bathaIncludedCount : '—', dq.bathaConfirmedNotSeparate ? 'مؤكد: ضمن المرسلة وليست فائضاً مستقلاً' : 'بانتظار التأكيد'],
+      ['المغادر الفعلي / المسلّم الفعلي', `${dq.actualDepartedPort ?? '—'} / ${dq.actualDelivered ?? '—'}`, 'إفادة العميل / فريق الدولي'],
+      ['موعد جاهزية الباقي (إفادة العميل)', dq.remainingReadyEta || 'بانتظار إفادة العميل', dq.duqmNote || '—']
+    ];
+    dqRows3.forEach(([lbl, val, nt], idx) => {
+      const rr = dqTopR + 2 + idx;
+      const z = idx % 2 === 1;
+      s3.setRowH(rr, 22);
+      s3.put(rr, 1, lbl, z ? 18 : 17, 's'); s3.mergeRange(rr, 1, rr, 3, z ? 18 : 17);
+      if (typeof val === 'number') s3.put(rr, 4, val, z ? 16 : 15, 'n');
+      else s3.put(rr, 4, val, z ? 14 : 13, 's');
+      s3.put(rr, 5, nt, z ? 12 : 11, 's'); s3.mergeRange(rr, 5, rr, 7, z ? 12 : 11);
+    });
 
     // -------------------------------------------------------------------
     // الورقة 5: 4_الطلبات_الخارجية (14 عموداً A:N — مجمّعة بالمنطقة ومرتبة حسب الفرع مع ملخص حي للمناطق)
@@ -36272,6 +37295,23 @@ initV81SequentialWa();
     }
     s4.putFormula(extRegTotR, 9, `IFERROR(E${extRegTotR}/D${extRegTotR},0)`, 36);
     s4.addCf(`K5:K${extLastR}`, [{ op: 'greaterThanOrEqual', dxf: 0, f: ['14'] }]);
+    const extReconTitleR = extRegTotR + 2;
+    const extDiffObj = snap.extDiffV148 || { hasPrev: false, vanished: [], jumped: [], added: [], summaryText: '' };
+    s4.setRowH(extRegTotR + 6, 10);
+    s4.setRowH(extReconTitleR, 24);
+    s4.put(extReconTitleR, 1, 'توثيق مواءمة الطلبات الخارجية ورصد تغيّرات الأمس', 7, 's'); s4.mergeRange(extReconTitleR, 1, extReconTitleR, 9, 7);
+    const extReconRows = [
+      ['مرجع دمج / تأكيد قسم الشركات', cleanCellStr(mr.extMergeRefNote) || '—'],
+      ['ملاحظات مواءمة الطلبات مع البريد', cleanCellStr(mr.extEmailReconNote) || '—'],
+      [`مقارنة مع لقطة أمس (${extDiffObj.prevYmd || 'لا يوجد'})`, extDiffObj.summaryText || 'تم حفظ لقطة اليوم للمقارنة غداً']
+    ];
+    extReconRows.forEach(([lbl, txt], idx) => {
+      const rr = extReconTitleR + 1 + idx;
+      const z = idx % 2 === 1;
+      s4.setRowH(rr, 24);
+      s4.put(rr, 1, lbl, z ? 18 : 17, 's'); s4.mergeRange(rr, 1, rr, 3, z ? 18 : 17);
+      s4.put(rr, 4, txt, z ? 12 : 11, 's'); s4.mergeRange(rr, 4, rr, 9, z ? 12 : 11);
+    });
 
     // -------------------------------------------------------------------
     // الورقة 6: 5_الفائض_وتغطية_العجز (9 أعمدة A:I)
@@ -36425,38 +37465,74 @@ initV81SequentialWa();
     const mHdrR = mTitleR + 1;
     const mStartR = mHdrR + 1;
     s7.setRowH(mTitleR, 24); s7.setRowH(mHdrR, 30);
-    s7.put(mTitleR, 1, `تفصيل شاحنات الصيانة بالورش (${maintRows.length} شاحنة: نقل ${snap.maintTrailers || 0} | سطحات ${snap.maintFlatbeds || 0})`, 7, 's'); s7.mergeRange(mTitleR, 1, mTitleR, 12, 7);
-    ['#', 'الورشة', 'رقم الشاحنة', 'نوع الشاحنة', 'اسم السائق', 'رقم الجوال', 'فرع الانطلاق', 'فرع الوصول', 'الموقع', 'تاريخ الدخول للورشة', 'مدة التوقف', 'الحمولة / الحالة']
-      .forEach((h, i) => s7.put(mHdrR, i + 1, h, 9, 's'));
-    const mShow = maintRows.length ? maintRows : [{
-      workshop: '—', truckCode: '', truckType: '—', driverName: 'لا توجد شاحنات بالصيانة حالياً',
-      driverPhone: '—', matchedTrip: null, destBranch: '—', location: '—', entryDateDisplay: '—', downtimeLabel: '—', maintStatus: '—'
-    }];
-    mShow.forEach((m, idx) => {
-      const r = mStartR + idx;
-      const z = idx % 2 === 1;
-      s7.setRowH(r, 24);
-      const isL = m.matchedTrip && typeof resolveTruckTripLoadInfo === 'function' ? resolveTruckTripLoadInfo(m.matchedTrip).isLoaded : false;
-      const origBr = m.matchedTrip?.originBranch || m.originBranch || '—';
-      const entryTxt = m.expectedDateStr || (m.expectedDateObj ? formatDateTimeStr(m.expectedDateObj) : (m.customEntryDate || '—'));
-      const durTxt = m.downtimeText || m.downtimeLabel || ((m.downtimeHours || 0) > 0 ? `${m.downtimeHours} ساعة` : '—');
-      s7.put(r, 1, idx + 1, z ? 14 : 13, 'n');
-      s7.put(r, 2, m.workshop || 'صيانة البسامي', z ? 14 : 13, 's');
-      s7.put(r, 3, cleanCellStr(m.truckCode) || '', z ? 49 : 48, 's');
-      s7.put(r, 4, m.truckType || 'نقل سيارات', z ? 14 : 13, 's');
-      s7.put(r, 5, m.driverName || '—', z ? 12 : 11, 's');
-      s7.put(r, 6, m.driverPhone || '—', z ? 14 : 13, 's');
-      s7.put(r, 7, origBr, z ? 14 : 13, 's');
-      s7.put(r, 8, m.destBranch || '—', z ? 14 : 13, 's');
-      s7.put(r, 9, m.location || '—', z ? 14 : 13, 's');
-      s7.put(r, 10, entryTxt, z ? 14 : 13, 's');
-      s7.put(r, 11, durTxt, z ? 14 : 13, 's');
-      s7.put(r, 12, `${m.matchedTrip ? (isL ? 'محمل' : 'فارغ') : 'غير مرتبط'} | ${m.maintStatus || 'في الصيانة'}`, z ? 12 : 11, 's');
-    });
-    const mLastR = mStartR - 1 + mShow.length;
-    const mTotR = mLastR + 1;
+    s7.put(mTitleR, 1, `تفصيل شاحنات الصيانة مجمّعة حسب الورشة ومرتّبة للأكثر توقفاً (${maintRows.length} شاحنة: نقل ${snap.maintTrailers || 0} | سطحات ${snap.maintFlatbeds || 0})`, 7, 's'); s7.mergeRange(mTitleR, 1, mTitleR, 12, 7);
+    s7.put(mHdrR, 1, '#', 9, 's');
+    s7.put(mHdrR, 2, 'رقم الشاحنة', 9, 's');
+    s7.put(mHdrR, 3, 'نوع الشاحنة', 9, 's');
+    s7.put(mHdrR, 4, 'اسم السائق', 9, 's'); s7.mergeRange(mHdrR, 4, mHdrR, 5, 9);
+    s7.put(mHdrR, 6, 'رقم الجوال', 9, 's');
+    s7.put(mHdrR, 7, 'فرع الانطلاق', 9, 's');
+    s7.put(mHdrR, 8, 'فرع الوصول', 9, 's');
+    s7.put(mHdrR, 9, 'الموقع', 9, 's');
+    s7.put(mHdrR, 10, 'تاريخ الدخول للورشة', 9, 's');
+    s7.put(mHdrR, 11, 'مدة التوقف', 9, 's');
+    s7.put(mHdrR, 12, 'الحمولة / الحالة', 9, 's');
+    let mCurR = mStartR;
+    const mCountRanges = [];
+    const mLoadRanges = [];
+    let mBreakdownTxt = 'صيانة البسامي: 0 | صيانة الزاهد: 0 | صيانة اسكانيا: 0';
+    if (maintRows.length) {
+      const mGroups = (typeof groupMaintenanceByWorkshopV100 === 'function')
+        ? groupMaintenanceByWorkshopV100(maintRows)
+        : [{ key: 'صيانة البسامي', items: maintRows, count: maintRows.length, trailers: snap.maintTrailers || 0, flatbeds: snap.maintFlatbeds || 0 }];
+      mBreakdownTxt = ['صيانة البسامي', 'صيانة الزاهد', 'صيانة اسكانيا'].map(wk => `${wk}: ${(mGroups.find(g => g.key === wk)?.count || 0)}`).concat(mGroups.filter(g => !['صيانة البسامي', 'صيانة الزاهد', 'صيانة اسكانيا'].includes(g.key)).map(g => `${g.key}: ${g.count}`)).join(' | ');
+      mGroups.forEach(g => {
+        s7.setRowH(mCurR, 22);
+        s7.put(mCurR, 1, `🏭 ${g.key} — إجمالي: ${g.count} شاحنة (نقل سيارات: ${g.trailers} | سطحات كبيرة: ${g.flatbeds}) — مرتّبة من الأكثر توقفاً`, 3, 's');
+        s7.mergeRange(mCurR, 1, mCurR, 12, 3);
+        mCurR++;
+        const grpStartR = mCurR;
+        g.items.forEach((m, idxInGrp) => {
+          const z = idxInGrp % 2 === 1;
+          s7.setRowH(mCurR, 24);
+          const isL = m.matchedTrip && typeof resolveTruckTripLoadInfo === 'function' ? resolveTruckTripLoadInfo(m.matchedTrip).isLoaded : false;
+          const origBr = m.matchedTrip?.originBranch || m.originBranch || '—';
+          const entryTxt = m.expectedDateStr || (m.expectedDateObj ? formatDateTimeStr(m.expectedDateObj) : (m.customEntryDate || '—'));
+          const durTxt = m.downtimeText || m.downtimeLabel || ((m.downtimeHours || 0) > 0 ? `${m.downtimeHours} ساعة` : '—');
+          s7.put(mCurR, 1, idxInGrp + 1, z ? 14 : 13, 'n');
+          s7.put(mCurR, 2, cleanCellStr(m.truckCode) || '', z ? 49 : 48, 's');
+          s7.put(mCurR, 3, m.truckType || 'نقل سيارات', z ? 14 : 13, 's');
+          s7.put(mCurR, 4, m.driverName || '—', z ? 12 : 11, 's'); s7.mergeRange(mCurR, 4, mCurR, 5, z ? 12 : 11);
+          s7.put(mCurR, 6, m.driverPhone || '—', z ? 14 : 13, 's');
+          s7.put(mCurR, 7, origBr, z ? 14 : 13, 's');
+          s7.put(mCurR, 8, m.destBranch || '—', z ? 14 : 13, 's');
+          s7.put(mCurR, 9, m.location || '—', z ? 14 : 13, 's');
+          s7.put(mCurR, 10, entryTxt, z ? 14 : 13, 's');
+          s7.put(mCurR, 11, durTxt, z ? 14 : 13, 's');
+          s7.put(mCurR, 12, `${m.matchedTrip ? (isL ? 'محمل' : 'فارغ') : 'غير مرتبط'} | ${m.maintStatus || 'في الصيانة'}`, z ? 12 : 11, 's');
+          mCurR++;
+        });
+        if (mCurR > grpStartR) {
+          mCountRanges.push(`B${grpStartR}:B${mCurR - 1}`);
+          mLoadRanges.push(`L${grpStartR}:L${mCurR - 1}`);
+        }
+      });
+    } else {
+      s7.setRowH(mCurR, 24);
+      s7.put(mCurR, 1, 1, 13, 'n');
+      s7.put(mCurR, 2, '', 48, 's');
+      s7.put(mCurR, 3, '—', 13, 's');
+      s7.put(mCurR, 4, 'لا توجد شاحنات بالصيانة حالياً', 11, 's'); s7.mergeRange(mCurR, 4, mCurR, 5, 11);
+      [6,7,8,9,10,11,12].forEach(c => s7.put(mCurR, c, '—', 13, 's'));
+      mCountRanges.push(`B${mCurR}:B${mCurR}`);
+      mLoadRanges.push(`L${mCurR}:L${mCurR}`);
+      mCurR++;
+    }
+    const mTotR = mCurR;
+    const loadedExpr = mLoadRanges.map(rg => `COUNTIF(${rg},"*محمل*")`).join('+');
+    const emptyExpr = mLoadRanges.map(rg => `COUNTIF(${rg},"*فارغ*")`).join('+');
     s7.setRowH(mTotR, 24);
-    s7.putFormula(mTotR, 1, `"إجمالي ورش الصيانة: "&COUNTA(C${mStartR}:C${mLastR})&" شاحنة (صيانة البسامي: "&COUNTIF(B${mStartR}:B${mLastR},"صيانة البسامي")&" | صيانة الزاهد: "&COUNTIF(B${mStartR}:B${mLastR},"صيانة الزاهد")&" | صيانة اسكانيا: "&COUNTIF(B${mStartR}:B${mLastR},"صيانة اسكانيا")&" | محمّلة: "&COUNTIF(L${mStartR}:L${mLastR},"*محمل*")&" | فارغة: "&COUNTIF(L${mStartR}:L${mLastR},"*فارغ*")&")"`, 25, true);
+    s7.putFormula(mTotR, 1, `"إجمالي ورش الصيانة: "&COUNTA(${mCountRanges.join(',')})&" شاحنة (${mBreakdownTxt} | محمّلة: "&(${loadedExpr})&" | فارغة: "&(${emptyExpr})&")"`, 25, true);
     s7.mergeRange(mTotR, 1, mTotR, 12, 25);
 
     // -------------------------------------------------------------------
@@ -36471,7 +37547,7 @@ initV81SequentialWa();
     const ySrcDesc = snap.yestSourceInfo?.source === 'auto_archive'
       ? 'مقارنة تلقائية من آخر ملف رحلات مرفوع أمس (محفوظ حتى نهاية اليوم التالي)'
       : (hasYest ? 'مقارنة فعلية مع ملف رحلات أمس المرفوع' : 'بانتظار رفع ملف رحلات أمس (أو يُحفظ تلقائياً من بيان الرحلات اليوم لغد)');
-    s8.put(2, 1, `المصدر: لوحة البسامي — ${ySrcDesc}${hasYest && (yestSum.intraClusterExcluded || 0) > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + yestSum.intraClusterExcluded + ' رحلة' : ''}${hasYest && (yestSum.vehicleTypeExcluded || 0) > 0 ? ' | مستبعد Vehicle Type: ' + yestSum.vehicleTypeExcluded + ' رحلة' : ''}`, 2, 's'); s8.mergeRange(2, 1, 2, 11, 2);
+    s8.put(2, 1, `المصدر: لوحة البسامي — ${ySrcDesc} | سحب اليوم: ${snap.todayTripsUploadStr || exportTimeStr}${snap.isPartialDaySnapshotV148 ? ' | ⚠️ لقطة جزئية قبل إقفال اليوم (لا تُقارن بيوم كامل 24س)' : ''}${hasYest && (yestSum.intraClusterExcluded || 0) > 0 ? ' | مستبعد فارغ بين فروع التجميع: ' + yestSum.intraClusterExcluded + ' رحلة' : ''}${hasYest && (yestSum.vehicleTypeExcluded || 0) > 0 ? ' | مستبعد Vehicle Type: ' + yestSum.vehicleTypeExcluded + ' رحلة' : ''}`, snap.isPartialDaySnapshotV148 ? 41 : 2, 's'); s8.mergeRange(2, 1, 2, 11, snap.isPartialDaySnapshotV148 ? 41 : 2);
 
     s8.put(4, 1, `(7-1) مؤشرات الأداء — تنفيذ أمس (${prevDate}) مقابل موقف اليوم`, 7, 's'); s8.mergeRange(4, 1, 4, 11, 7);
     s8.put(5, 1, '#', 9, 's');
@@ -36495,7 +37571,7 @@ initV81SequentialWa();
       s8.put(r, 2, cr.label, z ? 18 : 17, 's');
       if (yNum !== null) s8.put(r, 3, yNum, z ? 16 : 15, 'n'); else s8.put(r, 3, '—', z ? 14 : 13, 's');
       if (tNum !== null) s8.put(r, 4, tNum, z ? 16 : 15, 'n'); else s8.put(r, 4, String(cr.tVal ?? '—'), z ? 14 : 13, 's');
-      s8.putFormula(r, 5, `IF(AND(ISNUMBER(C${r}),ISNUMBER(D${r})),D${r}-C${r},"—")`, z ? 22 : 21);
+      s8.putFormula(r, 5, `IF(AND(ISNUMBER(C${r}),ISNUMBER(D${r})),D${r}-C${r},"—")`, cr.isPartialRow ? 41 : (z ? 22 : 21));
       s8.put(r, 6, cr.reason || '—', z ? 12 : 11, 's'); s8.mergeRange(r, 6, r, 7, z ? 12 : 11);
       s8.put(r, 8, cr.action || '—', z ? 12 : 11, 's'); s8.mergeRange(r, 8, r, 9, z ? 12 : 11);
       s8.put(r, 10, cr.owner || 'إدارة التشغيل', z ? 14 : 13, 's');
@@ -36622,7 +37698,12 @@ initV81SequentialWa();
       ['مطابقة إجمالي السيارات', `${localTableCars} بالجدول`, `${sum.totalCars || 0} إجمالي اللوحة`, carsDiff !== 0 ? `فارق ${carsDiff} سيارة (دولي أو غير مخصّصة لفرع)` : 'تطابق كامل 100%', 'مراجعة توزيع الدولي/غير المحدد إن وجد', carsDiff === 0 ? 'سليم' : 'متوسطة'],
       ['مطابقة المتاح محلياً', `${localTableTrucks} بالجدول`, `${sum.localCount || 0} إجمالي المحلي`, unassignedDiff !== 0 ? `فارق ${unassignedDiff} شاحنة غير محددة الموقع` : 'تطابق كامل 100%', 'تحديد موقع الشاحنات غير المربوطة بفرع', unassignedDiff === 0 ? 'سليم' : 'منخفضة'],
       ['ملاحظات الجمارك للدولي', `${noNotePorts} بدون ملاحظة`, `${(snap.portsList || []).length} بيان دولي`, noNotePorts > 0 ? 'قد يخفي سبب التأخير الجمركي' : 'جميع البيانات موثّقة بملاحظات', 'استكمال الملاحظات في شاشة النقل الدولي', noNotePorts > 0 ? 'عالية' : 'سليم'],
-      ['إثبات وصول غير مغلق', `${snap.proofArrivalCount || 0} شاحنة`, `${snap.delayedTrucksCount || 0} متأخرة بالطريق`, 'شاحنات وصلت فعلياً دون إغلاق الرحلة بالنظام', 'إغلاق الرحلات لتحرير السعة المتاحة', (snap.proofArrivalCount || 0) > 0 ? 'عالية' : 'سليم']
+      ['إثبات وصول غير مغلق', `${snap.proofArrivalCount || 0} شاحنة`, `${snap.delayedTrucksCount || 0} متأخرة بالطريق`, 'شاحنات وصلت فعلياً دون إغلاق الرحلة بالنظام', 'إغلاق الرحلات لتحرير السعة المتاحة', (snap.proofArrivalCount || 0) > 0 ? 'عالية' : 'سليم'],
+      ['تكرار رقم الشاسيه (VIN)', `${snap.carAuditV148?.dupChassisRows?.length || 0} سجل (${snap.carAuditV148?.dupChassisGroupCount || 0} مجموعة)`, `${(snap.sum?.totalCars || 0)} سيارة`, (snap.carAuditV148?.dupChassisRows?.length || 0) > 0 ? 'احتمال احتساب سيارة مكررة في أكثر من اتفاقية' : 'لا يوجد تطابق مكرر', 'مراجعة وحذف المكرر مع الفرع', (snap.carAuditV148?.dupChassisRows?.length || 0) > 0 ? 'عالية' : 'سليم'],
+      ['الحمولات الكاملة (لوبد / تريلا)', `لوبد: ${snap.carAuditV148?.fullLoadLowbedRows?.length || 0} | تريلا: ${snap.carAuditV148?.fullLoadTrailerRows?.length || 0}`, 'سجل المبيعات', 'لا تُقسم كسيارات فردية على كبستي 8', 'فصلها عن عدّ السيارات الفردية', ((snap.carAuditV148?.fullLoadLowbedRows?.length || 0) + (snap.carAuditV148?.fullLoadTrailerRows?.length || 0)) > 0 ? 'متوسطة' : 'سليم'],
+      ['تقاطع الصيانة مع بالفرع / وصول اليوم', `${(snap.maintOverlapRowsV148 || []).length} شاحنة`, `${maintRows.length} صيانة`, (snap.maintOverlapRowsV148 || []).length ? `شاحنات داخل ورشة ما زالت ظاهرة متاحة: ${(snap.maintOverlapRowsV148 || []).slice(0, 6).map(x => x.truckCode).join('، ')}` : 'لا يوجد تداخل', 'عدم عدّها طاقة فورية قبل الخروج من الورشة', (snap.maintOverlapRowsV148 || []).length > 0 ? 'عالية' : 'سليم'],
+      ['تغيّرات/دمج الطلبات الخارجية عن أمس', snap.extDiffV148?.hasPrev ? `${snap.extDiffV148.vanished.length} مختفي | ${snap.extDiffV148.jumped.length} قفزة` : 'لقطة أولى', `${(snap.extActive || []).length} طلب نشط`, cleanCellStr(mr.extMergeRefNote) || (snap.extDiffV148?.summaryText || '—'), 'توثيق مرجع الدمج من قسم الشركات', (snap.extDiffV148?.vanished?.length || 0) > 0 || (snap.extDiffV148?.jumped?.length || 0) > 0 ? 'متوسطة' : 'سليم'],
+      ['مطابقة التواريخ ونطاق الأسطول', snap.dateCheckV148?.hasMismatch ? 'تعارض تاريخ' : (snap.isPartialDaySnapshotV148 ? `لقطة جزئية ${snap.todayTripsHHMMV148}` : 'متطابق'), srV148.expectedDashboardFleet !== null ? `متوقع ${srV148.expectedDashboardFleet} / فعلي ${srV148.boardTotal}` : `لوحة ${sum.totalUnique || 0}`, snap.dateCheckV148?.hasMismatch ? snap.dateCheckV148.messages.join(' | ') : (srV148.scopeDiff !== null && srV148.scopeDiff !== 0 ? `فارق نطاق الأسطول: ${srV148.scopeDiff}` : 'جاهز للإرسال'), 'تحديث التاريخ قبل التصدير عند التنبيه', (snap.dateCheckV148?.hasMismatch || (srV148.scopeDiff !== null && srV148.scopeDiff !== 0)) ? 'عالية' : 'سليم']
     ];
     audRows.forEach((ar, idx) => {
       const r = audHdrR + 1 + idx;
@@ -36891,7 +37972,7 @@ initV81SequentialWa();
 
     entries.push({
       name: 'xl/drawings/drawing3.xml',
-      data: drawingXmlV130([{ col: 1, row: extRegTotR + 2, cx: 8640000, cy: 3960000 }])
+      data: drawingXmlV130([{ col: 1, row: extRegTotR + 7, cx: 8640000, cy: 3960000 }])
     });
     entries.push({
       name: 'xl/drawings/_rels/drawing3.xml.rels',
@@ -36913,7 +37994,8 @@ initV81SequentialWa();
       const snap = collectManagerReportSnapshotV123();
       const res = buildStyledDailyPlanXlsxV130(snap);
       const safeDt = String(res.planDate || 'report').replace(/[^0-9\-]/g, '');
-      const fileName = `نموذج_خطة_التشغيل_اليومية_وموازنة_القدرة_${safeDt}.xlsx`;
+      const pullTag = String(snap.todayTripsHHMMV148 || '').replace(/[^0-9]/g, '');
+      const fileName = `نموذج_خطة_التشغيل_اليومية_وموازنة_القدرة_${safeDt}${pullTag ? `_سحب_${pullTag}` : ''}.xlsx`;
       const blob = new Blob([res.bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -36955,8 +38037,8 @@ initV81SequentialWa();
         <td class="nw"><strong>${b.newCars}</strong>${b.extNew > 0 ? `<br/><span class="ext">+${b.extNew} الطلب الخارجي</span>` : ''}${b.newCars > 0 ? `<br/><span class="mut">نقل: ${b.newCarsTr} | سطحات: ${b.newCarsFl}</span>` : ''}</td>
         <td class="nw ${(b.delayedCnt > 0 || (b.extBacklog || 0) > 0) ? 'neg' : ''}"><strong>${b.delayedCnt}</strong>${(b.extBacklog || 0) > 0 ? `<br/><span class="ext">+${b.extBacklog} الطلب الخارجي</span>` : ''}${b.delayedCnt > 0 ? `<br/><span class="mut">نقل: ${b.delayedTr} | سطحات: ${b.delayedFl}</span>` : ''}</td>
         <td class="r">${escV123(b.routesText)}<br/><span class="mut">${escV123(b.serviceText)}</span></td>
-        <td class="nw">${b.tBr} / ${b.tTr} = <strong>${b.tTotal || 0}</strong></td>
-        <td class="nw">${b.fBr} / ${b.fTr} = <strong>${b.fTotal || 0}</strong></td>
+        <td class="nw">${b.tBr} / ${b.tTr} = <strong>${b.tTotal || 0}</strong>${b.tBr > 0 ? `<br/><span class="mut">سليم:${b.tBrSplit?.clean?.length || 0} محمّل:${b.tBrSplit?.loaded?.length || 0}${((b.tBrSplit?.maint?.length || 0) + (b.tBrSplit?.proof?.length || 0)) ? ` ص/إ:${(b.tBrSplit?.maint?.length || 0) + (b.tBrSplit?.proof?.length || 0)}` : ''}</span>` : ''}</td>
+        <td class="nw">${b.fBr} / ${b.fTr} = <strong>${b.fTotal || 0}</strong>${b.fBr > 0 ? `<br/><span class="mut">سليم:${b.fBrSplit?.clean?.length || 0} محمّل:${b.fBrSplit?.loaded?.length || 0}${((b.fBrSplit?.maint?.length || 0) + (b.fBrSplit?.proof?.length || 0)) ? ` ص/إ:${(b.fBrSplit?.maint?.length || 0) + (b.fBrSplit?.proof?.length || 0)}` : ''}</span>` : ''}</td>
         <td class="nw">نقل: <strong>${b.reqTrailers || 0}</strong> | سطحات: <strong>${b.reqFlatbeds || 0}</strong><br/><span class="mut">اليوم: ${b.depToday.total}${b.depYest ? ' | أمس: ' + b.depYest.trips : ''}</span></td>
         <td class="nw ${b.netTrailers < 0 ? 'neg' : (b.netTrailers > 0 ? 'pos' : '')}">${b.netTrailers > 0 ? '+' + b.netTrailers : b.netTrailers}</td>
         <td class="nw ${b.netFlatbeds < 0 ? 'neg' : (b.netFlatbeds > 0 ? 'pos' : '')}">${b.netFlatbeds > 0 ? '+' + b.netFlatbeds : b.netFlatbeds}</td>
@@ -37379,7 +38461,7 @@ initV81SequentialWa();
     <div class="hdr">
       <div>
         <h1>التقرير اليومي - موازنة الطلب بالقدرة</h1>
-        <div class="meta">خطة يوم: <strong>${escV123(mr.planDate)}</strong> &nbsp;|&nbsp; مقارنة بأمس: <strong>${escV123(mr.prevDate)}</strong></div>
+        <div class="meta">خطة يوم: <strong>${escV123(mr.planDate)}</strong> &nbsp;|&nbsp; مقارنة بأمس: <strong>${escV123(mr.prevDate)}</strong>${snap.latestUploadYmdV149 ? ` &nbsp;|&nbsp; رفع الملفات: <strong dir="ltr">${escV123(snap.latestUploadYmdV149)}</strong>` : ''} &nbsp;|&nbsp; سحب الرحلات: <strong dir="ltr">${escV123(snap.todayTripsUploadStr || printedStamp)}</strong>${snap.isPartialDaySnapshotV148 ? ' <span style="background:#fef3c7;color:#92400e;padding:0.5pt 4pt;border-radius:3pt;font-weight:700;">لقطة جزئية</span>' : ''}${snap.dateCheckV148?.hasMismatch ? ' <span style="background:#fee2e2;color:#991b1b;padding:0.5pt 4pt;border-radius:3pt;font-weight:700;">تنبيه تاريخ</span>' : ''}</div>
       </div>
       <div class="brand">البسامي AL BASSAMI<small>قطاع نقل السيارات — إدارة التشغيل</small></div>
     </div>
@@ -37394,9 +38476,12 @@ initV81SequentialWa();
     </div>
 
     <div class="note">📌 ${escV123(snap.autoExecSummary)}</div>
+    ${snap.fleetScopeRecV148?.expectedDashboardFleet !== null ? `<div class="note" style="background:#eff6ff;border-color:#93c5fd;color:#1e3a8a;">🧭 مطابقة نطاق الأسطول: الجرد العام <strong>${snap.fleetScopeRecV148.totalInventory}</strong> − غير متاحة <strong>${snap.fleetScopeRecV148.unavailableCount}</strong> − خارج نطاق اللوحة (سطحة مفردة/إيجار/الإمارات) <strong>${snap.fleetScopeRecV148.excludedOutsideBoard}</strong> = المتوقع <strong>${snap.fleetScopeRecV148.expectedDashboardFleet}</strong> | الفعلي <strong>${snap.fleetScopeRecV148.boardTotal}</strong> | الفارق: <strong>${snap.fleetScopeRecV148.scopeDiff > 0 ? '+' + snap.fleetScopeRecV148.scopeDiff : snap.fleetScopeRecV148.scopeDiff}</strong>${snap.fleetScopeRecV148.scopeNote ? ' — ' + escV123(snap.fleetScopeRecV148.scopeNote) : ''}</div>` : ''}
+    ${((snap.carAuditV148?.dupChassisRows?.length || 0) + (snap.carAuditV148?.fullLoadLowbedRows?.length || 0) + (snap.carAuditV148?.fullLoadTrailerRows?.length || 0)) > 0 ? `<div class="note" style="background:#fff1f2;border-color:#fda4af;color:#9f1239;">🔍 تدقيق المبيعات: شاسيه مكرر محتمل: <strong>${snap.carAuditV148.dupChassisRows.length}</strong> سجل (${snap.carAuditV148.dupChassisGroupCount} مجموعة) | حمولات لوبد كاملة: <strong>${snap.carAuditV148.fullLoadLowbedRows.length}</strong> | حمولات تريلا كاملة: <strong>${snap.carAuditV148.fullLoadTrailerRows.length}</strong></div>` : ''}
 
     <h3 class="sec">1) موازنة الطلب بالقدرة</h3>
     <table class="tbl-wide"><thead><tr><th class="r" style="min-width:96px;">الفرع / المجموعة</th><th>طلبات نقل سيارات</th><th>طلبات السطحات</th><th>الجديد</th><th>المتراكم</th><th class="r" style="min-width:112px;">المسارات ونوع الخدمة</th><th>نقل سيارات</th><th>سطحات كبيرة</th><th>الحمولات والمغادرات</th><th>صافي نقل</th><th>صافي سطحات</th><th class="r" style="min-width:128px;">القيود / البديل المقترح</th><th style="min-width:86px;">مشرف التشغيل / الموعد</th></tr></thead><tbody>${branchRowsHtml || '<tr><td colspan="13">لا توجد فروع نشطة</td></tr>'}</tbody></table>
+    ${(snap.maintOverlapRowsV148 || []).length > 0 ? `<div class="note" style="background:#fef2f2;border-color:#fca5a5;color:#991b1b;">🔧 تنبيه تقاطع الصيانة (${snap.maintOverlapRowsV148.length} شاحنة ما زالت ظاهرة بالفرع/وصول اليوم وهي بالورش): ${escV123(snap.maintOverlapRowsV148.slice(0, 10).map(x => `${x.truckCode} (${x.workshop} - ${x.boardState})`).join(' ، '))}</div>` : ''}
 
     <div class="pb"></div>
     <h3 class="sec">2) أبرز المسارات النشطة</h3>
@@ -37405,8 +38490,11 @@ initV81SequentialWa();
     <h3 class="sec">3) الطلبات الدولية</h3>
     <table><thead><tr><th rowspan="2" class="r">الدولة / الوجهة</th><th rowspan="2" class="r">البيان</th><th rowspan="2">العدد والنوع</th><th rowspan="2">تاريخ الدخول</th><th rowspan="2">المدة</th><th colspan="4" style="background:#28544a;">مراحل الإجراء</th><th rowspan="2" class="r">الملاحظات</th></tr><tr><th style="font-size:6.8px;">الدخول من المنفذ</th><th style="font-size:6.8px;">الدخول إلى الميناء</th><th style="font-size:6.8px;">التحميل</th><th style="font-size:6.8px;">إصدار البيانات والفسح</th></tr></thead><tbody>${portsHtml || '<tr><td colspan="10">لا توجد طلبات دولية</td></tr>'}</tbody>${snap.portsList.length ? `<tfoot><tr><td colspan="2" class="r">الإجمالي (${snap.portsList.length} بيان)</td><td class="nw"><strong>${sum.intlCount || 0}</strong> شاحنة</td><td colspan="2"></td>${INTL_STAGE_DEFS_V140.map(sd => `<td>${formatIntlStageFootPdfHtmlV142(snap.portsList.reduce((s, g) => s + (g.stageStats?.[sd.field]?.done || 0), 0), snap.portsList.reduce((s, g) => s + (Number(g.count) || 0), 0))}</td>`).join('')}<td></td></tr></tfoot>` : ''}</table>
 
+    ${((snap.duqmSummaryV148?.liveTotal || 0) > 0 || snap.duqmSummaryV148?.hasAnyManual) ? `<div class="note" style="background:#fffbeb;border-color:#fcd34d;color:#78350f;">🚢 تخصيص الدقم والبطحاء: باللوحة <strong>${snap.duqmSummaryV148.liveTotal}</strong> (دخلت عُمان: <strong>${snap.duqmSummaryV148.liveEntered}</strong> | بالجمارك: <strong>${snap.duqmSummaryV148.liveAtCustoms}</strong> | بالميناء: <strong>${snap.duqmSummaryV148.liveAtPort}</strong> | محمّلة: <strong>${snap.duqmSummaryV148.liveLoaded}</strong> | مفسوحة: <strong>${snap.duqmSummaryV148.liveCleared}</strong>)${snap.duqmSummaryV148.planQuota !== null ? ` | الخطة: <strong>${snap.duqmSummaryV148.planQuota}</strong> | المرسل: <strong>${snap.duqmSummaryV148.dispatchedEff ?? '—'}</strong> | المتبقي: <strong>${snap.duqmSummaryV148.planRemaining ?? '—'}</strong>` : ''}${snap.duqmSummaryV148.bathaConfirmedNotSeparate && snap.duqmSummaryV148.bathaIncludedCount !== null ? ` | مؤكد: <strong>${snap.duqmSummaryV148.bathaIncludedCount}</strong> البطحاء ضمن المرسلة وليست فائضاً مستقلاً` : ''}${snap.duqmSummaryV148.actualDepartedPort !== null || snap.duqmSummaryV148.actualDelivered !== null ? ` | مغادر فعلي: <strong>${snap.duqmSummaryV148.actualDepartedPort ?? '—'}</strong> / مسلّم: <strong>${snap.duqmSummaryV148.actualDelivered ?? '—'}</strong>` : ''}${snap.duqmSummaryV148.remainingReadyEta ? ` | جاهزية الباقي: <strong>${escV123(snap.duqmSummaryV148.remainingReadyEta)}</strong>` : ''}</div>` : ''}
+
     <h3 class="sec">4) الطلبات الخارجية</h3>
     <table><thead><tr><th>#</th><th class="r">اسم العميل</th><th>نوع الشاحنة</th><th>الفرع</th><th>تاريخ الطلب</th><th>العدد الأصلي</th><th>المنفّذ</th><th>المتبقي</th><th class="r">الملاحظات</th></tr></thead><tbody>${extHtml}</tbody></table>
+    ${(cleanCellStr(mr.extMergeRefNote) || cleanCellStr(mr.extEmailReconNote) || (snap.extDiffV148?.hasPrev && (snap.extDiffV148.vanished.length || snap.extDiffV148.jumped.length))) ? `<div class="note" style="background:#f0fdfa;border-color:#5eead4;color:#115e59;">${cleanCellStr(mr.extMergeRefNote) ? `مرجع الدمج: <strong>${escV123(mr.extMergeRefNote)}</strong> ` : ''}${cleanCellStr(mr.extEmailReconNote) ? `| مواءمة البريد: ${escV123(mr.extEmailReconNote)} ` : ''}${snap.extDiffV148?.hasPrev && (snap.extDiffV148.vanished.length || snap.extDiffV148.jumped.length) ? `| تغيّرات أمس (${escV123(snap.extDiffV148.prevYmd)}): ${escV123(snap.extDiffV148.summaryText)}` : ''}</div>` : ''}
 
     <div class="pb"></div>
     <h3 class="sec">5-1) الفروع ذات الفائض</h3>
@@ -37423,6 +38511,7 @@ initV81SequentialWa();
     <table><thead><tr><th class="r">المجال / الفرع</th><th class="r">القيد / التوقف</th><th class="r">البديل / الحل</th><th>المسؤول / الموعد</th></tr></thead><tbody>${cstHtml || '<tr><td colspan="4">لا توجد توقفات حرجة</td></tr>'}</tbody></table>
 
     <h3 class="sec">7) ملخص تنفيذ يوم أمس</h3>
+    ${snap.isPartialDaySnapshotV148 ? `<div class="note" style="background:#fffbeb;border-color:#fcd34d;color:#92400e;">⚠️ تنبيه: ملف رحلات اليوم مسحوب الساعة <strong dir="ltr">${escV123(snap.todayTripsHHMMV148)}</strong> (${escV123(snap.todayTripsFileYmdV148)}) — لقطة جزئية لا تُقارن مباشرة بيوم كامل 24 ساعة حتى إقفال اليوم.</div>` : ''}
     <table><thead><tr><th class="r">المؤشر</th><th>تنفيذ أمس<br/>(${escV123(mr.prevDate)})</th><th>موقف اليوم</th><th>الفرق</th><th class="r">التحليل والسبب</th><th class="r">الإجراء المقترح</th><th>المسؤول</th><th>الموعد</th></tr></thead><tbody>${prevHtml}</tbody></table>
     ${yestTypeHtml}
 
@@ -38115,6 +39204,265 @@ table.intl-summary-tbl-v143 td.intl-notes-col-v143 {
 #view-managerreport .mr-table tbody tr.mr-ext-branch-sep-v146 > td {
   border-top: 1.5px solid #94a3b8 !important;
 }
+</style>
+<style id="albassami-v147-maint-group-styles">
+#view-maintenance table th.v147-hide-ws-col,
+#view-maintenance table td.v147-hide-ws-col {
+  display: none !important;
+}
+#view-maintenance table tbody tr.v147-maint-ws-hdr,
+#view-maintenance table tbody tr.v147-maint-ws-hdr:hover {
+  height: auto !important;
+}
+#view-maintenance table tbody tr.v147-maint-ws-hdr > td {
+  padding: 5px 10px !important;
+  text-align: right !important;
+  white-space: nowrap !important;
+  border-top: 2px solid #cbd5e1 !important;
+  border-bottom: 1.5px solid #cbd5e1 !important;
+}
+#view-maintenance table tbody tr.v147-maint-ws-hdr.ws-bassami > td {
+  background: #ecfdf5 !important;
+  border-right: 4px solid #047857 !important;
+  color: #064e3b !important;
+}
+#view-maintenance table tbody tr.v147-maint-ws-hdr.ws-zahed > td {
+  background: #fffbeb !important;
+  border-right: 4px solid #b45309 !important;
+  color: #78350f !important;
+}
+#view-maintenance table tbody tr.v147-maint-ws-hdr.ws-scania > td {
+  background: #eff6ff !important;
+  border-right: 4px solid #1d4ed8 !important;
+  color: #1e3a8a !important;
+}
+#view-maintenance table tbody tr.v147-maint-ws-hdr.ws-other > td {
+  background: #f1f5f9 !important;
+  border-right: 4px solid #334155 !important;
+  color: #0f172a !important;
+}
+.v147-ws-hdr-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.v147-ws-hdr-title {
+  font-size: 10.2px !important;
+  font-weight: 900 !important;
+}
+.v147-ws-pill-main {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  color: #ffffff;
+  font-size: 8.6px !important;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.ws-bassami .v147-ws-pill-main { background: #047857; }
+.ws-zahed .v147-ws-pill-main { background: #b45309; }
+.ws-scania .v147-ws-pill-main { background: #1d4ed8; }
+.ws-other .v147-ws-pill-main { background: #334155; }
+.v147-ws-pill-sub {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+  font-size: 8.1px !important;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.v147-ws-pill-sort {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.75);
+  color: #be123c;
+  font-size: 7.9px !important;
+  font-weight: 800;
+  line-height: 1.25;
+}
+#view-maintenance table tbody tr.v147-ws-row-bassami > td:first-child { border-right: 3px solid #047857 !important; }
+#view-maintenance table tbody tr.v147-ws-row-zahed > td:first-child { border-right: 3px solid #b45309 !important; }
+#view-maintenance table tbody tr.v147-ws-row-scania > td:first-child { border-right: 3px solid #1d4ed8 !important; }
+#view-maintenance table tbody tr.v147-ws-row-other > td:first-child { border-right: 3px solid #64748b !important; }
+.v147-ws-inline-badge {
+  display: block;
+  margin-top: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 6.9px !important;
+  font-weight: 900;
+  line-height: 1.3;
+  text-align: center;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.v147-ws-inline-badge.ws-bassami { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.v147-ws-inline-badge.ws-zahed { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.v147-ws-inline-badge.ws-scania { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.v147-ws-inline-badge.ws-other { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+</style>
+<script id="albassami-v147-maint-group-script">
+(function () {
+  function getWsToneClsV147(wsName) {
+    const nm = String(wsName || '').trim();
+    if (nm === 'صيانة البسامي') return 'ws-bassami';
+    if (nm === 'صيانة الزاهد') return 'ws-zahed';
+    if (nm === 'صيانة اسكانيا') return 'ws-scania';
+    return 'ws-other';
+  }
+  function getWsRowClsV147(wsName) {
+    const nm = String(wsName || '').trim();
+    if (nm === 'صيانة البسامي') return 'v147-ws-row-bassami';
+    if (nm === 'صيانة الزاهد') return 'v147-ws-row-zahed';
+    if (nm === 'صيانة اسكانيا') return 'v147-ws-row-scania';
+    return 'v147-ws-row-other';
+  }
+  function compareMaintDowntimeDescV147(a, b) {
+    const validDiff = (b?.hasValidDowntime ? 1 : 0) - (a?.hasValidDowntime ? 1 : 0);
+    if (validDiff !== 0) return validDiff;
+    if ((b?.downtimeMs || 0) !== (a?.downtimeMs || 0)) return (b?.downtimeMs || 0) - (a?.downtimeMs || 0);
+    if ((b?.downtimeHours || 0) !== (a?.downtimeHours || 0)) return (b?.downtimeHours || 0) - (a?.downtimeHours || 0);
+    return String(a?.truckCode || '').localeCompare(String(b?.truckCode || ''), 'ar', { numeric: true });
+  }
+  function applyMaintenanceWorkshopGroupingV147() {
+    const tbl = document.querySelector('#view-maintenance table');
+    const headTr = tbl?.querySelector('thead tr');
+    const pageBody = document.getElementById('maint-page-table-body');
+    const pageFoot = document.getElementById('maint-page-table-foot');
+    if (!headTr || !pageBody) return;
+
+    const ths = Array.from(headTr.children);
+    let wsColIdx = ths.findIndex(th => (th.textContent || '').trim() === 'ورشة الصيانة');
+    if (wsColIdx !== -1) {
+      ths[wsColIdx].classList.add('v147-hide-ws-col');
+    }
+    const visibleColCount = Math.max(1, ths.filter(th => !th.classList.contains('v147-hide-ws-col')).length);
+
+    if (pageFoot) {
+      const footTr = pageFoot.querySelector('tr');
+      if (footTr && footTr.children.length === 3) {
+        footTr.children[2].setAttribute('colspan', String(Math.max(1, visibleColCount - 7)));
+      }
+    }
+
+    const rawRows = Array.isArray(window.__currentFilteredMaintRows) ? window.__currentFilteredMaintRows : [];
+    const dataTrs = Array.from(pageBody.querySelectorAll('tr')).filter(tr => !tr.classList.contains('v147-maint-ws-hdr'));
+    if (!dataTrs.length) return;
+    if (dataTrs.length === 1 && dataTrs[0].children.length === 1 && dataTrs[0].children[0].hasAttribute('colspan')) {
+      dataTrs[0].children[0].setAttribute('colspan', String(visibleColCount));
+      return;
+    }
+
+    const pairs = dataTrs.map((tr, idx) => {
+      if (wsColIdx !== -1 && tr.children[wsColIdx]) {
+        tr.children[wsColIdx].classList.add('v147-hide-ws-col');
+      }
+      return { tr, m: rawRows[idx] || null };
+    }).filter(p => p.m);
+
+    if (!pairs.length) return;
+
+    const canonicalOrder = ['صيانة البسامي', 'صيانة الزاهد', 'صيانة اسكانيا'];
+    const bucketMap = new Map();
+    pairs.forEach(p => {
+      const wsName = cleanCellStr(p.m.workshop) || 'صيانة البسامي';
+      if (!bucketMap.has(wsName)) bucketMap.set(wsName, []);
+      bucketMap.get(wsName).push(p);
+    });
+    const orderedKeys = [
+      ...canonicalOrder.filter(k => bucketMap.has(k) && bucketMap.get(k).length > 0),
+      ...Array.from(bucketMap.keys()).filter(k => !canonicalOrder.includes(k) && bucketMap.get(k).length > 0)
+    ];
+
+    const esc = (typeof window.escHtmlV98 === 'function') ? window.escHtmlV98 : (v => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+    const nextFilteredRows = [];
+    const frag = document.createDocumentFragment();
+    let globalIdx = 0;
+
+    orderedKeys.forEach(wsKey => {
+      const groupPairs = bucketMap.get(wsKey).sort((x, y) => compareMaintDowntimeDescV147(x.m, y.m));
+      const items = groupPairs.map(p => p.m);
+      const trailers = items.filter(x => classifyTruckCategory(x.truckType || '') === 'نقل سيارات').length;
+      const flatbeds = items.length - trailers;
+      const maintCheck = items.filter(x => x.maintStatus === 'Maintenance Check').length;
+      const inMaint = items.length - maintCheck;
+      const toneCls = getWsToneClsV147(wsKey);
+      const rowWsCls = getWsRowClsV147(wsKey);
+
+      const hdrTr = document.createElement('tr');
+      hdrTr.className = `v147-maint-ws-hdr ${toneCls}`;
+      hdrTr.innerHTML = `<td colspan="${visibleColCount}">
+        <div class="v147-ws-hdr-bar">
+          <span class="v147-ws-hdr-title">🏭 ${esc(wsKey)}</span>
+          <span class="v147-ws-pill-main">إجمالي: ${items.length} شاحنة</span>
+          <span class="v147-ws-pill-sub">نقل سيارات: ${trailers} | سطحات كبيرة: ${flatbeds}</span>
+          <span class="v147-ws-pill-sub">في الصيانة: ${inMaint} | Maintenance Check: ${maintCheck}</span>
+          <span class="v147-ws-pill-sort">↓ الأكثر توقفاً أولاً</span>
+        </div>
+      </td>`;
+      frag.appendChild(hdrTr);
+
+      groupPairs.forEach((p, idxInGrp) => {
+        const curGlobal = globalIdx++;
+        nextFilteredRows.push(p.m);
+        p.tr.classList.remove('v147-ws-row-bassami', 'v147-ws-row-zahed', 'v147-ws-row-scania', 'v147-ws-row-other');
+        p.tr.classList.add(rowWsCls);
+        if (p.tr.children[1]) p.tr.children[1].textContent = String(idxInGrp + 1);
+        const chk = p.tr.querySelector('.maint-wa-chk');
+        if (chk) chk.setAttribute('data-row-idx', String(curGlobal));
+        const codeTd = p.tr.children[2];
+        if (codeTd) {
+          let subTag = codeTd.querySelector('.v147-ws-inline-badge');
+          if (!subTag) {
+            subTag = document.createElement('span');
+            codeTd.appendChild(subTag);
+          }
+          subTag.className = `v147-ws-inline-badge ${toneCls}`;
+          subTag.textContent = wsKey;
+          subTag.title = `التجميع: ${wsKey}`;
+        }
+        frag.appendChild(p.tr);
+      });
+    });
+
+    pageBody.innerHTML = '';
+    pageBody.appendChild(frag);
+    window.__currentFilteredMaintRows = nextFilteredRows;
+  }
+
+  const prevRenderMaintV147 = window.renderMaintenanceSection;
+  if (typeof prevRenderMaintV147 === 'function') {
+    window.renderMaintenanceSection = function () {
+      const res = prevRenderMaintV147.apply(this, arguments);
+      applyMaintenanceWorkshopGroupingV147();
+      return res;
+    };
+  }
+
+  function initV147Fixes() {
+    if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
+    if (typeof window.renderInternationalSection === 'function') window.renderInternationalSection();
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(initV147Fixes, 320));
+  } else {
+    setTimeout(initV147Fixes, 320);
+  }
+})();
+</script>
+<style id="albassami-v148-mr-audit-styles">
+#mr-scope-reconcile-card > summary::-webkit-details-marker { display: none; }
+#mr-scope-reconcile-card > summary { list-style: none; }
+#mr-duqm-alloc-card input[type="number"],
+#mr-scope-reconcile-card input[type="number"] { direction: ltr; }
 </style>
 </body>
 </html>
