@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-<meta name="albassami-build-id" content="v157-20270101" />
+<meta name="albassami-build-id" content="v158-20270101" />
 <title>مجموعة أعمال البسامي الدولية | لوحة معلومات إدارة الأسطول ومتابعة الفروع</title>
 <!-- شعار وأيقونة مجموعة أعمال البسامي الدولية للرابط وسطح المكتب والجوال (v76/v77) -->
 <meta name="theme-color" content="#009e49" />
@@ -3242,7 +3242,7 @@ page-break-inside: avoid !important;
 <div class="albassami-unified-hdr border-b-2 border-[#009e49] text-white px-5 py-3.5 flex items-center justify-between gap-3">
 <div>
 <h3 class="text-sm md:text-base font-black">☁️ تشخيص المزامنة السحابية والمشاركة (User &amp; Admin)</h3>
-<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v157-20270101 — تجهيز ربط وتفعيل Gemini API بالكامل داخل صفحة إعدادات المساعد الذكي: دعم الربط المباشر بالمفتاح أو الوسيط الآمن (Google Apps Script / Cloudflare Worker) لمشاركة الذكاء مع جميع المستخدمين بدون كشف المفتاح، زر اختبار اتصال فوري مع تشخيص الأخطاء بالعربية، ذاكرة محادثة متعددة الأدوار، التفعيل التلقائي عند لصق المفتاح، واختيار وضع التوجيه (هجين أو Gemini لكل الأسئلة)</p>
+<p class="text-[11px] text-indigo-100 font-semibold mt-0.5">إصدار اللوحة: v158-20270101 — إصلاح مزامنة وعرض تاريخ تحديث رفع الملفات على جميع الأجهزة: مراقبة تغيّر بيانات وتواريخ جميع الملفات الخمسة (trips / intl / cars / ext / maint) وlastUploadStamp لتحديث شريط التاريخ الأحمر تلقائياً عند السحب السحابي، الحفاظ الفوري على maintFileUploadedAtMs عند رفع ملف صيانة (مملوء أو فارغ)، توحيد حساب أحدث تاريخ رفع بين دوال اللوحة والسحابة مع تجنّب تأثره بالتعديل اليدوي للصيانة، وإظهار التاريخ باتجاه LTR سليم</p>
 </div>
 <button type="button" onclick="closeCloudDiagModal()" class="allow-user-edit w-8 h-8 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black">✕</button>
 </div>
@@ -6424,7 +6424,7 @@ window.scheduleDeferredCloudFlushV100(1200);
 renderUsersSettings();
 }
 } else {
-if (_sc.excelChanged || _sc.maintChanged || _sc.extChanged) updateUploadStatusLabels();
+if (_sc.excelChanged || _sc.maintChanged || _sc.extChanged || _sc.uploadStampChanged) updateUploadStatusLabels();
 if (_sc.urgentChanged) updateUrgentInstructionBar();
 if (_sc.waTemplatesChanged) applyWhatsAppTemplatesToUI();
 if (_sc.rulesChanged) renderRulesSettings();
@@ -6468,41 +6468,65 @@ const dStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')
 const tStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
 return `${dStr} (${tStr})`;
 }
+function getRealFileMetaUploadMsV158(kind, meta) {
+if (!meta || typeof meta !== 'object') return 0;
+const parseStamp = (st) => {
+const clean = cleanCellStr(st);
+if (!clean) return 0;
+const dt = parseAnyDate(clean.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim());
+return dt && !isNaN(dt.getTime()) ? dt.getTime() : 0;
+};
+if (kind === 'maint') {
+return Number(meta.maintFileUploadedAtMs) || parseStamp(meta.uploadedAt) || Number(meta.uploadedAtMs) || 0;
+}
+return Number(meta.uploadedAtMs) || parseStamp(meta.uploadedAt) || 0;
+}
 function recomputeLatestExcelUploadStamp() {
 if (!state.fileMeta || typeof state.fileMeta !== 'object') {
 state.fileMeta = { trips: null, intl: null, cars: null, ext: null, maint: null };
 }
 const entries = ['trips', 'intl', 'cars', 'ext', 'maint']
-.map(k => state.fileMeta[k])
-.filter(m => m && m.count > 0 && m.uploadedAt);
+.map(k => {
+const m = state.fileMeta[k];
+if (!m || m.cleared) return null;
+const hasContent = Number(m.count) > 0 || Boolean(m.uploadedAt);
+if (!hasContent || !m.uploadedAt) return null;
+return { meta: m, realMs: getRealFileMetaUploadMsV158(k, m) };
+})
+.filter(Boolean);
 if (!entries.length) {
+const anyExplicitCleared = ['trips', 'intl', 'cars', 'ext', 'maint'].some(k => state.fileMeta[k]?.cleared);
+if (anyExplicitCleared || !state.fileMeta.lastUploadStamp) {
 state.fileMeta.lastUploadStamp = '';
 state.fileMeta.lastUploadMs = 0;
-return '';
 }
-entries.sort((a, b) => (Number(b.uploadedAtMs) || 0) - (Number(a.uploadedAtMs) || 0));
-state.fileMeta.lastUploadStamp = entries[0].uploadedAt;
-state.fileMeta.lastUploadMs = Number(entries[0].uploadedAtMs) || 0;
+return state.fileMeta.lastUploadStamp || '';
+}
+entries.sort((a, b) => b.realMs - a.realMs);
+state.fileMeta.lastUploadStamp = entries[0].meta.uploadedAt;
+state.fileMeta.lastUploadMs = Math.max(entries[0].realMs, Number(state.fileMeta.lastUploadMs) || 0);
 return state.fileMeta.lastUploadStamp;
 }
 function getLatestExcelUploadStamp() {
-const fm = state.fileMeta || {};
-const hasAnyMetaFile = ['trips', 'intl', 'cars', 'ext', 'maint'].some(k => fm[k] && fm[k].count > 0);
-if (fm.lastUploadStamp && hasAnyMetaFile) return fm.lastUploadStamp;
 const recomputed = recomputeLatestExcelUploadStamp();
 if (recomputed) return recomputed;
+const fm = state.fileMeta || {};
+const hasAnyMetaFile = ['trips', 'intl', 'cars', 'ext', 'maint'].some(k => fm[k] && !fm[k].cleared && Number(fm[k].count) > 0);
+if (fm.lastUploadStamp && hasAnyMetaFile) return fm.lastUploadStamp;
 return '';
 }
 function updateExcelTimestampDisplays() {
 const stamp = getLatestExcelUploadStamp();
 const hdrEl = document.getElementById('header-excel-update-stamp');
 if (hdrEl) {
-hdrEl.textContent = stamp ? `تاريخ التحديث: ${stamp}` : 'تاريخ التحديث: لم يتم رفع ملفات بعد';
+hdrEl.innerHTML = stamp
+? `تاريخ التحديث: <span dir="ltr" class="inline-block">${stamp}</span>`
+: 'تاريخ التحديث: لم يتم رفع ملفات بعد';
 }
 const banner1 = document.getElementById('fleet-report-banner-title');
 const banner2 = document.getElementById('branch-stopped-banner-title');
 const redHtml = stamp
-? `<span class="text-red-600 font-black">تاريخ التحديث: ${stamp}</span>`
+? `<span class="text-red-600 font-black">تاريخ التحديث: <span dir="ltr" class="inline-block">${stamp}</span></span>`
 : `<span class="text-red-600 font-black">تاريخ التحديث: لم يتم رفع ملفات بعد</span>`;
 if (banner1) banner1.innerHTML = `تقرير الأسطول — ${redHtml}`;
 if (banner2) banner2.innerHTML = `الشاحنات المتوقفة والموجودة بالفروع فقط — ${redHtml}`;
@@ -6635,7 +6659,9 @@ state.createdMonthFilter = '';
 state.fileMeta.cars = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
 } else if (kind === 'maint') {
 syncMaintFileIntoMaintenanceTrucks(nextMapped);
-state.fileMeta.maint = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs };
+const realMaintFileMsV158 = Math.max(nowMs, Number(state.fileMeta?.maint?.maintFileUploadedAtMs) || 0, Number(window.__lastRealMaintFileMsV94) || 0);
+window.__lastRealMaintFileMsV94 = realMaintFileMsV158;
+state.fileMeta.maint = { name: file.name, count: mappedCount, uploadedAt: stamp, uploadedAtMs: nowMs, maintFileUploadedAtMs: realMaintFileMsV158 };
 }
 }
 state.fileMeta.lastUploadStamp = stamp;
@@ -17444,7 +17470,7 @@ window.openCloudDiagModal = function () {
     ? `<div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 font-bold leading-relaxed space-y-1">
         <div>⚠️ <strong>تم رصد كتابة من نسخة قديمة على السحابة!</strong></div>
         <div class="text-[11px]">الحساب <span dir="ltr" class="px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 font-black">@${legacyAlert.username || 'غير معروف'}</span> قام بالكتابة على السحابة بدون رقم مراجعة (<span dir="ltr">syncRev: ${legacyAlert.cloudRev || 0}</span>${legacyAlert.cloudBuild ? ` • ${legacyAlert.cloudBuild}` : ' • نسخة قديمة قبل v95'}) بتاريخ رفع <span dir="ltr" class="font-black">${legacyAlert.cloudStamp || '-'}</span>.</div>
-        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v80.html / v157</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
+        <div class="text-[10.5px] text-rose-800">✅ الحل النهائي: اطلب من <strong>${legacyAlert.username || 'المستخدم'}</strong> فتح أحدث ملف (<span dir="ltr">index-v81.html / v158</span>) والضغط على <span dir="ltr" class="font-black">Ctrl + Shift + R</span>، واضغط أنت زر <strong>نشر قسري للسحابة</strong> أدناه لتثبيت أحدث بياناتك للجميع.</div>
       </div>`
     : '';
   const usersActivityHtml = typeof window.renderCloudDiagUsersTableHtmlV96 === 'function'
@@ -17508,7 +17534,7 @@ window.openCloudDiagModal = function () {
       </div>
     </div>
     <div id="cloud-diag-users-list" class="space-y-1.5">${usersActivityHtml}</div>
-    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v157-20270101</strong>.</div>
+    <div class="text-[10.5px] font-bold text-slate-500 text-center">ملاحظة: يجب أن يطابق <strong>Project ID</strong> و <strong>Room Code</strong> في جهاز المدير وجهاز المستخدم وأن يعمل الجميع على نسخة <strong dir="ltr">v158-20270101</strong>.</div>
   `;
   modal.classList.remove('hidden');
 };
@@ -17600,7 +17626,7 @@ async function setupCloudSyncConnection() {
     const sharedExtDocRef = colPath('ext_snapshot_0');
     const sharedMaintDocRef = colPath('maint_snapshot_0');
     const userActivityDocRef = colPath('user_activity_log');
-    const CURRENT_BUILD_ID = 'v157-20270101';
+    const CURRENT_BUILD_ID = 'v158-20270101';
     let __autoHealAttempts = { key: '', count: 0, lastMs: 0 };
 
     const getDocFresh = async (ref) => {
@@ -17635,6 +17661,13 @@ async function setupCloudSyncConnection() {
       i: p.intlRaw?.length || 0,
       im: p.fileMeta?.intl?.uploadedAtMs || 0,
       ic: Boolean(p.fileMeta?.intl?.cleared),
+      em_ms: p.fileMeta?.ext?.uploadedAtMs || 0,
+      em_c: Boolean(p.fileMeta?.ext?.cleared),
+      mm_ms: p.fileMeta?.maint?.maintFileUploadedAtMs || 0,
+      mm_at: p.fileMeta?.maint?.uploadedAt || '',
+      mm_c: Boolean(p.fileMeta?.maint?.cleared),
+      lus: p.fileMeta?.lastUploadStamp || '',
+      lum: p.fileMeta?.lastUploadMs || 0,
       e: p.extRaw || [],
       em: p.extManualRows || [],
       de: p.deletedExtIds || {},
@@ -17911,7 +17944,7 @@ async function setupCloudSyncConnection() {
         window.recomputeFileMetaLastStampV95(parsedM.fileMeta);
       }
 
-      const resolvedCloudStamp = parsedM.fileMeta?.lastUploadStamp || fm.trips?.uploadedAt || fm.cars?.uploadedAt || fm.intl?.uploadedAt || fm.maint?.uploadedAt || '';
+      const resolvedCloudStamp = parsedM.fileMeta?.lastUploadStamp || fm.trips?.uploadedAt || fm.cars?.uploadedAt || fm.intl?.uploadedAt || fm.ext?.uploadedAt || fm.maint?.uploadedAt || '';
       window.__cloudSyncDiag.syncRev = Number(mData.syncRev) || 0;
       window.__cloudSyncDiag.lastUpdatedBy = mData.updatedBy || '';
       window.__cloudSyncDiag.lastCloudBuild = mData.clientBuild || '';
@@ -18405,9 +18438,16 @@ async function setupCloudSyncConnection() {
         };
         if (remoteMainPayload && !needPostPublishPullExcel) {
           const fastCmpFields = ['users', 'deletedUserKeys', 'maintenanceTrucks', 'extRaw', 'extManualRows', 'intlEdits', 'intlTruckNotes', 'maintTruckNotes', 'managerReportData', 'surplusNotes', 'branchDirectory', 'capacityRules', 'routeRules', 'branchClusters', 'intlTruckRegistry', 'urgentInstruction', 'waTemplates', 'manualLoads'];
+          const compactMetaSigV158 = (fmObj) => {
+            const fm = fmObj || {};
+            return ['trips', 'intl', 'cars', 'ext', 'maint'].map(k => {
+              const m = fm[k] || {};
+              return `${m.uploadedAt || ''}|${Number(m.uploadedAtMs) || 0}|${Number(m.maintFileUploadedAtMs) || 0}|${Number(m.count) || 0}|${Boolean(m.cleared)}`;
+            }).join(';;') + '##' + (fm.lastUploadStamp || '');
+          };
           const remoteBroughtDiff = fastCmpFields.some(k => {
             try { return JSON.stringify(mergedPayload[k]) !== JSON.stringify(payload[k]); } catch (e) { return true; }
-          });
+          }) || (compactMetaSigV158(mergedPayload.fileMeta) !== compactMetaSigV158(payload.fileMeta));
           if (remoteBroughtDiff) {
             const lightweightMergedForSelf = {
               ...mergedPayload,
@@ -28953,14 +28993,19 @@ initV81SequentialWa();
         const nowMs = nowUp.getTime();
         const stamp = typeof buildExcelUploadTimestamp === 'function' ? buildExcelUploadTimestamp(nowUp) : '';
         window.syncMaintFileIntoMaintenanceTrucks([], true);
+        window.__lastRealMaintFileMsV94 = nowMs;
         state.fileMeta.maint = {
           name: file.name,
           count: 0,
           uploadedAt: stamp,
           uploadedAtMs: nowMs,
+          maintFileUploadedAtMs: nowMs,
           cleared: true,
           activeAuthority: 'maint_file'
         };
+        state.fileMeta.lastUploadStamp = stamp;
+        state.fileMeta.lastUploadMs = nowMs;
+        window.__localLastUploadMs = nowMs;
         if (typeof updateUploadStatusLabels === 'function') updateUploadStatusLabels();
         if (typeof window.processAllData === 'function') window.processAllData();
         if (typeof window.renderMaintenanceSection === 'function') window.renderMaintenanceSection();
@@ -29089,6 +29134,9 @@ initV81SequentialWa();
       const patchedData = { ...data, maintenanceTrucks: resolvedMaint };
       if (keepLocalMaintMeta && prevMaintMeta && patchedData.fileMeta) {
         patchedData.fileMeta = { ...patchedData.fileMeta, maint: prevMaintMeta };
+        if (typeof window.recomputeFileMetaLastStampV95 === 'function') {
+          window.recomputeFileMetaLastStampV95(patchedData.fileMeta);
+        }
       }
 
       const res = await origRestorePayloadV91.call(this, patchedData, showNotification);
@@ -29527,7 +29575,14 @@ initV81SequentialWa();
         return { uploadedAt: m.uploadedAt || '', realMs };
       })
       .filter(Boolean);
-    if (!entries.length) return fm;
+    if (!entries.length) {
+      const anyExplicitCleared = ['trips', 'intl', 'cars', 'ext', 'maint'].some(k => fm[k]?.cleared);
+      if (anyExplicitCleared) {
+        fm.lastUploadStamp = '';
+        fm.lastUploadMs = 0;
+      }
+      return fm;
+    }
     entries.sort((a, b) => b.realMs - a.realMs);
     const top = entries[0];
     if (top && top.uploadedAt) {
@@ -29795,8 +29850,8 @@ initV81SequentialWa();
     // 4) شاحنات الصيانة (الاعتماد على maintFileUploadedAtMs لملف الصيانة + دمج الإضافات والتعديلات اليدوية للجميع مع احترام الحذف)
     const deletedMaintKeys = mergeTimestampMap(cloudP.deletedMaintKeys, localP.deletedMaintKeys);
     merged.deletedMaintKeys = deletedMaintKeys;
-    const locMaintFileMs = Number(localP.fileMeta?.maint?.maintFileUploadedAtMs || localP.fileMeta?.maint?.uploadedAtMs) || 0;
-    const cldMaintFileMs = Number(cloudP.fileMeta?.maint?.maintFileUploadedAtMs || cloudP.fileMeta?.maint?.uploadedAtMs) || 0;
+    const locMaintFileMs = Number(localP.fileMeta?.maint?.maintFileUploadedAtMs) || parseStampStrMsV95(localP.fileMeta?.maint?.uploadedAt) || Number(localP.fileMeta?.maint?.uploadedAtMs) || 0;
+    const cldMaintFileMs = Number(cloudP.fileMeta?.maint?.maintFileUploadedAtMs) || parseStampStrMsV95(cloudP.fileMeta?.maint?.uploadedAt) || Number(cloudP.fileMeta?.maint?.uploadedAtMs) || 0;
     merged.maintenanceTrucks = mergeMaintArray(localP.maintenanceTrucks, cloudP.maintenanceTrucks, deletedMaintKeys, locMaintFileMs, cldMaintFileMs);
     merged.maintUpdatedMs = Math.max(Number(localP.maintUpdatedMs) || 0, Number(cloudP.maintUpdatedMs) || 0);
     merged.maintExplicitlyCleared = merged.maintenanceTrucks.length === 0 && Boolean(localP.maintExplicitlyCleared || cloudP.maintExplicitlyCleared || nextFileMeta.maint?.cleared);
@@ -29905,6 +29960,14 @@ initV81SequentialWa();
         };
       }
       const _fh = (typeof window.fastHashSliceV100 === 'function') ? window.fastHashSliceV100 : (v => JSON.stringify(v));
+      const _buildUploadMetaSigV158 = (fmObj) => {
+        const fm = fmObj || {};
+        return ['trips', 'intl', 'cars', 'ext', 'maint'].map(k => {
+          const m = fm[k] || {};
+          return `${m.name || ''}|${Number(m.count) || 0}|${m.uploadedAt || ''}|${Number(m.uploadedAtMs) || 0}|${Number(m.maintFileUploadedAtMs) || 0}|${Boolean(m.cleared)}`;
+        }).join(';;') + `##${fm.lastUploadStamp || ''}|${Number(fm.lastUploadMs) || 0}`;
+      };
+      const _prevUploadMetaSigV158 = _buildUploadMetaSigV158(state.fileMeta);
       const _prevExcelSig = `${state.tripsRaw?.length || 0}|${state.fileMeta?.trips?.uploadedAtMs || 0}|${Boolean(state.fileMeta?.trips?.cleared)}|${state.carsRaw?.length || 0}|${state.fileMeta?.cars?.uploadedAtMs || 0}|${Boolean(state.fileMeta?.cars?.cleared)}|${state.intlRaw?.length || 0}|${state.fileMeta?.intl?.uploadedAtMs || 0}|${Boolean(state.fileMeta?.intl?.cleared)}`;
       const _prevUsersSig = _fh(state.users) + '|' + _fh(state.deletedUserKeys) + '|' + (Number(state.usersUpdatedMs) || 0);
       const _prevMaintSig = _fh(state.maintenanceTrucks) + '|' + _fh(state.dismissedTripMaintCodes) + '|' + String(state.protectExternalMaint !== false);
@@ -29922,6 +29985,7 @@ initV81SequentialWa();
       const _inFm = data?.fileMeta || state.fileMeta || {};
       const _inExcelSig = `${Array.isArray(data?.tripsRaw) ? data.tripsRaw.length : (state.tripsRaw?.length || 0)}|${_inFm.trips?.uploadedAtMs || 0}|${Boolean(_inFm.trips?.cleared)}|${Array.isArray(data?.carsRaw) ? data.carsRaw.length : (state.carsRaw?.length || 0)}|${_inFm.cars?.uploadedAtMs || 0}|${Boolean(_inFm.cars?.cleared)}|${Array.isArray(data?.intlRaw) ? data.intlRaw.length : (state.intlRaw?.length || 0)}|${_inFm.intl?.uploadedAtMs || 0}|${Boolean(_inFm.intl?.cleared)}`;
       const _excelChanged = _inExcelSig !== _prevExcelSig;
+      const _uploadStampChangedV158 = _buildUploadMetaSigV158(_inFm) !== _prevUploadMetaSigV158;
       const _usersChanged = Array.isArray(data?.users) && (_fh(data.users) + '|' + _fh(data.deletedUserKeys || state.deletedUserKeys) + '|' + Math.max(Number(state.usersUpdatedMs) || 0, Number(data.usersUpdatedMs) || 0)) !== _prevUsersSig;
       const _maintChanged = (Array.isArray(data?.maintenanceTrucks) || Array.isArray(data?.dismissedTripMaintCodes) || typeof data?.protectExternalMaint === 'boolean') && ((_fh(data?.maintenanceTrucks ?? state.maintenanceTrucks) + '|' + _fh(data?.dismissedTripMaintCodes ?? state.dismissedTripMaintCodes) + '|' + String((data?.protectExternalMaint ?? state.protectExternalMaint) !== false)) !== _prevMaintSig);
       const _extChanged = (Array.isArray(data?.extRaw) || Array.isArray(data?.extManualRows)) && ((_fh(data?.extRaw ?? state.extRaw) + '|' + _fh(data?.extManualRows ?? state.extManualRows)) !== _prevExtSig);
@@ -29939,6 +30003,7 @@ initV81SequentialWa();
         ...data,
         __renderScopeV100: {
           excelChanged: _excelChanged,
+          uploadStampChanged: _uploadStampChangedV158,
           usersChanged: _usersChanged,
           maintChanged: _maintChanged,
           extChanged: _extChanged,
@@ -30278,7 +30343,7 @@ initV81SequentialWa();
 <script id="albassami-v96-user-activity-and-legacy-guard">
 (function () {
   const ACT_CACHE_KEY = 'bassami_user_activity_cache_v96';
-  const CURRENT_BUILD_V96 = 'v157-20270101';
+  const CURRENT_BUILD_V96 = 'v158-20270101';
   const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
   if (!window.__userActivityMapV96 || typeof window.__userActivityMapV96 !== 'object') {
